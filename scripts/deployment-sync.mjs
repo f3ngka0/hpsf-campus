@@ -17,7 +17,7 @@ import {existsSync} from 'node:fs';
 import {join,relative,resolve,isAbsolute} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
-const STATIC_FILES=['index.html','favicon.svg','scene-manifest.json','static-build.json','robots.txt','manifest.webmanifest'];
+const STATIC_FILES=['index.html','edit.html','favicon.svg','scene-manifest.json','static-build.json','robots.txt','manifest.webmanifest'];
 const STATIC_DIRS=['assets','data','editor-previews','fonts','models','photos','textures'];
 const SECRET_OR_SOURCE_DIRS=new Set(['.git','.github','node_modules','scripts','docs','supabase','.tools']);
 
@@ -112,15 +112,17 @@ async function copyPublicTree(source,target,{excludeLegacyEditor=false}={}){
 
 export async function stageSite({root=process.cwd(),output='.pages-site'}={}){
   const base=resolve(root),target=ensureSafeOutput(base,output);
-  for(const required of ['index.html','scene-manifest.json','data/scene-index.json','data/planting-edits.json','assets/editor-collaboration.js']){
+  for(const required of ['index.html','edit.html','scene-manifest.json','data/scene-index.json','data/planting-edits.json','assets/editor-collaboration.js']){
     if(!existsSync(join(base,required)))throw new Error(`Static Pages source is missing required file: ${required}`);
   }
   const manifest=await readJson(join(base,'scene-manifest.json'),'scene-manifest.json');
   const index=await readJson(join(base,'data','scene-index.json'),'data/scene-index.json');
   const edits=await readJson(join(base,'data','planting-edits.json'),'data/planting-edits.json');
-  const html=await readFile(join(base,'index.html'),'utf8');
-  const absolute=[...html.matchAll(/(?:src|href)="(\/[^\"]*)"/g)].map(match=>match[1]);
-  if(absolute.length)throw new Error(`index.html contains root-absolute paths that fail under /hpsf-campus/: ${absolute.join(', ')}`);
+  for(const htmlName of ['index.html','edit.html']){
+    const html=await readFile(join(base,htmlName),'utf8');
+    const absolute=[...html.matchAll(/(?:src|href)="(\/[^\"]*)"/g)].map(match=>match[1]);
+    if(absolute.length)throw new Error(`${htmlName} contains root-absolute paths that fail under /hpsf-campus/: ${absolute.join(', ')}`);
+  }
   const contract=validateBuildInputs(index,edits);
   if(manifest.layoutHash!==contract.layoutHash||manifest.publishedRevision!==contract.publishedRevision||typeof manifest.gitCommit!=='string'||!manifest.gitCommit){
     throw new Error('scene-manifest.json does not match scene-index.json and Published edits.');
@@ -140,7 +142,7 @@ export async function stageSite({root=process.cwd(),output='.pages-site'}={}){
   const audits=join(base,'docs','audits');
   if(existsSync(audits))await copyPublicTree(audits,join(target,'docs','audits'));
   await writeFile(join(target,'.nojekyll'),'','utf8');
-  for(const required of ['index.html','scene-manifest.json','data/scene-index.json','data/planting-edits.json','assets/editor-collaboration.js']){
+  for(const required of ['index.html','edit.html','scene-manifest.json','data/scene-index.json','data/planting-edits.json','assets/editor-collaboration.js']){
     if(!existsSync(join(target,required)))throw new Error(`Pages artifact is missing required file: ${required}`);
   }
   return target;

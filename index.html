@@ -1,7 +1,28 @@
 <!doctype html>
-<html lang="zh-CN">
-  <head><meta charset="UTF-8"/><link rel="icon" href="./favicon.svg" type="image/svg+xml"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="theme-color" content="#f5f4ee"/><meta name="description" content="沿着东坡湖与校园老街，云游合浦师范学校。基于校园照片、尺寸图和高德地理锚点的 Three.js 互动校园。"/><title>合师漫游 · 云游合浦师范</title>  <script defer src="./assets/campus-walk-D9Mo6hIt.js"></script>
-  <link rel="stylesheet" href="./assets/style-sYdr54yg.css">
-</head>
-  <body><div id="app"></div></body>
+<html lang="zh-CN" data-theme="day">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#e8eee7" id="theme-meta" />
+    <meta name="description" content="沿着东坡湖与校园树影，重逢记忆里的合浦师范学校。" />
+    <title>合师漫游 · 重逢记忆里的合浦师范</title>
+    <script>
+      (function () {
+        var checkInvite = function () {
+          if (/^#\/edit\/invite\/[A-Za-z0-9_-]{20,256}$/.test(location.hash)) {
+            location.replace("./edit.html" + location.hash);
+          }
+        };
+        checkInvite();
+        window.addEventListener("hashchange", checkInvite);
+      })();
+    </script>
+    <link rel="stylesheet" href="./assets/showcase.css" />
+    <script defer src="./assets/campus-engine.js"></script>
+    <script defer src="./assets/showcase-ui.js"></script>
+  </head>
+  <body>
+    <div id="app"></div>
+  </body>
 </html>

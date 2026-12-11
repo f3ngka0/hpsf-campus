@@ -1,0 +1,1194 @@
+(function () {
+  "use strict";
+
+  const ICONS = {
+    play: '<path d="m8 5 11 7-11 7Z"/>',
+    pause: '<path d="M8 5v14M16 5v14"/>',
+    album: '<rect x="3" y="5" width="18" height="14" rx="2.2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5.2-5.2a1.2 1.2 0 0 0-1.7 0L7 18"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',
+    dusk: '<path d="M12 10a4 4 0 0 0-4 4h8a4 4 0 0 0-4-4Z"/><path d="M3 18h18M5 14H3M21 14h-2M12 4v2M6.3 7.3l1.4 1.4M17.7 7.3l-1.4 1.4"/>',
+    compass: '<circle cx="12" cy="12" r="9"/><path d="m16 8-2.4 5.6L8 16l2.4-5.6Z"/>',
+    camera: '<path d="M4 8h3.2l1.6-2.5h6.4L16.8 8H20a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 20H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 8Z"/><circle cx="12" cy="13.5" r="3.4"/>',
+    pin: '<path d="M12 21s6.5-5.6 6.5-11a6.5 6.5 0 1 0-13 0c0 5.4 6.5 11 6.5 11Z"/><circle cx="12" cy="10" r="2.2"/>',
+    pinOff: '<path d="M12 21s6.5-5.6 6.5-11a6.5 6.5 0 0 0-9.6-5.7M5.7 8.4A6.5 6.5 0 0 0 5.5 10c0 5.4 6.5 11 6.5 11"/><path d="m3 3 18 18"/>',
+    expand: '<path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/>',
+    shrink: '<path d="M3 8h5V3M21 8h-5V3M8 21v-5H3M16 21v-5h5"/>',
+    close: '<path d="m6 6 12 12M6 18 18 6"/>',
+    prev: '<path d="m15 6-6 6 6 6"/>',
+    next: '<path d="m9 6 6 6-6 6"/>',
+    mapExpand: '<path d="M15 4h5v5M9 20H4v-5M20 4l-6 6M4 20l6-6"/>',
+    download: '<path d="M12 4v11m0 0-4-4m4 4 4-4M4 19h16"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>',
+  };
+
+  const icon = (name, cls = "") =>
+    `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ICONS.pin}</svg>`;
+
+  // Warm nostalgic copy for the 12 campus spots (replaces engineering/CAD notes in the showcase UI)
+  const MEMORY_COPY = {
+    gate: {
+      eyebrow: "校园入口 · 归来之处",
+      title: "东校门",
+      lead: "穿过高高的连楼拱门与摇曳的棕榈影，一切关于合师的记忆都从这里重新开始。",
+      story: "石材双塔静静立在东侧大路旁，早读前急匆匆的脚步、傍晚结伴外出散步的笑声，还有离校那天回头望见的最后一眼，都留在这道门廊之下。",
+    },
+    library: {
+      eyebrow: "人文地标 · 湖畔书香",
+      title: "中山图书馆",
+      lead: "踏过东坡湖上的曲桥，白墙绿窗之间藏着整个校园最安静的午后。",
+      story: "湖风穿过拱廊，翻书声混着窗外的树叶沙沙作响。无论是备考时占下的靠窗座位，还是雨天听着湖面涟漪发呆的片刻，这里总让人心安。",
+    },
+    dongpo: {
+      eyebrow: "人文地标 · 古树临水",
+      title: "东坡亭",
+      lead: "灰瓦飞檐映在碧水之上，古榕与南洋杉在亭旁守候了一届又一届学生。",
+      story: "清晨常有朗朗读书声从亭边飘过，黄昏时分夕阳把湖面染成暖金色，三两好友坐在石凳上聊梦想与未来，时光在这里走得很慢。",
+    },
+    well: {
+      eyebrow: "人文地标 · 岁月底色",
+      title: "东坡井",
+      lead: "藏在树荫与球场一隅的古老水井，默默记着合浦师范绵长百年的文脉。",
+      story: "路过羽毛球场与排球场时总能瞥见它清幽的身影。喧闹的球声与安静的井台隔着几步树影，一动一静，都是母校独有的味道。",
+    },
+    "teaching-2": {
+      eyebrow: "教学空间 · 长廊书声",
+      title: "第二教学楼",
+      lead: "长长的外廊连着一间间明亮的教室，下课铃一响，整条走廊便热闹起来。",
+      story: "伏在走廊栏杆上看庭院里的绿树、听着雨点打在入口雨棚上的声音，粉笔灰落在讲台的光束里，成了青春里最平常却最难忘的日常。",
+    },
+    office: {
+      eyebrow: "教学空间 · 中心庭院",
+      title: "办公楼",
+      lead: "守在校园中轴线上的方正楼宇，门前舒展的草坪把教学区和生活区温柔相连。",
+      story: "每次路过这里，总能看见阳光斜斜铺在马赛克外墙和绿草地上，安静、端庄，像校园里永远稳重的坐标。",
+    },
+    gym: {
+      eyebrow: "运动空间 · 挥洒青春",
+      title: "体育馆",
+      lead: "从体育馆门前望向红色跑道与篮球场，耳边仿佛又响起放学后的欢呼声。",
+      story: "运动会上的呐喊、晚自习前酣畅淋漓的球赛、傍晚绕着跑道一圈又一圈的慢跑与闲谈，每一阵微风里都吹着少年的热烈。",
+    },
+    comprehensive: {
+      eyebrow: "教学空间 · 南院时光",
+      title: "综合楼",
+      lead: "舒展的圆弧门廊迎着南院阳光，底层柱廊下藏着清凉的微风与并肩的脚印。",
+      story: "沿着柱廊穿行而过，旁边就是通往宿舍区的小路。课后的闲聊、社团排练的片段，还有毕业合影时的灿烂笑容，都定格在这片庭院前。",
+    },
+    training: {
+      eyebrow: "教学空间 · 湛蓝幕墙",
+      title: "实训楼",
+      lead: "暖色瓷砖配着通透的蓝玻璃幕墙，晴天时整面玻璃都映着天上的流云。",
+      story: "在琴房、画室与实训教室里一遍遍打磨师范生技能的日子，既紧张又充实，抬头望向窗外的蓝天与树冠，总觉得前路明亮。",
+    },
+    art: {
+      eyebrow: "教学空间 · 艺韵青绿",
+      title: "艺术楼",
+      lead: "青绿色楼翼围出一片清雅内院，隐约飘出的琴声与歌声总让人不自觉放慢脚步。",
+      story: "红瓦低翼、静谧内院与洒落楼梯间的午后光影，这里是校园里最具诗意的一角，藏着画纸上的色彩与舞台前的彩排时光。",
+    },
+    "teaching-1": {
+      eyebrow: "教学空间 · 蓝线长廊",
+      title: "第一教学楼",
+      lead: "素雅的楼身缠着一抹清爽的蓝色腰线，长廊尽头连着记忆里最熟悉的教室。",
+      story: "早读时的晨光斜照进走廊，晚自习后灯火一排排亮起，无数张课桌与黑板见证了大家从青涩走向成熟的模样。",
+    },
+    stage: {
+      eyebrow: "运动空间 · 星光舞台",
+      title: "露天舞台",
+      lead: "面向广阔操场的开敞舞台，夜幕降临时灯光亮起，整片操场都是观众席。",
+      story: "迎新晚会、文艺汇演、毕业歌会……台上闪耀的灯光与台下晃动的荧光，让一个个夏夜闪闪发亮，怎么也忘不掉。",
+    },
+  };
+
+  const ALBUM_CHAPTERS = [
+    { id: "all", label: "全部" },
+    { id: "campus", label: "校门与校园" },
+    { id: "lake", label: "东坡湖畔" },
+    { id: "teaching", label: "教学与艺韵" },
+    { id: "sports", label: "操场与青春" },
+    { id: "life", label: "宿舍与烟火" },
+  ];
+
+  const app = document.querySelector("#app");
+  app.innerHTML = `
+    <main class="stage" id="stage" aria-label="合浦师范三维校园">
+      <div id="scene"></div>
+
+      <!-- Open-World Circular Radar Minimap + Weather & Settings Orb Buttons (Top-Left) -->
+      <aside class="radar-shell" id="radar-shell" aria-label="校园雷达小地图与快捷控制">
+        <div class="radar-cluster">
+          <div class="radar-ring">
+            <svg id="radar-svg" viewBox="-270 -215 465 425" role="img" aria-label="校园实时雷达，点击地标可飞往对应位置"></svg>
+            <div class="radar-vignette" aria-hidden="true"></div>
+            <button id="radar-north" class="radar-north" title="一键回正北 (上北下南)" aria-label="回正北">N</button>
+            <button id="radar-expand" class="radar-expand" title="展开校园总览图 (M)" aria-label="展开校园总览图">${icon("mapExpand")}</button>
+          </div>
+          <div class="radar-orbs" role="group" aria-label="光影与设置">
+            <button class="orb-btn" id="btn-time" title="切换暮色黄昏 / 午后晴空" aria-label="切换光影天气">
+              <span class="orb-ic">${icon("dusk")}</span>
+            </button>
+            <button class="orb-btn" id="btn-settings" title="设置与更多功能" aria-label="打开设置" aria-expanded="false" aria-controls="settings-pop">
+              <span class="orb-ic">${icon("settings")}</span>
+            </button>
+          </div>
+        </div>
+        <div class="radar-tip" id="radar-tip" aria-live="polite"></div>
+
+        <!-- Lightweight Settings Popover -->
+        <div class="settings-pop" id="settings-pop" hidden role="menu" aria-label="校园漫游设置">
+          <label class="pop-switch" role="menuitemcheckbox" aria-checked="true">
+            <span class="pop-item-left">${icon("pin")}<span>3D 建筑地标</span></span>
+            <input type="checkbox" id="toggle-labels" checked />
+            <span class="pop-track" aria-hidden="true"><i></i></span>
+          </label>
+          <div class="pop-sep" aria-hidden="true"></div>
+          <button class="pop-item" id="btn-album" role="menuitem">
+            <span class="pop-item-left">${icon("album")}<span>时光相册</span></span>
+            <span class="pop-meta" id="pop-album-count">601 张</span>
+          </button>
+          <button class="pop-item" id="btn-tour" role="menuitem">
+            <span class="pop-item-left"><span class="tour-ic">${icon("play")}</span><span id="tour-lbl">自动漫游</span></span>
+            <span class="pop-meta">12 景</span>
+          </button>
+          <button class="pop-item" id="btn-overview" role="menuitem">
+            <span class="pop-item-left">${icon("compass")}<span>回到全景</span></span>
+          </button>
+          <button class="pop-item" id="btn-photo" role="menuitem">
+            <span class="pop-item-left">${icon("camera")}<span>留影明信片</span></span>
+          </button>
+          <button class="pop-item" id="btn-fullscreen" role="menuitem">
+            <span class="pop-item-left"><span class="fs-ic">${icon("expand")}</span><span id="fs-lbl">全屏浏览</span></span>
+          </button>
+          <div class="pop-hint">WASD 移动 · 拖动旋转 · 滚轮缩放 · M 总图</div>
+        </div>
+      </aside>
+
+      <!-- Right-Side Editorial Memory Card (Hidden on load, slides in on spot selection) -->
+      <section class="memory-card" id="memory-card" hidden aria-label="校园记忆卡片">
+        <div class="memory-sheet-bar" aria-hidden="true"><span></span></div>
+        <button class="memory-close" id="memory-close" aria-label="收起记忆卡片">${icon("close")}</button>
+        <div class="memory-hero" id="memory-hero" role="button" tabindex="0" aria-label="查看大图">
+          <img id="memory-photo" alt="校园实景照片" />
+          <span class="memory-photo-badge" id="memory-photo-count">实景照片</span>
+        </div>
+        <div class="memory-body">
+          <span class="memory-eyebrow" id="memory-eyebrow"></span>
+          <h2 id="memory-title"></h2>
+          <p class="memory-lead" id="memory-lead"></p>
+          <p class="memory-story" id="memory-story"></p>
+          <div class="memory-thumbs" id="memory-thumbs" aria-label="该地点实景缩略图"></div>
+        </div>
+        <footer class="memory-nav">
+          <button id="memory-prev" aria-label="上一站">${icon("prev")}<span>上一站</span></button>
+          <span class="memory-index" id="memory-index">01 / 12</span>
+          <button id="memory-next" aria-label="下一站"><span>下一站</span>${icon("next")}</button>
+        </footer>
+      </section>
+
+      <!-- Mobile Drone-Style Dual Virtual Joysticks -->
+      <div class="drone-sticks" id="drone-sticks" aria-label="无人机双摇杆控制">
+        <div class="stick-wrap left" id="stick-move" role="application" aria-label="左摇杆：水平移动">
+          <div class="stick-base">
+            <span class="stick-dir n"></span>
+            <span class="stick-dir s"></span>
+            <span class="stick-dir w"></span>
+            <span class="stick-dir e"></span>
+            <div class="stick-knob" id="knob-move"></div>
+          </div>
+          <span class="stick-caption">移动</span>
+        </div>
+        <div class="stick-wrap right" id="stick-look" role="application" aria-label="右摇杆：旋转视角">
+          <div class="stick-base">
+            <span class="stick-arc"></span>
+            <div class="stick-knob" id="knob-look"></div>
+          </div>
+          <span class="stick-caption">视角</span>
+        </div>
+      </div>
+
+      <!-- Poetic Loader -->
+      <div class="loader" id="loader">
+        <div class="loader-ring" aria-hidden="true">${icon("compass")}</div>
+        <h1>让校园，慢慢浮现。</h1>
+        <p id="load-message">正在唤醒校园记忆…</p>
+        <div class="loader-track"><i id="load-bar"></i></div>
+        <small>建筑 · 湖岸 · 树影 · 时光</small>
+      </div>
+    </main>
+
+    <!-- Full-Screen Campus Overview Map Overlay -->
+    <div class="overlay" id="map-modal" hidden role="dialog" aria-modal="true" aria-label="校园总览图">
+      <div class="overlay-card map-card">
+        <header class="overlay-head">
+          <div>
+            <span class="overlay-kicker">CAMPUS OVERVIEW</span>
+            <h2>校园全景导览图</h2>
+          </div>
+          <button class="overlay-close" data-close="map-modal" aria-label="关闭地图">${icon("close")}</button>
+        </header>
+        <div class="full-map-wrap">
+          <svg id="full-map-svg" viewBox="-295 -235 495 470" role="img" aria-label="点击任意地标飞往该处"></svg>
+        </div>
+        <div class="map-spot-chips" id="map-spot-chips"></div>
+      </div>
+    </div>
+
+    <!-- Full-Screen Nostalgic Time Album Overlay (All 622 Real Campus Photos) -->
+    <div class="overlay" id="album-modal" hidden role="dialog" aria-modal="true" aria-label="校园时光相册">
+      <div class="overlay-card album-card">
+        <header class="overlay-head">
+          <div>
+            <span class="overlay-kicker" id="album-kicker">CAMPUS MEMORIES · 622 张校园实景</span>
+            <h2>校园时光相册</h2>
+          </div>
+          <button class="overlay-close" data-close="album-modal" aria-label="关闭相册">${icon("close")}</button>
+        </header>
+        <div class="album-tabs" id="album-chapters" role="tablist" aria-label="相册章节"></div>
+        <div class="album-subtabs" id="album-subtabs" aria-label="具体影集"></div>
+        <div class="album-grid" id="album-grid"></div>
+      </div>
+    </div>
+
+    <!-- Postcard Capture Overlay -->
+    <div class="overlay" id="postcard-modal" hidden role="dialog" aria-modal="true" aria-label="校园明信片留影">
+      <div class="overlay-card postcard-card">
+        <header class="overlay-head">
+          <div>
+            <span class="overlay-kicker">CAMPUS POSTCARD</span>
+            <h2>把这一刻，留在合师。</h2>
+          </div>
+          <button class="overlay-close" data-close="postcard-modal" aria-label="关闭留影">${icon("close")}</button>
+        </header>
+        <div class="postcard-frame">
+          <img id="postcard-img" alt="校园三维留影" />
+          <div class="postcard-meta">
+            <span id="postcard-caption">校园全景 · 午后晴空</span>
+            <a id="postcard-save" class="primary-btn" download="合师漫游明信片.png">${icon("download")}<span>保存明信片</span></a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Full-Screen Immersive Photo Lightbox -->
+    <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="实景照片大图预览">
+      <button class="lb-close" id="lb-close" aria-label="关闭预览">${icon("close")}</button>
+      <button class="lb-nav prev" id="lb-prev" aria-label="上一张">${icon("prev")}</button>
+      <figure class="lb-stage">
+        <img id="lb-img" alt="校园实景大图" />
+        <figcaption id="lb-caption"></figcaption>
+      </figure>
+      <button class="lb-nav next" id="lb-next" aria-label="下一张">${icon("next")}</button>
+    </div>
+
+    <!-- Subtle Floating Toast -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  `;
+
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => [...document.querySelectorAll(s)];
+
+  let world = null;
+  let data = null;
+  let assetUrl = (p) => p;
+  let currentSpot = null;
+  let isDusk = false;
+  let labelsVisible = true;
+  let tourTimer = null;
+  let tourIndex = 0;
+  let toastTimer = 0;
+  let albums = [];
+  let activeChapter = "all";
+  let activeAlbumId = "";
+  let lbPhotos = [];
+  let lbIndex = 0;
+  let lbTitle = "";
+  let hintDismissed = false;
+
+  // Persist lightweight user preference for labels only
+  try {
+    const saved = JSON.parse(localStorage.getItem("hepu-showcase-prefs") || "{}");
+    if (saved.labels === false) labelsVisible = false;
+  } catch (_) {}
+
+  function savePrefs() {
+    try {
+      localStorage.setItem("hepu-showcase-prefs", JSON.stringify({ labels: labelsVisible }));
+    } catch (_) {}
+  }
+
+  function toast(msg) {
+    const el = $("#toast");
+    el.textContent = msg;
+    el.classList.add("visible");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("visible"), 3000);
+  }
+
+  function dismissKeyHint() {
+    if (hintDismissed) return;
+    hintDismissed = true;
+    const el = $("#key-hint");
+    if (el) el.classList.add("hidden");
+  }
+
+  function setProgress(msg, ratio) {
+    const p = Math.max(0.02, Math.min(1, Number.isFinite(ratio) ? ratio : 0));
+    if (msg) $("#load-message").textContent = msg;
+    $("#load-bar").style.width = `${Math.round(p * 100)}%`;
+  }
+
+  function getMemoryCopy(spot) {
+    const custom = MEMORY_COPY[spot.id];
+    if (custom) return custom;
+    return {
+      eyebrow: spot.category || "校园地标",
+      title: spot.name,
+      lead: spot.description || "",
+      story: "",
+    };
+  }
+
+  function syncBodyOverlayState() {
+    const anyModal = !$("#map-modal").hidden || !$("#album-modal").hidden || !$("#postcard-modal").hidden || !$("#lightbox").hidden;
+    const cardOpen = !$("#memory-card").hidden;
+    document.body.classList.toggle("modal-open", anyModal);
+    document.body.classList.toggle("card-open", cardOpen);
+  }
+
+  function setSettingsOpen(open) {
+    const pop = $("#settings-pop");
+    const btn = $("#btn-settings");
+    if (!pop || !btn) return;
+    if (open) {
+      pop.hidden = false;
+      btn.classList.add("active");
+      btn.setAttribute("aria-expanded", "true");
+      requestAnimationFrame(() => pop.classList.add("open"));
+    } else {
+      pop.classList.remove("open");
+      pop.hidden = true;
+      btn.classList.remove("active");
+      btn.setAttribute("aria-expanded", "false");
+    }
+  }
+
+  function openModal(id) {
+    setSettingsOpen(false);
+    stopTour(false);
+    dismissKeyHint();
+    const el = $(`#${id}`);
+    if (!el) return;
+    el.hidden = false;
+    requestAnimationFrame(() => el.classList.add("open"));
+    syncBodyOverlayState();
+  }
+
+  function closeModal(id) {
+    const el = $(`#${id}`);
+    if (!el || el.hidden) return;
+    el.classList.remove("open");
+    el.hidden = true;
+    syncBodyOverlayState();
+  }
+
+  function closeAllModals() {
+    ["map-modal", "album-modal", "postcard-modal"].forEach(closeModal);
+    closeLightbox();
+  }
+
+  // ---------- Open-World Radar & Full Campus Map ----------
+  function buildCampusSvgBase(d, includeLabels) {
+    const pts = (arr) => arr.map((p) => p.join(",")).join(" ");
+    const tr = d.track;
+    const boundary = `<polygon class="map-ground" points="${pts(d.boundary)}"/>`;
+    const greens = (d.greenAreas || []).map((g) => `<polygon class="map-green" points="${pts(g)}"/>`).join("");
+    const waters = (d.waterBodies || [])
+      .map(
+        (w) =>
+          `<path class="map-water" d="${[w.polygon, ...(w.holes || [])]
+            .map((ring) => "M" + ring.map((p) => p.join(",")).join("L") + "Z")
+            .join("")}" fill-rule="evenodd"/>`
+      )
+      .join("");
+    const roads = (d.roads || [])
+      .map(
+        (r) =>
+          `<polyline class="${r.kind === "street" ? "map-street" : "map-road"}" points="${pts(r.points)}" fill="none" stroke-width="${r.width}" stroke-linejoin="round" stroke-linecap="round"/>`
+      )
+      .join("");
+    const track = tr
+      ? `<rect class="map-track" x="${tr.position[0] - tr.length / 2}" y="${tr.position[1] - tr.width / 2}" width="${tr.length}" height="${tr.width}" rx="${tr.width / 2}"/>
+         <rect class="map-field" x="${tr.position[0] - tr.length / 2 + 10.5}" y="${tr.position[1] - tr.width / 2 + 10.5}" width="${tr.length - 21}" height="${tr.width - 21}" rx="${tr.width / 2 - 10.5}"/>`
+      : "";
+    const buildings = (d.buildings || [])
+      .flatMap((b) => (b.footprints || []).map((fp) => `<polygon class="map-building" points="${pts(fp)}"/>`))
+      .join("");
+    const lakeText = includeLabels
+      ? `<text class="map-lake-lbl" x="-164" y="18" style="writing-mode:vertical-rl">东坡湖</text>`
+      : "";
+    return boundary + greens + waters + roads + track + buildings + lakeText;
+  }
+
+  function renderRadarAndFullMap() {
+    const baseSmall = buildCampusSvgBase(data, false);
+    const fovDef = `
+      <defs>
+        <radialGradient id="fov-grad" cx="50%" cy="100%" r="100%">
+          <stop offset="0%" stop-color="var(--fov-color)" stop-opacity="0.62"/>
+          <stop offset="72%" stop-color="var(--fov-color)" stop-opacity="0.16"/>
+          <stop offset="100%" stop-color="var(--fov-color)" stop-opacity="0"/>
+        </radialGradient>
+      </defs>`;
+    const radarSpots = data.spots
+      .map(
+        (s) =>
+          `<g class="radar-spot" data-spot="${s.id}" data-name="${s.name}" tabindex="0" role="button" aria-label="飞往${s.name}" transform="translate(${s.position[0]} ${s.position[1]})">
+            <circle class="spot-hit" r="17"/>
+            <circle class="spot-pulse" r="12"/>
+            <circle class="spot-core" r="6.5"/>
+          </g>`
+      )
+      .join("");
+    const fovMarker = `
+      <g id="radar-fov" transform="translate(-40 0) rotate(0)">
+        <path class="fov-cone" d="M 0 0 L -54 -96 A 110 110 0 0 1 54 -96 Z" fill="url(#fov-grad)"/>
+        <circle class="fov-halo" r="11"/>
+        <circle class="fov-dot" r="5.5"/>
+      </g>`;
+    $("#radar-svg").innerHTML = fovDef + baseSmall + fovMarker + radarSpots;
+
+    // Full overview map (smart per-spot label offsets so all 12 names have generous breathing room)
+    const labelOffset = {
+      gym: { x: 15, y: 4, anchor: "start" },
+      office: { x: 15, y: 4, anchor: "start" },
+      "teaching-1": { x: -14, y: 4, anchor: "end" },
+      "teaching-2": { x: -14, y: 4, anchor: "end" },
+      well: { x: 0, y: 22, anchor: "middle" },
+      comprehensive: { x: 0, y: 22, anchor: "middle" },
+      dongpo: { x: 0, y: 22, anchor: "middle" },
+    };
+    const baseFull = buildCampusSvgBase(data, true);
+    const fullSpots = data.spots
+      .map((s) => {
+        const lo = labelOffset[s.id] || { x: 0, y: -15, anchor: "middle" };
+        return `<g class="full-spot" data-spot="${s.id}" tabindex="0" role="button" aria-label="前往${s.name}" transform="translate(${s.position[0]} ${s.position[1]})">
+            <circle class="fspot-ring" r="14"/>
+            <circle class="fspot-dot" r="6.5"/>
+            <text class="fspot-name" x="${lo.x}" y="${lo.y}" text-anchor="${lo.anchor}">${s.name}</text>
+          </g>`;
+      })
+      .join("");
+    const fullFovDef = `
+      <defs>
+        <radialGradient id="full-fov-grad" cx="50%" cy="100%" r="100%">
+          <stop offset="0%" stop-color="var(--fov-color)" stop-opacity="0.58"/>
+          <stop offset="72%" stop-color="var(--fov-color)" stop-opacity="0.14"/>
+          <stop offset="100%" stop-color="var(--fov-color)" stop-opacity="0"/>
+        </radialGradient>
+      </defs>`;
+    const fullFov = `
+      <g id="full-map-fov" transform="translate(-40 0) rotate(0)">
+        <path class="fov-cone" d="M 0 0 L -46 -80 A 92 92 0 0 1 46 -80 Z" fill="url(#full-fov-grad)"/>
+        <circle class="fov-dot" r="5"/>
+      </g>`;
+    $("#full-map-svg").innerHTML = fullFovDef + baseFull + fullFov + fullSpots;
+
+    // Quick chips below full map
+    $("#map-spot-chips").innerHTML = data.spots
+      .map((s) => `<button class="map-chip" data-spot="${s.id}">${s.name}</button>`)
+      .join("");
+
+    // Bind radar interactions
+    const tipEl = $("#radar-tip");
+    $$("#radar-svg .radar-spot").forEach((el) => {
+      el.addEventListener("pointerenter", () => {
+        tipEl.textContent = el.dataset.name;
+        tipEl.classList.add("show");
+      });
+      el.addEventListener("pointerleave", () => {
+        tipEl.classList.remove("show");
+      });
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        dismissKeyHint();
+        stopTour(false);
+        selectSpot(el.dataset.spot, true);
+      });
+      el.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          el.click();
+        }
+      });
+    });
+
+    // Bind full map & chip clicks
+    $$("#full-map-svg .full-spot, #map-spot-chips .map-chip").forEach((el) => {
+      el.addEventListener("click", () => {
+        closeModal("map-modal");
+        stopTour(false);
+        selectSpot(el.dataset.spot, true);
+      });
+    });
+  }
+
+  function updateRadarView(info) {
+    if (!info) return;
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const tx = clamp(info.targetX, -245, 175);
+    const tz = clamp(info.targetZ, -195, 195);
+    const dx = info.targetX - info.camX;
+    const dy = info.targetZ - info.camZ;
+    const lookDeg = (Math.atan2(dx, -dy) * 180) / Math.PI;
+    const tf = `translate(${tx.toFixed(1)} ${tz.toFixed(1)}) rotate(${lookDeg.toFixed(1)})`;
+    const rFov = $("#radar-fov");
+    if (rFov) rFov.setAttribute("transform", tf);
+    const fFov = $("#full-map-fov");
+    if (fFov) fFov.setAttribute("transform", tf);
+  }
+
+  // ---------- Memory Card ----------
+  function syncSelectedHighlights(spotId) {
+    $$(".radar-spot, .full-spot, .map-chip").forEach((el) => {
+      el.classList.toggle("selected", !!spotId && el.dataset.spot === spotId);
+    });
+  }
+
+  function selectSpot(spotId, fly = true) {
+    if (!data) return;
+    const spot = data.spots.find((s) => s.id === spotId);
+    if (!spot) return;
+    currentSpot = spot;
+    dismissKeyHint();
+
+    const copy = getMemoryCopy(spot);
+    const idx = data.spots.indexOf(spot);
+    const photos = (spot.photos || []).map((u) => assetUrl(u));
+
+    $("#memory-eyebrow").textContent = copy.eyebrow;
+    $("#memory-title").textContent = copy.title;
+    $("#memory-lead").textContent = copy.lead;
+    $("#memory-story").textContent = copy.story;
+    $("#memory-story").hidden = !copy.story;
+    $("#memory-index").textContent = `${String(idx + 1).padStart(2, "0")} / ${String(data.spots.length).padStart(2, "0")}`;
+
+    if (photos.length > 0) {
+      $("#memory-photo").src = photos[0];
+      $("#memory-photo").alt = `${spot.name}校园实景`;
+      $("#memory-photo-count").textContent = `实景回忆 · 共 ${photos.length} 张`;
+      $("#memory-hero").hidden = false;
+    } else {
+      $("#memory-hero").hidden = true;
+    }
+
+    // Build miniature thumbnail strip (up to 4 thumbs)
+    const thumbsWrap = $("#memory-thumbs");
+    if (photos.length > 1) {
+      const showCount = Math.min(4, photos.length);
+      const rest = photos.length - showCount;
+      thumbsWrap.innerHTML = photos
+        .slice(0, showCount)
+        .map((src, i) => {
+          const isMore = i === showCount - 1 && rest > 0;
+          return `<button class="mem-thumb${isMore ? " more" : ""}" data-pidx="${i}" aria-label="查看第 ${i + 1} 张实景照片">
+            <img loading="lazy" decoding="async" src="${src}" alt="${spot.name}实景 ${i + 1}"/>
+            ${isMore ? `<span>+${rest + 1}</span>` : ""}
+          </button>`;
+        })
+        .join("");
+      thumbsWrap.hidden = false;
+      thumbsWrap.querySelectorAll(".mem-thumb").forEach((btn) => {
+        btn.onclick = () => openLightbox(photos, Number(btn.dataset.pidx) || 0, copy.title);
+      });
+    } else {
+      thumbsWrap.hidden = true;
+      thumbsWrap.innerHTML = "";
+    }
+
+    const card = $("#memory-card");
+    card.hidden = false;
+    requestAnimationFrame(() => card.classList.add("open"));
+
+    syncSelectedHighlights(spot.id);
+    syncBodyOverlayState();
+
+    if (fly && world) {
+      world.focus(spot.id);
+    }
+  }
+
+  function closeMemoryCard() {
+    const card = $("#memory-card");
+    card.classList.remove("open");
+    card.hidden = true;
+    currentSpot = null;
+    syncSelectedHighlights(null);
+    world && world.clearSelection && world.clearSelection();
+    syncBodyOverlayState();
+  }
+
+  function stepSpot(delta) {
+    if (!data || !data.spots.length) return;
+    const curIdx = currentSpot ? data.spots.indexOf(currentSpot) : -1;
+    const nextIdx = (curIdx + delta + data.spots.length) % data.spots.length;
+    stopTour(false);
+    selectSpot(data.spots[nextIdx].id, true);
+  }
+
+  // ---------- Auto Guided Tour ----------
+  function stopTour(showMsg = false) {
+    if (!tourTimer) return;
+    clearInterval(tourTimer);
+    tourTimer = null;
+    const btn = $("#btn-tour");
+    btn.classList.remove("running");
+    btn.querySelector(".tour-ic").innerHTML = icon("play");
+    $("#tour-lbl").textContent = "自动漫游";
+    $("#btn-settings").classList.remove("has-dot");
+    if (showMsg) toast("已暂停漫游，随时可以自由探索。");
+  }
+
+  function toggleTour() {
+    if (!world || !data) return;
+    setSettingsOpen(false);
+    if (tourTimer) {
+      stopTour(true);
+      return;
+    }
+    dismissKeyHint();
+    tourIndex = currentSpot ? data.spots.indexOf(currentSpot) : 0;
+    if (tourIndex < 0) tourIndex = 0;
+    const btn = $("#btn-tour");
+    btn.classList.add("running");
+    btn.querySelector(".tour-ic").innerHTML = icon("pause");
+    $("#tour-lbl").textContent = "暂停漫游";
+    $("#btn-settings").classList.add("has-dot");
+    selectSpot(data.spots[tourIndex].id, true);
+    toast("开始校园漫游，每站停留 9 秒；点击画面可随时自由探索。");
+    tourTimer = setInterval(() => {
+      tourIndex++;
+      if (tourIndex >= data.spots.length) {
+        stopTour(false);
+        toast("十二处校园风景已巡游完毕，愿你重拾美好记忆。");
+        return;
+      }
+      selectSpot(data.spots[tourIndex].id, true);
+    }, 9000);
+  }
+
+  // ---------- 622-Photo Nostalgic Time Album ----------
+  function buildAlbums(d) {
+    const list = [];
+    const seenAll = new Set();
+    const addAlbum = (id, name, chapter, rawPhotos) => {
+      const urls = [];
+      for (const item of rawPhotos || []) {
+        const raw = typeof item === "string" ? item : item && item.url;
+        if (!raw) continue;
+        const full = assetUrl(raw);
+        urls.push(full);
+        seenAll.add(raw);
+      }
+      if (urls.length) list.push({ id, name, chapter, photos: urls });
+    };
+
+    const eastById = Object.fromEntries((d.eastReferenceAlbums || []).map((a) => [a.id, a]));
+    const sportById = Object.fromEntries((d.sportsReferenceAlbums || []).map((a) => [a.id, a]));
+    const finalById = Object.fromEntries((d.finalReferenceAlbums || []).map((a) => [a.id, a]));
+    const spotById = Object.fromEntries((d.spots || []).map((s) => [s.id, s]));
+
+    // Build curated highlights reel (iconic photos from every campus spot + life scenes)
+    const highlights = [];
+    const hlSeen = new Set();
+    const pushHl = (raw) => {
+      if (!raw || hlSeen.has(raw)) return;
+      hlSeen.add(raw);
+      highlights.push(assetUrl(raw));
+    };
+    for (const s of d.spots || []) {
+      for (const u of (s.photos || []).slice(0, 2)) pushHl(u);
+    }
+    for (const key of ["final-6", "final-3", "final-5", "final-4", "final-8"]) {
+      for (const item of (finalById[key]?.photos || []).slice(0, 3)) pushHl(item.url);
+    }
+    if (highlights.length) {
+      list.push({ id: "highlights", name: "校园精选", chapter: "all", photos: highlights });
+    }
+
+    // 校门与校园
+    addAlbum("gate", "东校门", "campus", eastById.gate?.photos || spotById.gate?.photos);
+    addAlbum("context", "校园街巷与风貌", "campus", eastById.context?.photos);
+    addAlbum("final-8", "校园光影拾遗", "campus", finalById["final-8"]?.photos);
+
+    // 东坡湖畔
+    addAlbum("library", "中山图书馆", "lake", finalById["final-1"]?.photos || spotById.library?.photos);
+    const dongpoMerged = [...(spotById.dongpo?.photos || []), ...(finalById["final-6"]?.photos || [])];
+    addAlbum("dongpo-lake", "东坡塘 · 东坡亭 · 小树林", "lake", dongpoMerged);
+    addAlbum("well", "东坡井", "lake", finalById["final-7"]?.photos || spotById.well?.photos);
+
+    // 教学与艺韵
+    addAlbum("teaching-1", "第一教学楼", "teaching", spotById["teaching-1"]?.photos);
+    addAlbum("teaching-2", "第二教学楼", "teaching", spotById["teaching-2"]?.photos);
+    addAlbum("office", "办公楼", "teaching", finalById["final-0"]?.photos || spotById.office?.photos);
+    addAlbum("comprehensive", "综合楼", "teaching", finalById["final-2"]?.photos || spotById.comprehensive?.photos);
+    addAlbum("training", "实训大楼", "teaching", eastById.training?.photos || spotById.training?.photos);
+    addAlbum("art", "艺术楼", "teaching", eastById.art?.photos || spotById.art?.photos);
+    addAlbum("interior", "教室与室内印记", "teaching", eastById.interior?.photos);
+
+    // 操场与青春
+    addAlbum("gym", "体育馆", "sports", sportById.gym?.photos || spotById.gym?.photos);
+    addAlbum("stage", "露天舞台", "sports", sportById.stage?.photos || spotById.stage?.photos);
+    addAlbum("grounds", "运动场与红跑道", "sports", sportById.grounds?.photos);
+    addAlbum("sign", "校园题字墙", "sports", sportById.sign?.photos);
+
+    // 宿舍与烟火
+    addAlbum("dorm", "学生宿舍", "life", finalById["final-3"]?.photos);
+    addAlbum("canteen", "食堂与林荫道", "life", finalById["final-5"]?.photos);
+    addAlbum("faculty", "教师公寓", "life", finalById["final-4"]?.photos);
+
+    // Deduplicate each album's own photo list while counting all unique real photos
+    for (const a of list) {
+      a.photos = [...new Set(a.photos)];
+    }
+    const totalUnique = seenAll.size;
+    $("#album-kicker").textContent = `CAMPUS MEMORIES · 共收录 ${totalUnique} 张校园实景`;
+    const popCount = $("#pop-album-count");
+    if (popCount) popCount.textContent = `${totalUnique} 张`;
+    return list;
+  }
+
+  function renderAlbumOverlay() {
+    const chapWrap = $("#album-chapters");
+    chapWrap.innerHTML = ALBUM_CHAPTERS.map(
+      (c) =>
+        `<button class="album-tab${c.id === activeChapter ? " active" : ""}" role="tab" aria-selected="${c.id === activeChapter}" data-chap="${c.id}">${c.label}</button>`
+    ).join("");
+    chapWrap.querySelectorAll(".album-tab").forEach((btn) => {
+      btn.onclick = () => {
+        activeChapter = btn.dataset.chap;
+        const filtered = activeChapter === "all" ? albums : albums.filter((a) => a.chapter === activeChapter);
+        activeAlbumId = filtered[0]?.id || "";
+        renderAlbumOverlay();
+      };
+    });
+
+    const filtered = activeChapter === "all" ? albums : albums.filter((a) => a.chapter === activeChapter);
+    if (!filtered.some((a) => a.id === activeAlbumId)) {
+      activeAlbumId = filtered[0]?.id || "";
+    }
+
+    const subWrap = $("#album-subtabs");
+    subWrap.innerHTML = filtered
+      .map(
+        (a) =>
+          `<button class="album-pill${a.id === activeAlbumId ? " active" : ""}" data-aid="${a.id}">${a.name}<em>${a.photos.length}</em></button>`
+      )
+      .join("");
+    subWrap.querySelectorAll(".album-pill").forEach((btn) => {
+      btn.onclick = () => {
+        activeAlbumId = btn.dataset.aid;
+        renderAlbumOverlay();
+      };
+    });
+
+    const current = filtered.find((a) => a.id === activeAlbumId);
+    const grid = $("#album-grid");
+    if (!current) {
+      grid.innerHTML = "";
+      return;
+    }
+    grid.innerHTML = current.photos
+      .map(
+        (src, i) =>
+          `<button class="album-photo" data-pidx="${i}" aria-label="${current.name} 第 ${i + 1} 张">
+            <img loading="lazy" decoding="async" src="${src}" alt="${current.name}校园实景 ${i + 1}"/>
+          </button>`
+      )
+      .join("");
+    grid.scrollTop = 0;
+    grid.querySelectorAll(".album-photo").forEach((btn) => {
+      btn.onclick = () => openLightbox(current.photos, Number(btn.dataset.pidx) || 0, current.name);
+    });
+  }
+
+  // ---------- Immersive Full-Screen Photo Lightbox ----------
+  function renderLightbox() {
+    if (!lbPhotos.length) return;
+    const src = lbPhotos[lbIndex];
+    $("#lb-img").src = src;
+    $("#lb-caption").textContent = `${lbTitle} · ${lbIndex + 1} / ${lbPhotos.length}`;
+    $("#lb-prev").hidden = lbPhotos.length <= 1;
+    $("#lb-next").hidden = lbPhotos.length <= 1;
+  }
+
+  function openLightbox(photos, index, title) {
+    lbPhotos = photos;
+    lbIndex = Math.max(0, Math.min(photos.length - 1, index || 0));
+    lbTitle = title || "校园实景";
+    renderLightbox();
+    const lb = $("#lightbox");
+    lb.hidden = false;
+    requestAnimationFrame(() => lb.classList.add("open"));
+    syncBodyOverlayState();
+  }
+
+  function closeLightbox() {
+    const lb = $("#lightbox");
+    if (lb.hidden) return;
+    lb.classList.remove("open");
+    lb.hidden = true;
+    syncBodyOverlayState();
+  }
+
+  function stepLightbox(delta) {
+    if (lbPhotos.length <= 1) return;
+    lbIndex = (lbIndex + delta + lbPhotos.length) % lbPhotos.length;
+    renderLightbox();
+  }
+
+  // ---------- Drone-Style Dual Virtual Joysticks ----------
+  function bindJoystick(wrapEl, knobEl, onVector) {
+    let activeId = null;
+    const maxRadius = 34;
+
+    function reset() {
+      activeId = null;
+      wrapEl.classList.remove("active");
+      knobEl.style.transform = "translate3d(0px, 0px, 0px)";
+      onVector(0, 0);
+    }
+
+    function updateFromPoint(clientX, clientY) {
+      const rect = wrapEl.querySelector(".stick-base").getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxRadius) {
+        dx = (dx / dist) * maxRadius;
+        dy = (dy / dist) * maxRadius;
+      }
+      knobEl.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0px)`;
+      const norm = Math.min(1, dist / maxRadius);
+      // Soft deadzone + smooth progressive response curve
+      if (norm < 0.08) {
+        onVector(0, 0);
+        return;
+      }
+      const curved = ((norm - 0.08) / 0.92) ** 1.35;
+      const ux = (dx / (dist || 1)) * curved;
+      const uy = (-dy / (dist || 1)) * curved; // Push UP = positive Y (forward / pitch up)
+      onVector(ux, uy);
+    }
+
+    wrapEl.addEventListener("pointerdown", (e) => {
+      if (activeId !== null) return;
+      e.preventDefault();
+      e.stopPropagation();
+      stopTour(false);
+      dismissKeyHint();
+      activeId = e.pointerId;
+      wrapEl.classList.add("active");
+      try {
+        wrapEl.setPointerCapture(e.pointerId);
+      } catch (_) {}
+      updateFromPoint(e.clientX, e.clientY);
+    });
+
+    wrapEl.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== activeId) return;
+      e.preventDefault();
+      updateFromPoint(e.clientX, e.clientY);
+    });
+
+    const endHandler = (e) => {
+      if (e.pointerId !== activeId) return;
+      reset();
+    };
+    wrapEl.addEventListener("pointerup", endHandler);
+    wrapEl.addEventListener("pointercancel", endHandler);
+    wrapEl.addEventListener("lostpointercapture", endHandler);
+
+    return reset;
+  }
+
+  // ---------- Wire Controls ----------
+  function bindEvents() {
+    $("#radar-north").onclick = () => {
+      stopTour(false);
+      dismissKeyHint();
+      world && world.resetNorth && world.resetNorth();
+    };
+    $("#radar-expand").onclick = () => openModal("map-modal");
+
+    $("#btn-settings").onclick = (e) => {
+      e.stopPropagation();
+      const pop = $("#settings-pop");
+      setSettingsOpen(pop.hidden);
+    };
+
+    document.addEventListener("pointerdown", (e) => {
+      const pop = $("#settings-pop");
+      if (!pop || pop.hidden) return;
+      if (!e.target.closest("#settings-pop") && !e.target.closest("#btn-settings")) {
+        setSettingsOpen(false);
+      }
+    });
+
+    $("#btn-tour").onclick = toggleTour;
+
+    $("#btn-album").onclick = () => {
+      renderAlbumOverlay();
+      openModal("album-modal");
+    };
+
+    $("#btn-time").onclick = () => {
+      if (!world) return;
+      isDusk = !isDusk;
+      const theme = isDusk ? "dusk" : "day";
+      document.documentElement.dataset.theme = theme;
+      const meta = $("#theme-meta");
+      if (meta) meta.content = isDusk ? "#251f1b" : "#e8eee7";
+      world.setTime(theme);
+      const btn = $("#btn-time");
+      btn.classList.toggle("active", isDusk);
+      btn.querySelector(".orb-ic").innerHTML = icon(isDusk ? "sun" : "dusk");
+      btn.title = isDusk ? "切回午后晴空" : "切换暮色黄昏";
+      toast(isDusk ? "暮色降临，夕阳正洒满校园。" : "切回午后晴空。");
+    };
+
+    $("#btn-overview").onclick = () => {
+      if (!world) return;
+      setSettingsOpen(false);
+      stopTour(false);
+      closeMemoryCard();
+      world.overview();
+    };
+
+    $("#btn-photo").onclick = () => {
+      if (!world) return;
+      setSettingsOpen(false);
+      const dataUrl = world.capture();
+      $("#postcard-img").src = dataUrl;
+      const place = currentSpot ? currentSpot.name : "校园全景";
+      const mood = isDusk ? "暮色黄昏" : "午后晴空";
+      $("#postcard-caption").textContent = `合浦师范 · ${place} · ${mood}`;
+      $("#postcard-save").href = dataUrl;
+      $("#postcard-save").download = `合师漫游-${place}-${Date.now()}.png`;
+      openModal("postcard-modal");
+    };
+
+    $("#toggle-labels").onchange = (e) => {
+      labelsVisible = !!e.target.checked;
+      const row = e.target.closest(".pop-switch");
+      if (row) row.setAttribute("aria-checked", String(labelsVisible));
+      world && world.setLabels(labelsVisible);
+      savePrefs();
+      toast(labelsVisible ? "已开启 3D 建筑地标。" : "已隐藏 3D 建筑地标。");
+    };
+
+    $("#btn-fullscreen").onclick = async () => {
+      setSettingsOpen(false);
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen();
+      } catch (_) {
+        toast("当前浏览器暂不支持一键全屏。");
+      }
+    };
+
+    document.addEventListener("fullscreenchange", () => {
+      const full = !!document.fullscreenElement;
+      const btn = $("#btn-fullscreen");
+      btn.classList.toggle("active", full);
+      btn.querySelector(".fs-ic").innerHTML = icon(full ? "shrink" : "expand");
+      $("#fs-lbl").textContent = full ? "退出全屏" : "全屏浏览";
+    });
+
+    // Memory card interactions
+    $("#memory-close").onclick = closeMemoryCard;
+    $("#memory-prev").onclick = () => stepSpot(-1);
+    $("#memory-next").onclick = () => stepSpot(1);
+    const openHeroPhotos = () => {
+      if (!currentSpot || !currentSpot.photos?.length) return;
+      const copy = getMemoryCopy(currentSpot);
+      openLightbox(
+        currentSpot.photos.map((u) => assetUrl(u)),
+        0,
+        copy.title
+      );
+    };
+    $("#memory-hero").onclick = openHeroPhotos;
+    $("#memory-hero").onkeydown = (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openHeroPhotos();
+      }
+    };
+
+    // Modal close buttons & backdrop clicks
+    $$("[data-close]").forEach((btn) => {
+      btn.onclick = () => closeModal(btn.dataset.close);
+    });
+    $$(".overlay").forEach((ov) => {
+      ov.addEventListener("click", (e) => {
+        if (e.target === ov) closeModal(ov.id);
+      });
+    });
+
+    // Lightbox controls + touch swipe
+    $("#lb-close").onclick = closeLightbox;
+    $("#lb-prev").onclick = () => stepLightbox(-1);
+    $("#lb-next").onclick = () => stepLightbox(1);
+    $("#lightbox").addEventListener("click", (e) => {
+      if (e.target === $("#lightbox")) closeLightbox();
+    });
+    let lbTouchX = 0;
+    $("#lightbox").addEventListener("touchstart", (e) => {
+      if (e.touches.length === 1) lbTouchX = e.touches[0].clientX;
+    }, { passive: true });
+    $("#lightbox").addEventListener("touchend", (e) => {
+      if (!lbTouchX || e.changedTouches.length !== 1) return;
+      const dx = e.changedTouches[0].clientX - lbTouchX;
+      lbTouchX = 0;
+      if (Math.abs(dx) > 48) stepLightbox(dx < 0 ? 1 : -1);
+    }, { passive: true });
+
+    // Global keyboard shortcuts
+    window.addEventListener("keydown", (e) => {
+      if (e.target && typeof e.target.closest === "function" && e.target.closest("input, textarea, select")) return;
+      if (!$("#lightbox").hidden) {
+        if (e.key === "Escape") closeLightbox();
+        else if (e.key === "ArrowLeft") stepLightbox(-1);
+        else if (e.key === "ArrowRight") stepLightbox(1);
+        return;
+      }
+      if (e.key === "Escape") {
+        if (!$("#settings-pop").hidden) {
+          setSettingsOpen(false);
+        } else if (!$("#map-modal").hidden || !$("#album-modal").hidden || !$("#postcard-modal").hidden) {
+          closeAllModals();
+        } else if (!$("#memory-card").hidden) {
+          closeMemoryCard();
+        }
+        return;
+      }
+      if (e.code === "KeyM" && $("#album-modal").hidden && $("#postcard-modal").hidden) {
+        e.preventDefault();
+        if ($("#map-modal").hidden) openModal("map-modal");
+        else closeModal("map-modal");
+        return;
+      }
+      if (["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) {
+        dismissKeyHint();
+        stopTour(false);
+      }
+    });
+
+    // Dismiss hint & stop auto-tour when user interacts with 3D canvas directly
+    $("#scene").addEventListener("pointerdown", () => {
+      dismissKeyHint();
+      stopTour(false);
+    }, { passive: true });
+
+    // Bind drone dual joysticks
+    const resetMove = bindJoystick($("#stick-move"), $("#knob-move"), (x, y) => {
+      world && world.setMoveStick && world.setMoveStick(x, y);
+    });
+    const resetLook = bindJoystick($("#stick-look"), $("#knob-look"), (x, y) => {
+      world && world.setLookStick && world.setLookStick(x, y);
+    });
+    const stopAllMotion = () => {
+      resetMove();
+      resetLook();
+      world && world.stopMovement && world.stopMovement();
+    };
+    window.addEventListener("blur", stopAllMotion);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stopAllMotion();
+    });
+
+    // Auto-fade subtle desktop hint after 8s so viewport stays pure
+    setTimeout(dismissKeyHint, 8000);
+  }
+
+  // ---------- Boot ----------
+  async function boot() {
+    try {
+      const engine = window.__HEPU_ENGINE__;
+      if (!engine) throw new Error("三维引擎未能初始化");
+      assetUrl = engine.assetUrl;
+
+      setProgress("正在唤醒校园地图与记忆…", 0.05);
+      data = await engine.loadCampusData((m) => setProgress(m, 0.08));
+      if (!data) throw new Error("校园资料载入失败");
+
+      const publishedEdits = await engine.loadPublishedEdits();
+      setProgress("正在绘制校园导览雷达…", 0.1);
+      renderRadarAndFullMap();
+      albums = buildAlbums(data);
+
+      setProgress("正在构建三维校园与光影…", 0.14);
+      world = await engine.createWorld(
+        $("#scene"),
+        data,
+        {
+          progress: (m, r) => setProgress(m, r),
+          select(spotId) {
+            stopTour(false);
+            selectSpot(spotId, true);
+          },
+          collect() {},
+          near() {},
+          position(_pos, _az, info) {
+            updateRadarView(info);
+          },
+        },
+        engine.hasProps(publishedEdits)
+          ? {
+              props: publishedEdits,
+              roads: engine.hasRoads(publishedEdits) ? publishedEdits.roads : undefined,
+            }
+          : {}
+      );
+
+      // Apply initial label state (default ON with sleek decluttered pins)
+      world.setLabels(labelsVisible);
+      const lblToggle = $("#toggle-labels");
+      lblToggle.checked = labelsVisible;
+      const lblRow = lblToggle.closest(".pop-switch");
+      if (lblRow) lblRow.setAttribute("aria-checked", String(labelsVisible));
+
+      bindEvents();
+
+      setProgress("欢迎回到合浦师范。", 1);
+      $("#loader").classList.add("loaded");
+      setTimeout(() => {
+        $("#loader").hidden = true;
+      }, 620);
+
+      window.__HEPU_SCENE__ = { world, data, publishedEdits, assetUrl };
+      window.__CAMPUS__ = {
+        getState: () => ({
+          ...world.getState(),
+          selected: currentSpot ? currentSpot.id : null,
+          labels: labelsVisible,
+          theme: isDusk ? "dusk" : "day",
+        }),
+        ready: true,
+      };
+    } catch (err) {
+      console.error(err);
+      $("#loader").classList.add("failed");
+      setProgress(err.message || "校园加载中断，请刷新重试。", 1);
+      const retry = document.createElement("button");
+      retry.className = "primary-btn";
+      retry.textContent = "重新载入";
+      retry.onclick = () => location.reload();
+      $("#loader").append(retry);
+    }
+  }
+
+  boot();
+})();

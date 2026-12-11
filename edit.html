@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#eef1ea" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>合师漫游 · 校园协作编辑</title>
+    <link rel="stylesheet" href="./assets/collab-page.css" />
+    <script defer src="./assets/campus-engine.js"></script>
+    <script defer src="./assets/collab-host.js"></script>
+  </head>
+  <body>
+    <div id="app">
+      <div id="scene" aria-label="校园三维编辑场景"></div>
+      <div class="collab-bar" id="collab-bar">
+        <a class="collab-pill" href="./index.html">← 返回展示页</a>
+        <button class="collab-pill primary" id="reopen-editor" hidden>打开协作编辑器</button>
+      </div>
+      <div class="collab-loader" id="loader">
+        <div class="collab-spinner" aria-hidden="true"></div>
+        <h2>校园协作编辑器</h2>
+        <p id="load-message">正在载入校园三维场景…</p>
+        <div class="collab-track"><i id="load-bar"></i></div>
+      </div>
+      <div class="collab-toast" id="toast" role="status"></div>
+    </div>
+  </body>
+</html>
