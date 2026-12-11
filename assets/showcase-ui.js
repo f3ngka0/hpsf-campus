@@ -18,6 +18,7 @@
     next: '<path d="m9 6 6 6-6 6"/>',
     mapExpand: '<path d="M15 4h5v5M9 20H4v-5M20 4l-6 6M4 20l6-6"/>',
     download: '<path d="M12 4v11m0 0-4-4m4 4 4-4M4 19h16"/>',
+    check: '<path d="m5 12.5 4.2 4.2L19 7"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>',
   };
 
@@ -206,13 +207,76 @@
         </div>
       </div>
 
-      <!-- Poetic Loader -->
-      <div class="loader" id="loader">
-        <div class="loader-ring" aria-hidden="true">${icon("compass")}</div>
-        <h1>让校园，慢慢浮现。</h1>
-        <p id="load-message">正在唤醒校园记忆…</p>
-        <div class="loader-track"><i id="load-bar"></i></div>
-        <small>建筑 · 湖岸 · 树影 · 时光</small>
+      <!-- Open-World Radar Scan & Blueprint Loader -->
+      <div class="loader" id="loader" aria-live="polite">
+        <div class="loader-sonar-layer" id="loader-sonar" aria-hidden="true"></div>
+        <div class="loader-core">
+          <div class="loader-radar" id="loader-radar">
+            <svg class="loader-gauge" viewBox="0 0 260 260" aria-hidden="true">
+              <circle class="gauge-track" cx="130" cy="130" r="122" />
+              <circle class="gauge-arc" id="loader-arc" cx="130" cy="130" r="122" />
+            </svg>
+            <div class="loader-disc">
+              <svg id="loader-map" viewBox="-270 -215 465 425" aria-hidden="true">
+                <defs>
+                  <linearGradient id="sweep-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#2e624b" stop-opacity="0" />
+                    <stop offset="68%" stop-color="#2e624b" stop-opacity="0.16" />
+                    <stop offset="100%" stop-color="#2e624b" stop-opacity="0.46" />
+                  </linearGradient>
+                </defs>
+                <g class="lr-grid">
+                  <circle cx="-38" cy="0" r="76" />
+                  <circle cx="-38" cy="0" r="148" />
+                  <circle cx="-38" cy="0" r="218" />
+                  <line x1="-265" y1="0" x2="190" y2="0" />
+                  <line x1="-38" y1="-215" x2="-38" y2="210" />
+                </g>
+                <g id="lr-terrain" class="lr-layer"></g>
+                <g id="lr-roads" class="lr-layer"></g>
+                <g id="lr-buildings" class="lr-layer"></g>
+                <g id="lr-spots" class="lr-layer"></g>
+                <g id="loader-sweep" transform="translate(-38 0) rotate(0)">
+                  <path d="M 0 0 L 0 -235 A 235 235 0 0 1 182 -148 Z" fill="url(#sweep-grad)" />
+                  <line x1="0" y1="0" x2="182" y2="-148" class="sweep-ray" />
+                </g>
+                <circle cx="-38" cy="0" r="4.5" class="lr-origin" />
+              </svg>
+              <div class="loader-vignette" aria-hidden="true"></div>
+            </div>
+            <span class="loader-north" aria-hidden="true">N</span>
+            <div class="loader-ping" id="loader-ping" aria-hidden="true"></div>
+          </div>
+
+          <div class="loader-telemetry" id="loader-telemetry">
+            <div class="loader-pct">
+              <span id="loader-num">0</span><small>%</small>
+            </div>
+            <div class="loader-stages" role="group" aria-label="加载阶段进度">
+              <div class="lstage active" id="st-download">
+                <span class="lstage-dot"></span>
+                <span class="lstage-name">下载</span>
+                <strong class="lstage-val" id="val-download">0%</strong>
+              </div>
+              <div class="lstage" id="st-decompress">
+                <span class="lstage-dot"></span>
+                <span class="lstage-name">解压</span>
+                <strong class="lstage-val" id="val-decompress">0%</strong>
+              </div>
+              <div class="lstage" id="st-build">
+                <span class="lstage-dot"></span>
+                <span class="lstage-name">构建</span>
+                <strong class="lstage-val" id="val-build">0%</strong>
+              </div>
+            </div>
+            <div class="loader-stats" id="loader-stats">
+              <span>建筑 <b id="cnt-b">0</b>/<i id="tot-b">--</i></span>
+              <span>树木 <b id="cnt-t">0</b>/<i id="tot-t">--</i></span>
+              <span>地标 <b id="cnt-s">0</b>/<i id="tot-s">--</i></span>
+            </div>
+            <p class="loader-err" id="load-error" hidden></p>
+          </div>
+        </div>
       </div>
     </main>
 
@@ -331,10 +395,336 @@
     if (el) el.classList.add("hidden");
   }
 
-  function setProgress(msg, ratio) {
-    const p = Math.max(0.02, Math.min(1, Number.isFinite(ratio) ? ratio : 0));
-    if (msg) $("#load-message").textContent = msg;
-    $("#load-bar").style.width = `${Math.round(p * 100)}%`;
+  // ---------- Interactive Radar Scan Blueprint Loader Controller ----------
+  const loaderState = {
+    running: true,
+    rafId: 0,
+    sweepDeg: 0,
+    targetOverall: 0.02,
+    displayOverall: 0,
+    stages: {
+      download: { pct: 0, loaded: 0, total: 0 },
+      decompress: { pct: 0, restored: 0, total: 0 },
+      build: { pct: 0 },
+    },
+    blueprintReady: false,
+    buildingEls: [],
+    spotItems: [],
+    totalBuildings: 0,
+    totalTrees: 0,
+    totalSpots: 0,
+    litBuildings: 0,
+    litSpots: 0,
+    pingTimer: 0,
+    lastSweepPingIdx: -1,
+  };
+
+  function spawnSonarWave(clientX, clientY, accent = false) {
+    const layer = $("#loader-sonar");
+    if (!layer) return;
+    const wave = document.createElement("span");
+    wave.className = accent ? "sonar-wave hit" : "sonar-wave";
+    wave.style.left = `${clientX}px`;
+    wave.style.top = `${clientY}px`;
+    layer.append(wave);
+    setTimeout(() => wave.remove(), 820);
+  }
+
+  function flashRadarPing(name, spotEl) {
+    const pingEl = $("#loader-ping");
+    if (pingEl && name) {
+      pingEl.textContent = name;
+      pingEl.classList.add("show");
+      clearTimeout(loaderState.pingTimer);
+      loaderState.pingTimer = setTimeout(() => pingEl.classList.remove("show"), 1150);
+    }
+    if (spotEl) {
+      spotEl.classList.remove("pinged");
+      void spotEl.offsetWidth;
+      spotEl.classList.add("pinged");
+    }
+  }
+
+  function populateLoaderBlueprint(d) {
+    if (loaderState.blueprintReady || !d) return;
+    loaderState.blueprintReady = true;
+    const pts = (arr) => arr.map((p) => p.join(",")).join(" ");
+    const tr = d.track;
+
+    const terrainHtml =
+      `<polygon class="lr-ground" points="${pts(d.boundary)}"/>` +
+      (d.greenAreas || []).map((g) => `<polygon class="lr-green" points="${pts(g)}"/>`).join("") +
+      (d.waterBodies || [])
+        .map(
+          (w) =>
+            `<path class="lr-water" d="${[w.polygon, ...(w.holes || [])]
+              .map((ring) => "M" + ring.map((p) => p.join(",")).join("L") + "Z")
+              .join("")}" fill-rule="evenodd"/>`
+        )
+        .join("");
+
+    const roadsHtml =
+      (d.roads || [])
+        .map(
+          (r) =>
+            `<polyline class="${r.kind === "street" ? "lr-street" : "lr-road"}" points="${pts(r.points)}" fill="none" stroke-width="${r.width}" stroke-linejoin="round" stroke-linecap="round"/>`
+        )
+        .join("") +
+      (tr
+        ? `<rect class="lr-track" x="${tr.position[0] - tr.length / 2}" y="${tr.position[1] - tr.width / 2}" width="${tr.length}" height="${tr.width}" rx="${tr.width / 2}"/>
+           <rect class="lr-field" x="${tr.position[0] - tr.length / 2 + 10.5}" y="${tr.position[1] - tr.width / 2 + 10.5}" width="${tr.length - 21}" height="${tr.width - 21}" rx="${tr.width / 2 - 10.5}"/>`
+        : "");
+
+    const bldHtml = (d.buildings || [])
+      .map((b, idx) => {
+        const polys = (b.footprints || []).map((fp) => `<polygon points="${pts(fp)}"/>`).join("");
+        return `<g class="lr-bld" data-bidx="${idx}">${polys}</g>`;
+      })
+      .join("");
+
+    const spotHtml = (d.spots || [])
+      .map(
+        (s, idx) =>
+          `<g class="lr-spot" data-sidx="${idx}" transform="translate(${s.position[0]} ${s.position[1]})">
+            <circle class="lr-spot-ring" r="14"/>
+            <circle class="lr-spot-dot" r="5.5"/>
+          </g>`
+      )
+      .join("");
+
+    $("#lr-terrain").innerHTML = terrainHtml;
+    $("#lr-roads").innerHTML = roadsHtml;
+    $("#lr-buildings").innerHTML = bldHtml;
+    $("#lr-spots").innerHTML = spotHtml;
+
+    loaderState.buildingEls = $$("#lr-buildings .lr-bld");
+    loaderState.totalBuildings = (d.buildings || []).length;
+    loaderState.totalTrees = (d.plants || []).length;
+    loaderState.totalSpots = (d.spots || []).length;
+    $("#tot-b").textContent = loaderState.totalBuildings;
+    $("#tot-t").textContent = loaderState.totalTrees;
+    $("#tot-s").textContent = loaderState.totalSpots;
+
+    // Precompute polar angle (0..360 deg clockwise from North -Y) for each landmark relative to radar center (-38, 0)
+    loaderState.spotItems = (d.spots || []).map((s, idx) => {
+      const dx = s.position[0] - -38;
+      const dy = s.position[1] - 0;
+      const deg = ((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360;
+      return {
+        name: s.name,
+        x: s.position[0],
+        y: s.position[1],
+        deg,
+        el: $(`#lr-spots .lr-spot[data-sidx="${idx}"]`),
+        lastPingAt: 0,
+      };
+    });
+  }
+
+  function updateStagePill(id, pct, extraText) {
+    const el = $(`#st-${id}`);
+    const valEl = $(`#val-${id}`);
+    if (!el || !valEl) return;
+    const p = Math.max(0, Math.min(1, pct || 0));
+    const isDone = p >= 0.999;
+    const isActive = !isDone && p > 0;
+    el.classList.toggle("done", isDone);
+    el.classList.toggle("active", isActive);
+    if (isDone) {
+      valEl.innerHTML = `${icon("check", "ic-chk")}100%`;
+    } else if (extraText) {
+      valEl.textContent = extraText;
+    } else {
+      valEl.textContent = `${Math.round(p * 100)}%`;
+    }
+  }
+
+  function setProgress(_msg, ratio, _step, _detail, meta) {
+    const st = loaderState.stages;
+    if (meta && meta.stage) {
+      if (meta.stage === "download") {
+        st.download.pct = Math.max(st.download.pct, meta.pct || 0);
+        if (meta.loaded) st.download.loaded = meta.loaded;
+        if (meta.total) st.download.total = meta.total;
+      } else if (meta.stage === "decompress") {
+        st.download.pct = 1;
+        st.decompress.pct = Math.max(st.decompress.pct, meta.pct || 0);
+        if (meta.restored) st.decompress.restored = meta.restored;
+        if (meta.total) st.decompress.total = meta.total;
+      } else if (meta.stage === "build") {
+        st.download.pct = 1;
+        st.decompress.pct = 1;
+        st.build.pct = Math.max(st.build.pct, meta.pct || 0);
+      }
+      // Weighted real overall progress: Download 48% + Decompress 24% + Build 28%
+      const combined = st.download.pct * 0.48 + st.decompress.pct * 0.24 + st.build.pct * 0.28;
+      loaderState.targetOverall = Math.max(loaderState.targetOverall, Math.min(1, combined));
+    } else if (Number.isFinite(ratio)) {
+      const clamped = Math.max(0, Math.min(1, ratio));
+      loaderState.targetOverall = Math.max(loaderState.targetOverall, clamped);
+      if (clamped < 0.14) {
+        st.download.pct = Math.max(st.download.pct, clamped * 0.9);
+      } else if (clamped >= 0.99) {
+        st.download.pct = 1;
+        st.decompress.pct = 1;
+        st.build.pct = 1;
+      }
+    }
+
+    const dlExtra =
+      st.download.pct > 0 && st.download.pct < 0.999 && st.download.total > 0 && st.download.loaded > 0
+        ? `${Math.round(st.download.pct * 100)}% · ${(st.download.loaded / 1048576).toFixed(1)}M`
+        : "";
+    updateStagePill("download", st.download.pct, dlExtra);
+    updateStagePill("decompress", st.decompress.pct);
+    updateStagePill("build", st.build.pct);
+  }
+
+  function startLoaderLoop() {
+    const loaderEl = $("#loader");
+    if (!loaderEl) return;
+
+    // Interactive click/tap anywhere on loader -> sonar ripple + landmark ping if tapping near a lit spot
+    loaderEl.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("button")) return;
+      let hitSpot = null;
+      const mapSvg = $("#loader-map");
+      if (mapSvg && loaderState.spotItems.length) {
+        const rect = mapSvg.getBoundingClientRect();
+        if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
+          const sx = -270 + ((e.clientX - rect.left) / rect.width) * 465;
+          const sy = -215 + ((e.clientY - rect.top) / rect.height) * 425;
+          let bestDist = 42;
+          for (let i = 0; i < loaderState.litSpots; i++) {
+            const sp = loaderState.spotItems[i];
+            const d = Math.hypot(sp.x - sx, sp.y - sy);
+            if (d < bestDist) {
+              bestDist = d;
+              hitSpot = sp;
+            }
+          }
+        }
+      }
+      spawnSonarWave(e.clientX, e.clientY, !!hitSpot);
+      if (hitSpot) flashRadarPing(hitSpot.name, hitSpot.el);
+    });
+
+    const arcEl = $("#loader-arc");
+    const sweepEl = $("#loader-sweep");
+    const numEl = $("#loader-num");
+    const terrainEl = $("#lr-terrain");
+    const roadsEl = $("#lr-roads");
+    const circum = 2 * Math.PI * 122;
+    if (arcEl) {
+      arcEl.style.strokeDasharray = `${circum.toFixed(1)}`;
+      arcEl.style.strokeDashoffset = `${circum.toFixed(1)}`;
+    }
+
+    let lastTs = performance.now();
+    const tick = (now) => {
+      if (!loaderState.running) return;
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+
+      // Smoothly rotate radar sweep ray (~105 deg/sec)
+      loaderState.sweepDeg = (loaderState.sweepDeg + dt * 105) % 360;
+      const leadDeg = (loaderState.sweepDeg + 51) % 360;
+      if (sweepEl) sweepEl.setAttribute("transform", `translate(-38 0) rotate(${loaderState.sweepDeg.toFixed(1)})`);
+
+      // Smoothly ease displayed overall progress toward real target
+      const diff = loaderState.targetOverall - loaderState.displayOverall;
+      loaderState.displayOverall += diff * Math.min(1, dt * 11);
+      if (Math.abs(diff) < 0.002) loaderState.displayOverall = loaderState.targetOverall;
+      const p = Math.max(0, Math.min(1, loaderState.displayOverall));
+
+      if (numEl) numEl.textContent = String(Math.round(p * 100));
+      if (arcEl) arcEl.style.strokeDashoffset = `${(circum * (1 - p)).toFixed(1)}`;
+
+      // Progressive campus blueprint illumination synced to real progress
+      if (loaderState.blueprintReady) {
+        if (terrainEl) terrainEl.style.opacity = String(Math.min(1, p / 0.32));
+        if (roadsEl) roadsEl.style.opacity = String(Math.max(0, Math.min(1, (p - 0.22) / 0.36)));
+
+        const bRatio = Math.max(0, Math.min(1, (p - 0.34) / 0.46));
+        const targetB = Math.round(bRatio * loaderState.totalBuildings);
+        if (targetB !== loaderState.litBuildings) {
+          for (let i = loaderState.litBuildings; i < targetB; i++) {
+            loaderState.buildingEls[i] && loaderState.buildingEls[i].classList.add("lit");
+          }
+          loaderState.litBuildings = targetB;
+          $("#cnt-b").textContent = String(targetB);
+        }
+
+        const tRatio = Math.max(0, Math.min(1, (p - 0.55) / 0.42));
+        $("#cnt-t").textContent = String(Math.round(tRatio * loaderState.totalTrees));
+
+        const sRatio = Math.max(0, Math.min(1, (p - 0.64) / 0.34));
+        const targetS = Math.round(sRatio * loaderState.totalSpots);
+        if (targetS !== loaderState.litSpots) {
+          for (let i = loaderState.litSpots; i < targetS; i++) {
+            const sp = loaderState.spotItems[i];
+            if (sp && sp.el) sp.el.classList.add("lit");
+          }
+          loaderState.litSpots = targetS;
+          $("#cnt-s").textContent = String(targetS);
+        }
+
+        // Flash landmark micro-name when radar ray sweeps across a lit landmark
+        for (let i = 0; i < loaderState.litSpots; i++) {
+          const sp = loaderState.spotItems[i];
+          const delta = Math.abs(((leadDeg - sp.deg + 540) % 360) - 180);
+          if (delta < 7 && now - sp.lastPingAt > 2600) {
+            sp.lastPingAt = now;
+            flashRadarPing(sp.name, sp.el);
+            break;
+          }
+        }
+      }
+
+      loaderState.rafId = requestAnimationFrame(tick);
+    };
+    loaderState.rafId = requestAnimationFrame(tick);
+  }
+
+  function finishLoaderTransition() {
+    setProgress("", 1, 9, "", { stage: "build", pct: 1 });
+    loaderState.targetOverall = 1;
+    loaderState.displayOverall = 1;
+    const numEl = $("#loader-num");
+    if (numEl) numEl.textContent = "100";
+    const arcEl = $("#loader-arc");
+    if (arcEl) arcEl.style.strokeDashoffset = "0";
+    if (loaderState.blueprintReady) {
+      $("#lr-terrain").style.opacity = "1";
+      $("#lr-roads").style.opacity = "1";
+      loaderState.buildingEls.forEach((el) => el.classList.add("lit"));
+      loaderState.spotItems.forEach((sp) => sp.el && sp.el.classList.add("lit"));
+      $("#cnt-b").textContent = String(loaderState.totalBuildings);
+      $("#cnt-t").textContent = String(loaderState.totalTrees);
+      $("#cnt-s").textContent = String(loaderState.totalSpots);
+    }
+
+    const loaderEl = $("#loader");
+    const bigRadar = $("#loader-radar");
+    const targetRing = $("#radar-shell .radar-ring");
+    setTimeout(() => {
+      if (bigRadar && targetRing) {
+        const from = bigRadar.getBoundingClientRect();
+        const to = targetRing.getBoundingClientRect();
+        if (from.width > 0 && to.width > 0) {
+          const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+          const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+          const scale = to.width / from.width;
+          bigRadar.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
+        }
+      }
+      loaderEl.classList.add("loaded");
+      setTimeout(() => {
+        loaderState.running = false;
+        cancelAnimationFrame(loaderState.rafId);
+        loaderEl.hidden = true;
+      }, 620);
+    }, 200);
   }
 
   function getMemoryCopy(spot) {
@@ -1115,26 +1505,27 @@
 
   // ---------- Boot ----------
   async function boot() {
+    startLoaderLoop();
     try {
       const engine = window.__HEPU_ENGINE__;
       if (!engine) throw new Error("三维引擎未能初始化");
       assetUrl = engine.assetUrl;
 
-      setProgress("正在唤醒校园地图与记忆…", 0.05);
-      data = await engine.loadCampusData((m) => setProgress(m, 0.08));
+      setProgress("", 0.04, 1, "", { stage: "download", pct: 0.06 });
+      data = await engine.loadCampusData((m) => setProgress(m, 0.07));
       if (!data) throw new Error("校园资料载入失败");
 
+      populateLoaderBlueprint(data);
       const publishedEdits = await engine.loadPublishedEdits();
-      setProgress("正在绘制校园导览雷达…", 0.1);
+      setProgress("", 0.1, 2, "", { stage: "download", pct: 0.12 });
       renderRadarAndFullMap();
       albums = buildAlbums(data);
 
-      setProgress("正在构建三维校园与光影…", 0.14);
       world = await engine.createWorld(
         $("#scene"),
         data,
         {
-          progress: (m, r) => setProgress(m, r),
+          progress: (m, r, s, d, meta) => setProgress(m, r, s, d, meta),
           select(spotId) {
             stopTour(false);
             selectSpot(spotId, true);
@@ -1161,12 +1552,7 @@
       if (lblRow) lblRow.setAttribute("aria-checked", String(labelsVisible));
 
       bindEvents();
-
-      setProgress("欢迎回到合浦师范。", 1);
-      $("#loader").classList.add("loaded");
-      setTimeout(() => {
-        $("#loader").hidden = true;
-      }, 620);
+      finishLoaderTransition();
 
       window.__HEPU_SCENE__ = { world, data, publishedEdits, assetUrl };
       window.__CAMPUS__ = {
@@ -1180,13 +1566,19 @@
       };
     } catch (err) {
       console.error(err);
+      loaderState.running = false;
+      cancelAnimationFrame(loaderState.rafId);
       $("#loader").classList.add("failed");
-      setProgress(err.message || "校园加载中断，请刷新重试。", 1);
+      const errEl = $("#load-error");
+      if (errEl) {
+        errEl.textContent = err.message || "校园加载中断，请刷新重试。";
+        errEl.hidden = false;
+      }
       const retry = document.createElement("button");
       retry.className = "primary-btn";
       retry.textContent = "重新载入";
       retry.onclick = () => location.reload();
-      $("#loader").append(retry);
+      $("#loader-telemetry").append(retry);
     }
   }
 
