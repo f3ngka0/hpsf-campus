@@ -129,9 +129,17 @@ export async function stageSite({root=process.cwd(),output='.pages-site'}={}){
   }
   await rm(target,{recursive:true,force:true,maxRetries:5,retryDelay:200});
   await mkdir(target,{recursive:true});
+  const ver=manifest.gitCommit.slice(0,8).toLowerCase();
   for(const name of STATIC_FILES){
     const from=join(base,name);
-    if(existsSync(from))await cp(from,join(target,name));
+    if(!existsSync(from))continue;
+    if(name==='index.html'||name==='edit.html'){
+      const html=await readFile(from,'utf8');
+      const busted=html.replace(/((?:src|href)="\.\/assets\/[^"?]+\.(?:js|css))(")/g,`$1?v=${ver}$2`);
+      await writeFile(join(target,name),busted,'utf8');
+    }else{
+      await cp(from,join(target,name));
+    }
   }
   for(const name of STATIC_DIRS){
     const from=join(base,name);
