@@ -186,9 +186,9 @@
         </footer>
       </section>
 
-      <!-- Mobile Drone-Style Dual Virtual Joysticks -->
-      <div class="drone-sticks" id="drone-sticks" aria-label="无人机双摇杆控制">
-        <div class="stick-wrap left" id="stick-move" role="application" aria-label="左摇杆：水平移动">
+      <!-- Mobile Drone-Style Dual Virtual Joysticks + Altitude Throttle -->
+      <div class="drone-sticks" id="drone-sticks" aria-label="无人机飞控摇杆">
+        <div class="stick-wrap left" id="stick-move" role="application" aria-label="左摇杆：定高前后左右飞行">
           <div class="stick-base">
             <span class="stick-dir n"></span>
             <span class="stick-dir s"></span>
@@ -196,14 +196,21 @@
             <span class="stick-dir e"></span>
             <div class="stick-knob" id="knob-move"></div>
           </div>
-          <span class="stick-caption">移动</span>
+          <span class="stick-caption">飞行</span>
         </div>
-        <div class="stick-wrap right" id="stick-look" role="application" aria-label="右摇杆：旋转视角">
+
+        <div class="drone-alt-ctrl" id="drone-alt-ctrl" role="group" aria-label="无人机高度升降">
+          <button class="alt-btn" id="btn-alt-up" aria-label="长按爬升">▲</button>
+          <span class="alt-readout" id="drone-alt">195m</span>
+          <button class="alt-btn" id="btn-alt-down" aria-label="长按下降">▼</button>
+        </div>
+
+        <div class="stick-wrap right" id="stick-look" role="application" aria-label="右摇杆：原地转向与云台俯仰">
           <div class="stick-base">
             <span class="stick-arc"></span>
             <div class="stick-knob" id="knob-look"></div>
           </div>
-          <span class="stick-caption">视角</span>
+          <span class="stick-caption">机头 · 云台</span>
         </div>
       </div>
 
@@ -925,16 +932,27 @@
   function updateRadarView(info) {
     if (!info) return;
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-    const tx = clamp(info.targetX, -245, 175);
-    const tz = clamp(info.targetZ, -195, 195);
-    const dx = info.targetX - info.camX;
-    const dy = info.targetZ - info.camZ;
-    const lookDeg = (Math.atan2(dx, -dy) * 180) / Math.PI;
+    const rx = Number.isFinite(info.radarX) ? info.radarX : info.targetX;
+    const rz = Number.isFinite(info.radarZ) ? info.radarZ : info.targetZ;
+    const tx = clamp(rx, -245, 175);
+    const tz = clamp(rz, -195, 195);
+    let lookDeg = 0;
+    if (info.droneMode && Number.isFinite(info.yaw)) {
+      lookDeg = (-info.yaw * 180) / Math.PI;
+    } else {
+      const dx = info.targetX - info.camX;
+      const dy = info.targetZ - info.camZ;
+      lookDeg = (Math.atan2(dx, -dy) * 180) / Math.PI;
+    }
     const tf = `translate(${tx.toFixed(1)} ${tz.toFixed(1)}) rotate(${lookDeg.toFixed(1)})`;
     const rFov = $("#radar-fov");
     if (rFov) rFov.setAttribute("transform", tf);
     const fFov = $("#full-map-fov");
     if (fFov) fFov.setAttribute("transform", tf);
+    const altEl = $("#drone-alt");
+    if (altEl && Number.isFinite(info.altitude)) {
+      altEl.textContent = `${Math.round(info.altitude)}m`;
+    }
   }
 
   // ---------- Memory Card ----------
@@ -1482,16 +1500,55 @@
       stopTour(false);
     }, { passive: true });
 
-    // Bind drone dual joysticks
+    // Bind drone dual joysticks + vertical altitude throttle
     const resetMove = bindJoystick($("#stick-move"), $("#knob-move"), (x, y) => {
       world && world.setMoveStick && world.setMoveStick(x, y);
     });
     const resetLook = bindJoystick($("#stick-look"), $("#knob-look"), (x, y) => {
       world && world.setLookStick && world.setLookStick(x, y);
     });
+    const bindAltHold = (btnEl, dir) => {
+      if (!btnEl) return () => {};
+      let pid = null;
+      const stop = () => {
+        if (pid === null) return;
+        pid = null;
+        btnEl.classList.remove("pressed");
+        world && world.setAltitudeInput && world.setAltitudeInput(0);
+      };
+      btnEl.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        stopTour(false);
+        pid = e.pointerId;
+        btnEl.classList.add("pressed");
+        try { btnEl.setPointerCapture(e.pointerId); } catch (_) {}
+        world && world.setAltitudeInput && world.setAltitudeInput(dir);
+      });
+      btnEl.addEventListener("pointerup", (e) => { if (e.pointerId === pid) stop(); });
+      btnEl.addEventListener("pointercancel", (e) => { if (e.pointerId === pid) stop(); });
+      btnEl.addEventListener("lostpointercapture", stop);
+      return stop;
+    };
+    const stopUp = bindAltHold($("#btn-alt-up"), 1);
+    const stopDown = bindAltHold($("#btn-alt-down"), -1);
+
+    // Automatically activate true Drone Flight Mode on touch/coarse-pointer devices
+    const coarseMq = window.matchMedia("(pointer: coarse)");
+    const syncDroneMode = () => {
+      const isTouchDrone = coarseMq.matches;
+      world && world.setDroneMode && world.setDroneMode(isTouchDrone);
+    };
+    syncDroneMode();
+    if (typeof coarseMq.addEventListener === "function") {
+      coarseMq.addEventListener("change", syncDroneMode);
+    }
+
     const stopAllMotion = () => {
       resetMove();
       resetLook();
+      stopUp();
+      stopDown();
       world && world.stopMovement && world.stopMovement();
     };
     window.addEventListener("blur", stopAllMotion);
