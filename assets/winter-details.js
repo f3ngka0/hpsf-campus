@@ -72,15 +72,7 @@
       icicles.push(G.tx(G.cone(0.035, il, 5), 153.4, 7.95 + arc - il * 0.5, iz, Math.PI, 0, 0));
     }
 
-    // Teaching Building 1 & 2 Corridor Ledges & Porch Canopies
-    addIcicleRow(-91.5, 14.2, 54.5, -25.0, 54.5, 0.95, 0.28, 0.66);
-    addIcicleRow(-91.5, 14.2, 44.0, -25.0, 44.0, 0.95, 0.28, 0.66);
-    addIcicleRow(-91.5, 17.5, 22.3, -24.5, 22.3, 0.95, 0.30, 0.70);
-    addIcicleRow(-91.5, 17.5, -1.8, -24.5, -1.8, 0.95, 0.30, 0.70);
-
-    // Office Building North Facade & Gym Porch & Comprehensive Arcade Eaves
-    addIcicleRow(-17.4, 17.2, 28.2, 24.4, 28.2, 0.90, 0.28, 0.68);
-    addIcicleRow(-17.2, 10.6, -25.6, 26.8, -25.6, 0.90, 0.30, 0.72);
+    // Teaching 1/2, Office, Gym & Comprehensive eaves are now dressed with exact wall-flush crystal icicles in winter-buildings.js!
     addIcicleRow(-8.6,  4.1, 132.0, -8.6, 165.0, 0.62, 0.25, 0.62);
     addIcicleRow(-34.5, 4.1, 129.0, -13.0, 129.0, 0.62, 0.25, 0.62);
 
@@ -183,32 +175,44 @@
       fairy.addLight(154.06, 8.48 + Math.sin(a) * 0.56, -77.5 + Math.cos(a) * 0.56, [4.6, 2.75, 1.0], 0.24, k * 0.6, 2.6);
     }
 
-    // B. 14 Major Campus Building Entrances!
+    // B. 26 Major Campus Building Entrances (seated flush against real wall faces, ZERO floating frames!)
     const entrances = [
       // Zhongshan Library South & North Doors
       [-181.9, 0.14, -22.5, 2.8, 3.1, 0, { hasUmbrella: true, wreathScale: 0.65 }],
       [-181.9, 0.14, -33.4, 2.8, 3.1, Math.PI, { hasUmbrella: false, wreathScale: 0.62 }],
       // Dongpo Pavilion Front South Hall Entry
       [-155.0, 0.50, 91.6, 3.6, 3.4, 0, { hasUmbrella: false, wreathScale: 0.72 }],
-      // Teaching 2 South Main Porch & North Arch
-      [-64.5,  0.14, 22.3, 4.2, 3.6, 0, { hasUmbrella: true, wreathScale: 0.70 }],
-      [-58.0,  0.14, -1.8, 3.6, 3.4, Math.PI, { hasUmbrella: true, wreathScale: 0.64 }],
-      // Teaching 1 South Main Entrance
-      [-58.5,  0.14, 54.5, 3.8, 3.4, 0, { hasUmbrella: true, wreathScale: 0.65 }],
-      // Office Building North Main Entrance
-      [3.5,    0.14, 28.2, 4.4, 3.8, Math.PI, { hasUmbrella: true, wreathScale: 0.75 }],
-      // Gymnasium North Main Entrance (facing Stage/Sports!)
-      [4.7,    0.14, -25.4, 4.8, 4.0, Math.PI, { hasUmbrella: false, wreathScale: 0.82 }],
-      // Comprehensive Building Northeast Rotunda Entry
+      // Teaching 2 South Corridor Main Entry, West Wing Door & North Arch (flush on walls!)
+      [-51.8,  0.14, 10.22, 4.2, 3.5, 0, { hasUmbrella: true, wreathScale: 0.70 }],
+      [-82.0,  0.14, 20.32, 3.6, 3.4, 0, { hasUmbrella: true, wreathScale: 0.64 }],
+      [-58.0,  0.14, -2.22, 3.6, 3.4, Math.PI, { hasUmbrella: true, wreathScale: 0.64 }],
+      // Teaching 1 South & North Main Entrances
+      [-58.5,  0.14, 54.42, 3.8, 3.4, 0, { hasUmbrella: true, wreathScale: 0.65 }],
+      [-47.5,  0.14, 44.18, 3.4, 3.3, Math.PI, { hasUmbrella: true, wreathScale: 0.62 }],
+      // Office Building Recessed North Lobby Door (flush at z=30.72!) & South Entry (z=47.52!)
+      [3.5,    0.14, 30.72, 4.4, 3.6, Math.PI, { hasUmbrella: true, wreathScale: 0.75 }],
+      [3.5,    0.14, 47.52, 3.8, 3.4, 0, { hasUmbrella: false, wreathScale: 0.65 }],
+      // Gymnasium North & South Main Entrances
+      [4.7,    0.14, -25.44, 4.8, 4.0, Math.PI, { hasUmbrella: false, wreathScale: 0.82 }],
+      [4.7,    0.14, -1.56, 4.2, 3.6, 0, { hasUmbrella: true, wreathScale: 0.70 }],
+      // Comprehensive Building Northeast Rotunda & North Courtyard Entries
       [-11.2,  0.48, 134.0, 3.4, 3.4, Math.PI * 0.5, { hasUmbrella: true, wreathScale: 0.68 }],
-      // Dorms 3, 2, 1 Main Entries
-      [61.5,   0.14, -1.6, 3.2, 3.1, Math.PI, { hasUmbrella: false, wreathScale: 0.58 }],
-      [60.8,   0.14, 34.4, 3.2, 3.1, 0, { hasUmbrella: true, wreathScale: 0.58 }],
-      [61.8,   0.14, 48.7, 3.2, 3.1, Math.PI, { hasUmbrella: false, wreathScale: 0.58 }],
-      // Training Building West Main Library/Entry & Art Building & Canteen
-      [109.2,  0.14, -122.0, 4.0, 3.6, -Math.PI * 0.5, { hasUmbrella: true, wreathScale: 0.72 }],
-      [60.4,   0.14, -134.0, 3.8, 3.5, 0, { hasUmbrella: false, wreathScale: 0.65 }],
-      [-234.0, 0.14, 56.6, 4.2, 3.6, 0, { hasUmbrella: false, wreathScale: 0.70 }],
+      [-26.0,  0.48, 131.3, 3.4, 3.4, Math.PI, { hasUmbrella: true, wreathScale: 0.64 }],
+      // Fuzhong Teaching Building North & South Portals
+      [-15.5,  0.14, 102.36, 4.4, 3.4, Math.PI, { hasUmbrella: true, wreathScale: 0.68 }],
+      [-15.5,  0.14, 116.44, 4.4, 3.4, 0, { hasUmbrella: false, wreathScale: 0.65 }],
+      // Dorms 3, 2, 1, 4 & 5 Main Entries
+      [61.5,   0.14, -1.64, 3.2, 3.1, Math.PI, { hasUmbrella: false, wreathScale: 0.58 }],
+      [60.8,   0.14, 30.74, 3.2, 3.1, 0, { hasUmbrella: true, wreathScale: 0.58 }],
+      [61.8,   0.14, 45.76, 3.2, 3.1, Math.PI, { hasUmbrella: false, wreathScale: 0.58 }],
+      [7.1,    0.14, 175.36, 4.4, 3.5, Math.PI, { hasUmbrella: true, wreathScale: 0.66 }],
+      [72.0,   0.14, 102.94, 3.8, 3.2, Math.PI, { hasUmbrella: false, wreathScale: 0.62 }],
+      // Training Building West & South Grand Entries, Art Building, Canteen & Old Hall
+      [109.26, 0.14, -122.0, 4.0, 3.6, -Math.PI * 0.5, { hasUmbrella: true, wreathScale: 0.72 }],
+      [122.8,  0.14, -97.86, 4.8, 3.8, 0, { hasUmbrella: true, wreathScale: 0.78 }],
+      [76.0,   0.14, -138.8, 4.4, 3.6, 0, { hasUmbrella: true, wreathScale: 0.72 }],
+      [-234.0, 0.14, 56.54, 4.2, 3.6, 0, { hasUmbrella: true, wreathScale: 0.70 }],
+      [-213.9, 0.14, 109.9, 4.2, 3.6, Math.PI * 0.5, { hasUmbrella: false, wreathScale: 0.68 }],
     ];
     for (const [ex, ey, ez, ew, eh, erot, eopts] of entrances) {
       addDoorGarland(ex, ey, ez, ew, eh, erot, eopts);
@@ -284,13 +288,21 @@
     root.add(new THREE.Mesh(G.merge(wgPine), M.pineDeep));
     root.add(new THREE.Mesh(G.merge(wgBerry), M.berryRed));
 
-    // B. Warm Glowing Campus Bulletin Board Lightboxes (red-gold Winter Music Festival / Market / Finals posters!)
+    // B. 13 Warm Glowing Campus Bulletin Board Lightboxes spread across ALL campus districts!
     const boards = [
-      { x: -110.2, y: 0.16, z:  92.6, rotY:  0.11, variant: 1 }, // Dongpo North Promenade
-      { x:  101.6, y: 0.14, z: -22.0, rotY: -Math.PI * 0.5, variant: 0 }, // East Avenue Bulletin Gallery
-      { x:  101.6, y: 0.14, z:  18.0, rotY: -Math.PI * 0.5, variant: 2 }, // East Avenue Bulletin Gallery South
-      { x:   18.8, y: 0.12, z: -38.5, rotY:  Math.PI, variant: 0 }, // Sports Stage East Approach
-      { x:  -36.0, y: 0.12, z:  25.5, rotY:  0.0, variant: 2 }, // Teaching 1/2 Central Courtyard
+      { x: -110.2, y: 0.16, z:   92.6, rotY:  0.11,           variant: 1 }, // Dongpo North Promenade
+      { x:  101.6, y: 0.14, z:  -22.0, rotY: -Math.PI * 0.5,  variant: 0 }, // East Avenue Bulletin Gallery
+      { x:  101.6, y: 0.14, z:   18.0, rotY: -Math.PI * 0.5,  variant: 2 }, // East Avenue Bulletin Gallery South
+      { x:   18.8, y: 0.12, z:  -38.5, rotY:  Math.PI,        variant: 0 }, // Sports Stage East Approach
+      { x:  -36.0, y: 0.12, z:   25.5, rotY:  0.0,            variant: 2 }, // Teaching 1/2 Central Courtyard East
+      { x:  -76.5, y: 0.12, z:   33.5, rotY:  Math.PI * 0.5,  variant: 0 }, // Teaching 1/2 Central Courtyard West
+      { x:  -52.0, y: 0.12, z:   -6.8, rotY:  Math.PI,        variant: 1 }, // Teaching 2 North Avenue
+      { x:   39.0, y: 0.10, z:   34.5, rotY:  0.35,           variant: 2 }, // Dorms 1-2 Courtyard
+      { x:   66.0, y: 0.12, z:   96.8, rotY:  Math.PI,        variant: 1 }, // Dorm 5 Shop Promenade
+      { x:   -9.5, y: 0.12, z:  121.0, rotY:  0.0,            variant: 0 }, // Comprehensive Rotunda Plaza
+      { x:  104.0, y: 0.12, z: -114.0, rotY: -Math.PI * 0.5,  variant: 0 }, // Training & Art Plaza
+      { x: -218.5, y: 0.12, z:   60.5, rotY:  0.15,           variant: 1 }, // West Canteen Courtyard
+      { x:  -56.0, y: 0.12, z:   76.0, rotY:  Math.PI * 0.5,  variant: 2 }, // Children's Playground Entry
     ];
     const bFrame = [], bSnow = [], bIce = [];
     for (let i = 0; i < boards.length; i++) {
@@ -322,21 +334,40 @@
     root.add(new THREE.Mesh(G.merge(bSnow), M.snow));
     root.add(new THREE.Mesh(G.merge(bIce), M.iceCrystal));
 
-    // C. Parked Snow-Topped Bicycles + Gift-Wrap Basket + Curved Fresh Tire Track!
+    // C. 26 Parked Snow-Topped Bicycles across ALL academic, dorm, canteen & training areas!
     const bikeClusters = [
-      // Dorm 3 / Office Bike Area (x=22.5, z=17.5)
+      // Dorm 3 / Office Bike Area
       { x: 22.5, y: 0.12, z: 16.5, rot: 1.55, gift: false },
-      { x: 22.5, y: 0.12, z: 17.4, rot: 1.48, gift: true }, // Basket peeking a red-white wrapped gift!
+      { x: 22.5, y: 0.12, z: 17.4, rot: 1.48, gift: true },
       { x: 22.5, y: 0.12, z: 18.3, rot: 1.62, gift: false },
       { x: 22.5, y: 0.12, z: 19.2, rot: 1.50, gift: false },
-      // Teaching 2 Courtyard Bikes
+      // Teaching 1/2 Courtyard East & West Bike Rows
       { x: -30.5, y: 0.12, z: 24.0, rot: 0.25, gift: true },
       { x: -29.6, y: 0.12, z: 24.2, rot: 0.18, gift: false },
       { x: -28.7, y: 0.12, z: 24.1, rot: 0.30, gift: false },
-      // South Complex Bike Area
+      { x: -78.5, y: 0.12, z: 42.2, rot: 0.12, gift: true },
+      { x: -77.6, y: 0.12, z: 42.3, rot: 0.20, gift: false },
+      { x: -76.7, y: 0.12, z: 42.1, rot: 0.08, gift: false },
+      // Dorms 1-2 Courtyard Bikes
+      { x: 42.5, y: 0.10, z: 44.2, rot: 0.10, gift: false },
+      { x: 43.4, y: 0.10, z: 44.1, rot: 0.16, gift: true },
+      { x: 44.3, y: 0.10, z: 44.3, rot: 0.05, gift: false },
+      // South Complex & Comprehensive Bike Row
       { x: 16.5, y: 0.12, z: 112.0, rot: -1.55, gift: false },
       { x: 16.5, y: 0.12, z: 113.0, rot: -1.48, gift: true },
       { x: 16.5, y: 0.12, z: 114.0, rot: -1.60, gift: false },
+      { x: -34.0, y: 0.12, z: 127.0, rot: 0.12, gift: true },
+      { x: -33.1, y: 0.12, z: 127.1, rot: 0.22, gift: false },
+      // Canteen Courtyard Bikes
+      { x: -244.0, y: 0.12, z: 58.6, rot: 0.15, gift: false },
+      { x: -243.1, y: 0.12, z: 58.7, rot: 0.24, gift: true },
+      { x: -242.2, y: 0.12, z: 58.5, rot: 0.10, gift: false },
+      // Training & Art Plaza Bikes
+      { x: 106.5, y: 0.12, z: -102.0, rot: -1.50, gift: false },
+      { x: 106.5, y: 0.12, z: -103.0, rot: -1.62, gift: true },
+      { x: 106.5, y: 0.12, z: -104.0, rot: -1.48, gift: false },
+      { x: 70.5,  y: 0.12, z: -135.5, rot: 0.26, gift: true },
+      { x: 71.4,  y: 0.12, z: -135.7, rot: 0.34, gift: false },
     ];
     const bkIron = [], bkSnow = [], bkGifts = [], bkRibbon = [], tireTrack = [];
     for (let i = 0; i < bikeClusters.length; i++) {
@@ -401,9 +432,11 @@
     root.add(new THREE.Mesh(G.merge(sportSnow), M.snow));
     root.add(new THREE.Mesh(G.merge(sportIce), M.iceCrystal));
 
-    // E. Candy-Stripe Ribbon & Brass Bell Campus Guideposts!
+    // E. 14 Candy-Stripe Ribbon & Brass Bell Campus Guideposts across ALL crossroads!
     const signposts = [
       [100.5, 0.14, -73.0], [12.0, 0.12, 2.5], [-96.5, 0.12, 89.5], [-171.5, 0.14, -22.8], [16.5, 0.12, -40.2],
+      [-28.0, 0.12, 32.0], [-74.0, 0.12, -7.2], [35.5, 0.10, 39.0], [10.0, 0.12, 95.0],
+      [-12.0, 0.12, 120.5], [103.0, 0.12, -104.0], [72.0, 0.12, -131.0], [-206.0, 0.12, 60.5], [-52.0, 0.12, 74.0],
     ];
     const spPole = [], spWrap = [], spBell = [], spSnow = [];
     for (let i = 0; i < signposts.length; i++) {
@@ -433,12 +466,22 @@
     const rng = makeRng(9101);
 
     const spots = [
-      { x:  -8.2, y: 0.17, z: -64.5, rot:  0.45, hat: "beanie", scale: 1.15 }, // Sports Field edge!
-      { x: -162.5, y: 0.12, z:  74.5, rot:  0.22, hat: "scarf",  scale: 1.05 }, // Dongpo Lakeside Lawn!
-      { x:  -46.0, y: 0.12, z:  29.5, rot: -0.35, hat: "beanie", scale: 1.00 }, // Teaching 1/2 Courtyard!
-      { x:   10.5, y: 0.10, z:  14.2, rot:  0.15, hat: "scarf",  scale: 1.10 }, // Office Front Lawn!
-      { x: -174.5, y: 0.14, z: -14.2, rot:  0.80, hat: "beanie", scale: 0.95 }, // Zhongshan Library Garden!
-      { x:   48.0, y: 0.10, z:  39.5, rot: -0.60, hat: "scarf",  scale: 1.02 }, // Dorms Courtyard!
+      { x:   -8.2, y: 0.17, z:  -64.5, rot:  0.45, hat: "beanie", scale: 1.15 }, // Sports Field West!
+      { x:   21.5, y: 0.17, z:  -92.0, rot: -0.75, hat: "scarf",  scale: 1.08 }, // Sports Field NE!
+      { x: -162.5, y: 0.12, z:   74.5, rot:  0.22, hat: "scarf",  scale: 1.05 }, // Dongpo Lakeside Lawn!
+      { x:  -46.0, y: 0.12, z:   29.5, rot: -0.35, hat: "beanie", scale: 1.02 }, // Teaching 1/2 Courtyard East!
+      { x:  -71.5, y: 0.12, z:   33.0, rot:  0.55, hat: "scarf",  scale: 0.96 }, // Teaching 1/2 Courtyard West!
+      { x:   10.5, y: 0.10, z:   14.2, rot:  0.15, hat: "scarf",  scale: 1.10 }, // Office Front Lawn!
+      { x: -174.5, y: 0.14, z:  -14.2, rot:  0.80, hat: "beanie", scale: 0.95 }, // Zhongshan Library Garden!
+      { x:   46.5, y: 0.10, z:   39.2, rot: -0.60, hat: "scarf",  scale: 1.04 }, // Dorms 1-2 Courtyard!
+      { x:   68.0, y: 0.10, z:   18.2, rot:  0.20, hat: "beanie", scale: 0.92 }, // Dorms 2-3 Alley!
+      { x:  -18.5, y: 0.12, z:  124.2, rot:  0.40, hat: "beanie", scale: 1.10 }, // Comprehensive Plaza!
+      { x:   11.5, y: 0.12, z:  170.5, rot: -0.35, hat: "scarf",  scale: 0.98 }, // South Dorm 4 Yard!
+      { x:  -66.5, y: 0.12, z:   75.5, rot:  0.65, hat: "beanie", scale: 1.05 }, // Children's Playground!
+      { x:  -22.0, y: 0.12, z:   74.0, rot: -0.45, hat: "scarf",  scale: 0.95 }, // Badminton / Volleyball Courts!
+      { x:   91.5, y: 0.12, z: -124.0, rot:  0.85, hat: "beanie", scale: 1.12 }, // Training & Art Plaza!
+      { x: -232.0, y: 0.12, z:   70.5, rot:  0.30, hat: "beanie", scale: 1.06 }, // West Canteen Courtyard!
+      { x:  128.0, y: 0.14, z:  -68.0, rot: -0.50, hat: "scarf",  scale: 1.02 }, // East Gate South Lawn!
     ];
 
     const snowGeos = [], scarfGeos = [], beanieGeos = [], twigGeos = [], carrotGeos = [], coalGeos = [], scuffGeos = [];
@@ -600,6 +643,22 @@
     addReindeer(-2.2, 0.10, 17.6, 0.32, 1.14, true);
     addSleigh(-3.2, 0.10, 14.8, 0.32, 1.08);
 
+    // Cluster 4: Teaching 1 & 2 Central Courtyard (beside the 6.8m Community Tree!)
+    addReindeer(-64.2, 0.12, 31.8, 1.15, 1.08, true);
+    addSleigh(-66.8, 0.12, 30.8, 1.15, 1.02);
+
+    // Cluster 5: Comprehensive Building Rotunda Plaza!
+    addReindeer(-5.8, 0.12, 123.5, 0.65, 1.12, true);
+    addReindeer(-3.8, 0.12, 125.0, 0.45, 0.96, false);
+
+    // Cluster 6: Training & Art Northeast Plaza!
+    addReindeer(90.5, 0.12, -118.5, 0.42, 1.12, true);
+    addSleigh(89.2, 0.12, -121.2, 0.42, 1.04);
+
+    // Cluster 7: West Canteen & Lakeside Pergola Garden!
+    addReindeer(-219.0, 0.12, 68.0, 1.35, 1.06, true);
+    addReindeer(-218.2, 0.12, 70.4, 1.10, 0.94, false);
+
     root.add(new THREE.Mesh(G.merge(wireGeos), M.hdrReindeer));
     root.add(new THREE.Mesh(G.merge(sleighVelvet), M.burgundyVelvet));
     root.add(new THREE.Mesh(G.merge(snowGeos), M.snow));
@@ -607,12 +666,18 @@
 
   function buildCampusStrayCats(ctx) {
     const { THREE, root, G, M, steam } = ctx;
-    // 4 Cozy Curled-Up Fluffy Campus Stray Cats Sheltering from the Blizzard!
+    // 10 Cozy Curled-Up Fluffy Campus Stray Cats Sheltering from the Blizzard across ALL regions!
     const catSpecs = [
-      { x: -14.3,  y: 0.24, z: -55.4, rot: 0.6,  col: "#d88a3c", ear: "#b56926" }, // Orange tabby by Sports Market Chalet corner!
-      { x: -52.0,  y: 0.20, z:  44.3, rot: -0.4, col: "#24272d", ear: "#f0ece4" }, // Tuxedo cat tucked by Teaching 1 porch vent!
-      { x: -151.6, y: 0.52, z:  88.0, rot: 1.2,  col: "#e2d4be", ear: "#c47435" }, // Calico cat on Dongpo Pavilion sheltered step!
-      { x: -179.4, y: 0.22, z: -22.8, rot: -1.1, col: "#cf7d36", ear: "#a85d22" }, // Ginger cat under Zhongshan Library dry porch!
+      { x:  -14.3, y: 0.24, z:  -55.4, rot:  0.6, col: "#d88a3c", ear: "#b56926" }, // Orange tabby by Sports Market Chalet!
+      { x:  -52.0, y: 0.20, z:   44.3, rot: -0.4, col: "#24272d", ear: "#f0ece4" }, // Tuxedo cat tucked by Teaching 1 vent!
+      { x: -151.6, y: 0.52, z:   88.0, rot:  1.2, col: "#e2d4be", ear: "#c47435" }, // Calico cat on Dongpo Pavilion step!
+      { x: -179.4, y: 0.22, z:  -22.8, rot: -1.1, col: "#cf7d36", ear: "#a85d22" }, // Ginger cat under Zhongshan Library porch!
+      { x:  -60.0, y: 0.20, z:   10.6, rot:  0.3, col: "#d6924a", ear: "#b26e2a" }, // Marmalade cat by Teaching 2 corridor!
+      { x:   58.2, y: 0.20, z:   31.0, rot: -0.8, col: "#e8e2d8", ear: "#36383e" }, // Spotted cat on Dorm 2 dry threshold!
+      { x:  -10.5, y: 0.50, z:  130.5, rot:  0.9, col: "#42464f", ear: "#2e3138" }, // Grey shorthair in Comprehensive arcade!
+      { x: -231.0, y: 0.22, z:   56.9, rot: -0.2, col: "#d47c32", ear: "#f2ece4" }, // Chubby ginger cat by warm Canteen door!
+      { x: -199.2, y: 0.62, z:   78.0, rot:  1.5, col: "#dcd0bc", ear: "#8a5a32" }, // Snoozing cat curled on 44m Pergola bench!
+      { x:  118.5, y: 0.22, z:  -97.4, rot: -0.6, col: "#2a2d34", ear: "#dcd6cc" }, // Tuxedo cat under Training Building portico!
     ];
     for (let i = 0; i < catSpecs.length; i++) {
       const c = catSpecs[i];
@@ -675,6 +740,11 @@
       // Zhongshan Library & Dongpo Pavilion wall-foot snowdrifts
       [-172.0, 0.14, -24.5, 2.6, 0.48, 1.10, 0.35], [-161.5, 0.12, 89.2, 2.8, 0.46, 1.15, 0.1],
       [-148.5, 0.12, 89.2, 2.6, 0.44, 1.15, -0.1],
+      // Dorms, Comprehensive, Fuzhong, Canteen & Training/Art shoveled curb snowbanks!
+      [48.0, 0.10, 31.4, 3.6, 0.46, 1.05, 0.0], [74.0, 0.10, 45.0, 3.8, 0.48, 1.05, 0.0],
+      [-28.0, 0.12, 128.0, 3.8, 0.50, 1.10, 0.0], [-4.0, 0.12, 148.0, 1.15, 0.48, 3.8, 0.0],
+      [64.0, 0.12, 102.0, 3.6, 0.44, 1.00, 0.0], [-228.0, 0.12, 57.5, 3.8, 0.48, 1.10, 0.0],
+      [108.0, 0.12, -112.0, 1.15, 0.48, 3.8, 0.0], [72.0, 0.12, -137.0, 3.6, 0.46, 1.05, 0.26],
     ];
     const bankGeos = [];
     for (let i = 0; i < banks.length; i++) {
@@ -699,8 +769,9 @@
     // C. Yellow "小心地滑 · 注意积雪" A-Frame Wet-Floor Caution Signs outside building entrances!
     const cautionMat = new THREE.MeshStandardMaterial({ map: T.cautionSignTex(), roughness: 0.45, metalness: 0.05 });
     const cautionSpots = [
-      [-61.5, 0.14, 23.6, 0.25], [-55.5, 0.14, 55.8, -0.20], [6.4, 0.14, 26.8, 2.85],
+      [-61.5, 0.14, 11.4, 0.25], [-55.5, 0.14, 55.8, -0.20], [6.4, 0.14, 29.2, 2.85],
       [-179.6, 0.14, -21.2, 0.35], [-231.0, 0.14, 57.8, 0.15],
+      [63.5, 0.14, 32.0, -0.25], [-13.0, 0.14, 101.2, 3.0], [119.5, 0.14, -96.2, 0.20], [78.5, 0.14, -136.5, 0.25],
     ];
     for (const [cx, cy, cz, rot] of cautionSpots) {
       const sg = new THREE.Group();

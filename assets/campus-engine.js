@@ -4370,22 +4370,30 @@ r.environment=__envDayRT.texture;
 r.fog=new Na("#c4dcf0",520,1650);
 const __rWindDir=new L(-0.82,0,0.57).normalize();
 const __rWarmAnchors=[
-  new ot(3.5, 9.0, -84.0, 34.0),    // 0: Sports Field Giant Christmas Tree
-  new ot(5.0, 4.0, -43.5, 22.0),    // 1: Sports Plaza Market Chalets
-  new ot(38.0, 4.0, -43.5, 20.0),   // 2: East Sports Market Chalets
-  new ot(148.0, 6.0, -77.5, 24.0),  // 3: East Gate Arch & Palms
-  new ot(120.0, 5.0, -77.5, 24.0),  // 4: East Palm Avenue Lamps
-  new ot(97.0, 5.0, -10.0, 22.0),   // 5: East Avenue Palms
-  new ot(-181.5, 5.5, -26.5, 24.0), // 6: Zhongshan Library Waterfront
-  new ot(-155.0, 4.8, 83.2, 24.0),  // 7: Dongpo Pavilion
-  new ot(-145.0, 4.2, 31.0, 20.0),  // 8: Hefeng Island Pavilion
-  new ot(-124.0, 3.6, 98.0, 24.0),  // 9: Lakeside Christmas Market
-  new ot(-125.0, 3.5, -20.0, 22.0), // 10: East Shore Promenade
-  new ot(-195.0, 3.8, 78.0, 22.0),  // 11: West Shore Canteen Promenade
-  new ot(-58.0, 5.5, 29.0, 26.0),   // 12: Teaching 1 & 2 Courtyard
-  new ot(3.5, 5.5, 22.0, 24.0),     // 13: Office Lawn & Palms
-  new ot(-24.0, 5.0, 128.0, 24.0),  // 14: Comprehensive Arcade & South
-  new ot(58.0, 5.0, 39.0, 22.0),    // 15: Dorms Courtyard
+  new ot(3.5, 9.0, -84.0, 36.0),     // 0: Sports Field Giant Christmas Tree
+  new ot(4.7, 5.5, -35.0, 26.0),     // 1: Outdoor Stage & Sports South Plaza
+  new ot(-20.0, 4.2, -57.0, 24.0),   // 2: West Sports Market Chalets
+  new ot(27.0, 4.2, -57.0, 24.0),    // 3: East Sports Market Chalets
+  new ot(148.0, 6.0, -77.5, 26.0),   // 4: East Gate Arch & Palms
+  new ot(120.0, 5.0, -77.5, 26.0),   // 5: East Palm Avenue Canopy
+  new ot(97.0, 5.0, 12.0, 32.0),     // 6: East Avenue Palm Boulevard
+  new ot(102.0, 5.5, -118.0, 30.0),  // 7: Training & Art Plaza
+  new ot(64.0, 5.5, -142.0, 28.0),   // 8: Art Building Forecourt
+  new ot(-181.5, 5.5, -26.5, 26.0),  // 9: Zhongshan Library Waterfront
+  new ot(-155.0, 4.8, 83.2, 26.0),   // 10: Dongpo Pavilion
+  new ot(-145.0, 4.2, 31.0, 22.0),   // 11: Hefeng Island Pavilion
+  new ot(-118.0, 3.8, -12.0, 26.0),  // 12: East Shore & Pavilions Grove
+  new ot(-200.0, 4.0, 82.0, 28.0),   // 13: 44m Lakeside Pergola Promenade
+  new ot(-232.0, 4.8, 66.0, 30.0),   // 14: West Canteen Courtyard
+  new ot(-245.0, 4.5, 122.0, 24.0),  // 15: West Gate Paifang & Old Hall
+  new ot(-58.0, 5.5, 32.0, 34.0),    // 16: Teaching 1 & 2 Central Courtyard
+  new ot(-58.0, 5.0, -6.0, 28.0),    // 17: Teaching 2 North Avenue
+  new ot(3.5, 5.5, 18.0, 28.0),      // 18: Office Front Lawn & Chalet
+  new ot(-70.0, 4.5, 76.0, 28.0),    // 19: Children's Playground & Main Road
+  new ot(4.0, 4.8, 72.0, 28.0),      // 20: Central Promenade & Courts
+  new ot(60.0, 5.2, 39.0, 32.0),     // 21: Dorms 1-2-3 Courtyard
+  new ot(-14.0, 5.5, 128.0, 34.0),   // 22: Comprehensive Rotunda & Fuzhong Plaza
+  new ot(58.0, 5.0, 100.0, 32.0),    // 23: Dorm 5 Shops & South Avenue
 ];
 const __rU={
   uRTime:{value:0},
@@ -4699,7 +4707,7 @@ function __attachRealismShader(mat,mode){
       uniform vec3 uRSkyHor;
       uniform float uRWinter;
       uniform vec3 uRWindDir;
-      uniform vec4 uRWarmLights[16];
+      uniform vec4 uRWarmLights[24];
       varying vec3 vRWorldPos;
       varying vec3 vRWorldNorm;
       float rHash2(vec2 p){
@@ -4718,10 +4726,10 @@ function __attachRealismShader(mat,mode){
       }
       float rWarmField(vec3 wp){
         float w = 0.0;
-        for(int k = 0; k < 16; k++){
+        for(int k = 0; k < 24; k++){
           vec4 a = uRWarmLights[k];
           float d = length(wp.xz - a.xz);
-          float hAtt = exp(-max(0.0, wp.y - a.y * 0.6) * 0.12);
+          float hAtt = exp(-max(0.0, wp.y - a.y * 0.6) * 0.11);
           float f = max(0.0, 1.0 - d / a.w);
           w += f * f * hAtt;
         }
@@ -4874,52 +4882,60 @@ function __attachRealismShader(mat,mode){
             vec2 wallT = normalize(vec2(-wn.z, wn.x) + vec2(1e-4, 0.0));
             float uWall = dot(vRWorldPos.xz, wallT);
             float dWall = dot(vRWorldPos.xz, wn.xz);
-            // Room grid (~3.2m wide x 3.1m floor height)
-            vec2 roomId = vec2(floor(uWall / 3.2) + floor(dWall / 4.5) * 19.3, floor((vRWorldPos.y - 0.3) / 3.1));
+            // Room grid (~3.2m wide x 3.45m floor height matching real campus story heights!)
+            vec2 roomId = vec2(floor(uWall / 3.2) + floor(dWall / 4.5) * 19.3, floor((vRWorldPos.y - 0.35) / 3.45));
             float rRand = rHash2(roomId);
             float rRand2 = rHash2(roomId + vec2(37.1, 11.7));
             float rRand3 = rHash2(roomId + vec2(91.4, 53.2));
             // Local pane coords (0..1)
             float px = fract(uWall / 1.6);
-            float py = fract((vRWorldPos.y - 0.3) / 3.1);
-            // ~68% campus windows warmly lit with rich organic variation!
-            float isLit = step(0.30, rRand);
-            // Varied indoor color temperatures: warm-white reading classroom / cozy amber desk lamp / golden chandelier (rich HDR without white clipping!)
-            vec3 cRead  = vec3(1.52, 1.16, 0.68);
-            vec3 cCozy  = vec3(1.82, 0.86, 0.28);
-            vec3 cGold  = vec3(1.68, 1.02, 0.42);
-            vec3 roomCol = rRand2 < 0.38 ? cRead : (rRand2 < 0.76 ? cCozy : cGold);
+            float py = fract((vRWorldPos.y - 0.35) / 3.45);
+            // ~74% campus windows warmly lit with rich organic variation!
+            float isLit = step(0.24, rRand);
+            // Varied cozy indoor color temperatures: warm-amber study / glowing candle-orange dorm / golden lounge
+            vec3 cRead  = vec3(1.48, 1.10, 0.60);
+            vec3 cCozy  = vec3(1.88, 0.84, 0.26);
+            vec3 cGold  = vec3(1.68, 0.98, 0.38);
+            vec3 roomCol = rRand2 < 0.34 ? cRead : (rRand2 < 0.74 ? cCozy : cGold);
             // Interior depth: ceiling warm glow, drawn side curtains, bottom bookshelf/desk silhouette
-            float ceilGlow = smoothstep(0.18, 0.88, py) * 0.45 + 0.55;
+            float ceilGlow = smoothstep(0.16, 0.86, py) * 0.45 + 0.55;
             float curtW = 0.12 + rRand3 * 0.14;
             float curtain = 1.0 - 0.58 * (1.0 - smoothstep(curtW, curtW + 0.07, min(px, 1.0 - px)));
             float shelfSil = 1.0 - 0.52 * (1.0 - smoothstep(0.14, 0.24, py)) * step(0.35, rNoise2(vec2(px * 7.0 + rRand * 10.0, roomId.y)));
             float depthShade = ceilGlow * curtain * shelfSil;
             vec3 winGlow = roomCol * depthShade * (0.72 + 0.42 * rRand3) * isLit;
-            // Mini twinkling indoor desktop Christmas tree silhouette in ~12% of lit windows!
-            if(isLit > 0.5 && rRand3 > 0.84){
+            // Mini twinkling indoor desktop Christmas tree silhouette in ~22% of lit windows!
+            if(isLit > 0.5 && rRand3 > 0.76){
               float tx = abs(px - 0.52);
-              float ty = clamp((py - 0.16) / 0.52, 0.0, 1.0);
-              float inTree = step(0.16, py) * step(py, 0.68) * step(tx, (1.0 - ty) * 0.18);
+              float ty = clamp((py - 0.18) / 0.50, 0.0, 1.0);
+              float inTree = step(0.18, py) * step(py, 0.68) * step(tx, (1.0 - ty) * 0.19);
               float tw = 0.5 + 0.5 * sin(uRTime * 4.5 + px * 28.0 + py * 34.0 + rRand * 20.0);
-              vec3 treeDots = mix(vec3(2.8, 0.35, 0.25), vec3(2.8, 2.1, 0.55), step(0.5, fract(py * 11.0 + px * 7.0))) * step(0.82, rNoise2(vec2(px * 22.0, py * 24.0))) * (0.5 + 0.7 * tw);
-              winGlow = mix(winGlow, vec3(0.08, 0.26, 0.14) + treeDots, inTree * 0.85);
+              vec3 treeDots = mix(vec3(2.9, 0.32, 0.22), vec3(2.9, 2.15, 0.55), step(0.5, fract(py * 11.0 + px * 7.0))) * step(0.76, rNoise2(vec2(px * 22.0, py * 24.0))) * (0.55 + 0.65 * tw);
+              winGlow = mix(winGlow, vec3(0.06, 0.24, 0.12) + treeDots, inTree * 0.86);
             }
-            // Window snowflake papercut decal (窗花) or hanging star curtain lights on ~34% of lit panes
-            if(isLit > 0.5 && rRand2 > 0.62){
-              vec2 dC = vec2(px - 0.5, py - 0.56);
+            // Window Christmas wreath silhouette, snowflake papercut decal (窗花), or hanging star curtain lights on ~62% of lit panes!
+            if(isLit > 0.5 && rRand2 > 0.72){
+              // Festive green wreath with red bow hanging right inside the pane!
+              vec2 dW = vec2((px - 0.5) * 1.15, py - 0.54);
+              float rW = length(dW);
+              float ring = (1.0 - smoothstep(0.025, 0.055, abs(rW - 0.13)));
+              float bowSpot = (1.0 - smoothstep(0.03, 0.07, length(dW - vec2(0.0, -0.13))));
+              winGlow = mix(winGlow, vec3(0.10, 0.32, 0.15), ring * 0.82);
+              winGlow = mix(winGlow, vec3(1.85, 0.22, 0.24), bowSpot * 0.90);
+            } else if(isLit > 0.5 && rRand2 > 0.44){
+              vec2 dC = vec2(px - 0.5, py - 0.54);
               float ang = atan(dC.y, dC.x);
               float rad = length(dC);
-              float starShape = 0.075 + 0.045 * cos(ang * 6.0);
+              float starShape = 0.072 + 0.042 * cos(ang * 6.0);
               float flake = (1.0 - smoothstep(starShape - 0.012, starShape + 0.012, rad)) * step(0.018, rad);
-              winGlow = mix(winGlow, vec3(2.85, 2.55, 2.10), flake * 0.82);
-            } else if(isLit > 0.5 && rRand2 < 0.24) {
+              winGlow = mix(winGlow, vec3(2.65, 2.38, 1.95), flake * 0.78);
+            } else if(isLit > 0.5 && rRand2 < 0.30) {
               // Hanging warm star fairy curtain lights near top of pane!
               float sx = abs(fract(px * 4.0) - 0.5);
-              float dropH = 0.62 + 0.18 * sin(floor(px * 4.0) * 2.1 + rRand * 6.0);
+              float dropH = 0.62 + 0.16 * sin(floor(px * 4.0) * 2.1 + rRand * 6.0);
               float dotL = (1.0 - smoothstep(0.04, 0.14, sx)) * (1.0 - smoothstep(0.02, 0.06, abs(py - dropH)));
               float twk = 0.75 + 0.25 * sin(uRTime * 3.8 + floor(px * 4.0) * 1.9 + rRand * 12.0);
-              winGlow += vec3(3.2, 2.35, 1.15) * dotL * twk;
+              winGlow += vec3(3.1, 2.25, 1.05) * dotL * twk;
             }
             // Delicate lacy icy frost ferns creeping in from the 4 pane corners + warm condensation along bottom sill!
             float frostN = rFbm(vec2(uWall * 6.5, vRWorldPos.y * 6.5));

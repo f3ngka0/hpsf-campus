@@ -109,13 +109,28 @@
       [-127.0, 103.8, 0.16, 0.26, true], [-116.0, 102.2, 0.16, 0.27, true], [-104.5, 100.8, 0.16, 0.26, true],
       [-113.4, 25.4, 0.10, 0.26, true], [-109.5, 36.5, 0.10, 0.26, false], [-105.0, 52.0, 0.10, 0.26, false],
       [-100.8, 62.0, 0.10, 0.28, true], [-99.5, 74.5, 0.10, 0.26, false],
-      // Zhongshan Library North Bank & West Shore
-      [-166.5, -34.5, 0.10, 0.30, true], [-158.0, -38.0, 0.10, 0.28, true], [-148.5, -41.5, 0.10, 0.27, true],
-      [-138.5, -45.0, 0.10, 0.28, false], [-201.5, -26.5, 0.10, 0.27, true],
-      // South Avenue & Dorms
+      // Zhongshan Library North Bank & West Shore (clean trunk wraps, zero off-canopy charms!)
+      [-166.5, -34.5, 0.10, 0.30, false], [-158.0, -38.0, 0.10, 0.28, false], [-148.5, -41.5, 0.10, 0.27, false],
+      [-138.5, -45.0, 0.10, 0.28, false], [-201.5, -26.5, 0.10, 0.27, false],
+      // South Avenue, Dorms, Courts, Playground, Northeast & West Campus Trees
       [26.0, 90.2, 0.14, 0.27, false], [37.5, 90.2, 0.14, 0.28, true], [49.0, 90.2, 0.14, 0.27, false],
-      [60.5, 90.2, 0.14, 0.28, true], [72.0, 90.2, 0.14, 0.27, false], [83.5, 90.2, 0.14, 0.28, false],
+      [60.5, 90.2, 0.14, 0.28, true], [72.0, 90.2, 0.14, 0.27, false], [83.5, 90.2, 0.14, 0.28, true],
+      [34.0, 99.6, 0.14, 0.26, true], [48.0, 99.6, 0.14, 0.27, false], [62.5, 99.6, 0.14, 0.27, true], [76.0, 99.6, 0.14, 0.28, false],
       [22.8, 9.2, 0.10, 0.25, true], [37.8, 35.8, 0.10, 0.25, true], [24.0, 52.8, 0.10, 0.25, false],
+      [27.6, 54.4, 0.10, 0.25, true], [20.8, 60.8, 0.10, 0.25, false], [28.0, 61.3, 0.10, 0.26, true],
+      [42.0, 61.4, 0.10, 0.28, true], [54.0, 61.4, 0.10, 0.28, false], [66.0, 61.4, 0.10, 0.28, true],
+      [83.2, -41.5, 0.12, 0.28, true], [83.6, -35.8, 0.12, 0.29, false], [83.0, -29.8, 0.12, 0.28, true],
+      [83.8, -23.5, 0.12, 0.29, false], [83.2, -17.5, 0.12, 0.28, true], [86.2, 62.5, 0.12, 0.28, true], [87.0, 85.8, 0.12, 0.28, true],
+      // Badminton Courts & Children's Playground Trees
+      [-46.6, 72.5, 0.12, 0.24, true], [-46.6, 82.0, 0.12, 0.24, false],
+      [-34.5, 62.9, 0.12, 0.25, true], [-25.6, 62.9, 0.12, 0.25, false],
+      [-55.2, 83.2, 0.14, 0.26, true], [-89.2, 83.8, 0.14, 0.26, true],
+      // East Grove & South Cultural Lawn Trees
+      [-102.5, 112.0, 0.08, 0.27, true], [-88.0, 114.5, 0.08, 0.27, false], [-72.0, 115.0, 0.08, 0.27, true],
+      [-175.4, 86.2, 0.08, 0.26, true], [-171.0, 78.2, 0.08, 0.26, false],
+      // Northeast Track & Art Plaza Trees
+      [-60.0, -131.0, 0.12, 0.28, true], [-10.0, -132.0, 0.12, 0.27, false], [28.0, -132.0, 0.12, 0.27, true],
+      [52.0, -128.0, 0.12, 0.27, true], [84.0, -126.0, 0.12, 0.27, true],
     ];
 
     const charmGrp = new THREE.Group();
@@ -139,16 +154,16 @@
         fairy.addLight(lx, ly, lz, [3.75, 2.18, 0.78], 0.14, i * 0.6 + s * 0.3, 2.4 + (s % 4) * 0.4);
       }
 
-      // Hero plaza & lakeside trees: sparsely hung glass snow globes, burgundy velvet bows, pinecones & mini warm pendant lanterns!
+      // Hero plaza & lakeside trees: hung cleanly INSIDE the real canopy footprint so ZERO charms float off in empty air!
       if (heroCharms) {
         const nCharms = 5;
         for (let c = 0; c < nCharms; c++) {
-          const ang = (c / nCharms) * Math.PI * 2 + rng() * 0.6;
-          const dist = 1.45 + rng() * 1.35;
+          const ang = (c / nCharms) * Math.PI * 2 + rng() * 0.5;
+          const dist = 0.72 + rng() * 0.72;
           const cx = tx + Math.cos(ang) * dist;
           const cz = tz + Math.sin(ang) * dist;
-          const topY = ty0 + 4.0 + rng() * 1.1;
-          const drop = 0.65 + rng() * 0.55;
+          const topY = ty0 + 4.7 + rng() * 0.85;
+          const drop = 0.48 + rng() * 0.40;
           const botY = topY - drop;
           cords.push(G.tx(G.cylinder(0.008, 0.008, drop, 4), cx, (topY + botY) * 0.5, cz));
           const kind = (i + c) % 4;
@@ -201,8 +216,15 @@
     // East Gate square planters & sw bushes
     shrubs.push([95.0, 0.14, -68.2, 1.02], [114.8, 0.34, -82.6, 0.92], [122.2, 0.34, -82.6, 0.92],
       [137.0, 0.34, -82.6, 0.92], [142.2, 0.34, -82.6, 0.92]);
-    // Office lawn & Teaching courtyard ornamental bushes
-    shrubs.push([-10.0, 0.10, 6.2, 0.85], [11.5, 0.10, 6.2, 0.85], [-26.6, 0.10, 24.8, 0.85], [-33.2, 0.10, 38.2, 0.95]);
+    // Office lawn, Teaching 1/2 courtyard, Comprehensive, Dorms & Canteen ornamental bushes
+    shrubs.push(
+      [-10.0, 0.10, 6.2, 0.85], [11.5, 0.10, 6.2, 0.85], [-26.6, 0.10, 24.8, 0.85], [-33.2, 0.10, 38.2, 0.95],
+      [-74.0, 0.12, 26.5, 0.82], [-66.0, 0.12, 26.5, 0.82], [-48.0, 0.12, 39.5, 0.84], [-68.0, 0.12, 39.5, 0.84],
+      [42.0, 0.10, 39.8, 0.82], [60.0, 0.10, 39.8, 0.82], [78.0, 0.10, 39.8, 0.82],
+      [-18.0, 0.12, 125.0, 0.85], [-34.0, 0.12, 125.0, 0.85], [14.0, 0.12, 122.0, 0.82],
+      [92.0, 0.12, -112.0, 0.86], [92.0, 0.12, -130.0, 0.86], [68.0, 0.12, -134.0, 0.84],
+      [-216.0, 0.12, 62.0, 0.80], [-216.0, 0.12, 74.0, 0.80], [-238.0, 0.12, 64.0, 0.82],
+    );
     // Zhongshan Library garden shrubs
     shrubs.push([-174.5, 0.14, -13.0, 0.72], [-186.5, 0.14, -13.5, 0.72], [-173.5, 0.14, -19.0, 0.72]);
 
@@ -236,41 +258,88 @@
   //    (Snow caps + burgundy velvet bows + glowing wrought-iron snowflake sconces + volumetric warm light cones!)
   // =========================================================================
   function buildDressedLampposts(ctx) {
-    const { THREE, root, G, M, fairy, lakeEastY } = ctx;
+    const { THREE, root, G, M, fairy, kit, lakeEastY } = ctx;
     const lamps = [];
 
-    // A. East Gate 9-Globe Royal Courtyard Lamps (h ≈ 8.2m)
+    // A. East Gate 9-Globe Royal Courtyard Lamps (existing poles)
     for (const [lx, lz] of [[127.8, -83.2], [138.5, -82.8], [144.2, -82.8]]) {
-      lamps.push({ x: lx, y0: 0.12, z: lz, h: 7.4, bowH: 4.5, sconceH: 5.5, coneR: 4.4, coneH: 6.8, capR: 0.34, glowH: 7.6 });
+      lamps.push({ x: lx, y0: 0.12, z: lz, h: 7.4, bowH: 4.5, sconceH: 5.5, coneR: 4.4, coneH: 6.8, capR: 0.34, glowH: 7.6, buildPole: false });
     }
-    // B. Central Main Avenue Single & Triple Globe Lamps (h ≈ 4.2m)
+    // B. Central Main Avenue Single & Triple Globe Lamps (existing poles)
     for (const [lx, lz] of [[-94.8, 91.2], [-78.0, 91.2], [-62.0, 91.2], [-46.0, 91.2], [-31.0, 91.2], [-16.0, 91.2], [-4.2, 91.2], [10.4, 88.5]]) {
-      lamps.push({ x: lx, y0: 0.16, z: lz, h: 4.15, bowH: 2.8, sconceH: 3.3, coneR: 2.9, coneH: 4.0, capR: 0.25, glowH: 4.2 });
+      lamps.push({ x: lx, y0: 0.16, z: lz, h: 4.15, bowH: 2.8, sconceH: 3.3, coneR: 2.9, coneH: 4.0, capR: 0.25, glowH: 4.2, buildPole: false });
     }
-    // C. Dongpo East Shore Antique Lakeside Lanterns (following exact lakeEastY(z)!)
+    // C. Dongpo East Shore Antique Lakeside Lanterns (existing poles)
     const eastShoreLampPts = [
       [-131.6, -24.5], [-128.0, -7.5], [-122.4, 9.5], [-118.2, 26.5],
       [-112.0, 44.0], [-106.2, 61.5], [-102.6, 78.5],
     ];
     for (const [lx, lz] of eastShoreLampPts) {
       const y0 = lakeEastY(lz);
-      lamps.push({ x: lx, y0, z: lz, h: 3.55, bowH: 2.25, sconceH: 2.65, coneR: 2.6, coneH: 3.3, capR: 0.26, glowH: 3.25 });
+      lamps.push({ x: lx, y0, z: lz, h: 3.55, bowH: 2.25, sconceH: 2.65, coneR: 2.6, coneH: 3.3, capR: 0.26, glowH: 3.25, buildPole: false });
     }
-    // D. Dongpo West Shore Antique Lakeside Lanterns
+    // D. Dongpo West Shore Antique Lakeside Lanterns (existing poles)
     for (const [lx, lz] of [[-194.8, 56.5], [-194.4, 70.0], [-194.5, 83.5], [-194.8, 97.5], [-195.2, 108.8]]) {
-      lamps.push({ x: lx, y0: 0.10, z: lz, h: 3.60, bowH: 2.30, sconceH: 2.75, coneR: 2.6, coneH: 3.3, capR: 0.25, glowH: 3.36 });
+      lamps.push({ x: lx, y0: 0.10, z: lz, h: 3.60, bowH: 2.30, sconceH: 2.75, coneR: 2.6, coneH: 3.3, capR: 0.25, glowH: 3.36, buildPole: false });
     }
-    // E. Sports Plaza & Stage Floodlight Poles (high festive snowflake banners & warm cones!)
+    // E. Sports Plaza & Stage Floodlight Poles (existing poles)
     for (const [lx, lz] of [[-5.8, -38.1], [15.2, -38.1], [-40.5, -39.4], [46.8, -39.4]]) {
-      lamps.push({ x: lx, y0: 0.12, z: lz, h: 9.0, bowH: 5.2, sconceH: 6.4, coneR: 5.2, coneH: 8.4, capR: 0.42, glowH: 8.95 });
+      lamps.push({ x: lx, y0: 0.12, z: lz, h: 9.0, bowH: 5.2, sconceH: 6.4, coneR: 5.2, coneH: 8.4, capR: 0.42, glowH: 8.95, buildPole: false });
     }
 
-    const capGeos = [], bowGeos = [], swagGeos = [], sconceIron = [], sconceGlow = [], coneGeos = [];
+    // F. 60 NEW Sculpted Retro Cast-Iron Warm Christmas Streetlamps lighting EVERY previously dark campus street, courtyard & plaza!
+    const newLampCoords = [
+      // Teaching 1 & Teaching 2 Courtyard + Teaching 2 North Red-Brick Walk (10)
+      [-82.0, 26.5], [-66.0, 26.5], [-49.5, 26.5], [-33.0, 26.5],
+      [-76.0, 39.0], [-40.0, 39.0],
+      [-80.0, -7.2], [-62.0, -7.2], [-44.0, -7.2], [-26.0, -7.2],
+      // East Boulevard Twin Palm Promenade (8)
+      [97.2, -48.0], [97.2, -28.0], [97.2, -8.0], [97.2, 12.0],
+      [97.2, 32.0], [97.2, 52.0], [97.2, 72.0], [97.2, 92.0],
+      // Dormitories 1-2-3 Courtyards & Dorm 5 South Boulevard (11)
+      [42.0, 39.0], [61.5, 39.0], [82.0, 39.0],
+      [44.0, 18.2], [76.0, 18.2],
+      [24.0, 95.5], [40.0, 95.5], [56.0, 95.5], [72.0, 95.5], [88.0, 95.5], [52.0, 60.2],
+      // Comprehensive Rotunda, Fuzhong Plaza & South Dorm 4 Path (9)
+      [-46.0, 122.0], [-30.0, 122.0], [-14.0, 122.0], [2.0, 122.0],
+      [4.5, 142.0], [4.5, 158.0], [-10.0, 171.5], [7.0, 171.5], [22.0, 171.5],
+      // Training Building, Art Building & Sports North Track Walk (9)
+      [105.0, -96.0], [105.0, -116.0], [105.0, -138.0],
+      [84.0, -134.0], [64.0, -130.0], [42.0, -126.0],
+      [18.0, -124.0], [-12.0, -124.0], [-44.0, -124.0],
+      // West Canteen Courtyard, Pergola & West Gate Approach (7)
+      [-244.0, 62.0], [-222.0, 62.0], [-244.0, 76.0], [-222.0, 76.0],
+      [-208.0, 92.0], [-208.0, 114.0], [-234.0, 124.0],
+      // Central Promenade, Sports Courts & Children's Playground (10)
+      [-14.0, 56.0], [18.0, 56.0], [-38.0, 58.0], [-74.0, 58.0],
+      [-64.0, 74.0], [-82.0, 74.0], [-4.0, 72.0], [12.0, 72.0],
+      [-34.0, -54.0], [42.0, -54.0],
+    ];
+    for (let k = 0; k < newLampCoords.length; k++) {
+      const [lx, lz] = newLampCoords[k];
+      lamps.push({
+        x: lx, y0: 0.12, z: lz, h: 4.35, bowH: 2.85, sconceH: 3.45,
+        coneR: 3.1, coneH: 4.2, capR: 0.28, glowH: 4.38, buildPole: true, banner: (k % 4 === 0),
+      });
+    }
+
+    const poleIron = [], globeHdr = [], capGeos = [], bowGeos = [], swagGeos = [], sconceIron = [], sconceGlow = [], coneGeos = [];
 
     for (let i = 0; i < lamps.length; i++) {
       const lp = lamps[i];
+      if (lp.buildPole) {
+        // Complete vintage fluted cast-iron streetlamp pole + finial + glowing frosted amber globe!
+        poleIron.push(G.tx(G.cylinder(0.14, 0.22, 0.55, 8), lp.x, lp.y0 + 0.28, lp.z));
+        poleIron.push(G.tx(G.cylinder(0.065, 0.095, lp.h - 0.55, 8), lp.x, lp.y0 + 0.55 + (lp.h - 0.55) * 0.5, lp.z));
+        poleIron.push(G.tx(G.cone(0.32, 0.22, 8), lp.x, lp.y0 + lp.h + 0.24, lp.z));
+        globeHdr.push(G.tx(G.sphere(0.24, 10, 8), lp.x, lp.y0 + lp.h - 0.04, lp.z));
+        if (lp.banner) {
+          const bYaw = (i % 2 === 0 ? 0 : Math.PI * 0.5);
+          kit.addHolidayBanner(lp.x - Math.cos(bYaw) * 0.44, lp.y0 + 2.35, lp.z + Math.sin(bYaw) * 0.44, bYaw, { w: 0.58, h: 1.38, variant: i % 4 });
+        }
+      }
       // 1. Fluffy snow hat perched atop every lamp cap/globe!
-      capGeos.push(G.tx(G.snowBlob(lp.capR, lp.capR * 0.42, lp.capR, 5100 + i, 8, 6), lp.x, lp.y0 + lp.h + 0.14, lp.z));
+      capGeos.push(G.tx(G.snowBlob(lp.capR, lp.capR * 0.42, lp.capR, 5100 + i, 8, 6), lp.x, lp.y0 + lp.h + (lp.buildPole ? 0.34 : 0.14), lp.z));
       // 2. Plush Burgundy Velvet Big Bow + hanging pine-berry swag tied onto upper pole!
       const yaw = (i % 2 === 0 ? 0 : Math.PI * 0.5);
       bowGeos.push(G.tx(G.velvetBow(0.46, 0.14), lp.x + Math.sin(yaw) * 0.14, lp.y0 + lp.bowH, lp.z + Math.cos(yaw) * 0.14, 0, yaw, 0));
@@ -280,12 +349,14 @@
       sconceIron.push(G.tx(G.box(0.46, 0.05, 0.05), lp.x + Math.cos(yaw) * 0.24, sy, lp.z - Math.sin(yaw) * 0.24, 0, yaw, 0));
       sconceGlow.push(G.tx(G.star3D(0.36, 0.14, 0.05, 6), sx, sy, sz, 0, yaw, 0));
       // 4. HDR Fuzzy Glowing Halo around every lamp globe + sconce
-      fairy.addLight(lp.x, lp.y0 + lp.glowH, lp.z, [4.6, 2.65, 0.92], lp.h > 6 ? 1.15 : 0.72, i * 0.8, 1.8);
-      fairy.addLight(sx, sy, sz, [3.8, 2.55, 1.15], 0.34, i * 1.1 + 2.0, 2.8);
+      fairy.addLight(lp.x, lp.y0 + lp.glowH, lp.z, [4.4, 2.55, 0.88], lp.h > 6 ? 1.08 : 0.65, i * 0.8, 1.8);
+      fairy.addLight(sx, sy, sz, [3.8, 2.55, 1.15], 0.32, i * 1.1 + 2.0, 2.8);
       // 5. Soft Volumetric Amber Light Cone spilling down through falling snow!
-      coneGeos.push(G.tx(G.cylinder(0.24, lp.coneR, lp.coneH, 14, true), lp.x, lp.y0 + lp.coneH * 0.5 + 0.08, lp.z));
+      coneGeos.push(G.tx(G.cylinder(0.22, lp.coneR, lp.coneH, 12, true), lp.x, lp.y0 + lp.coneH * 0.5 + 0.08, lp.z));
     }
 
+    if (poleIron.length) root.add(new THREE.Mesh(G.merge(poleIron), M.darkIron));
+    if (globeHdr.length) root.add(new THREE.Mesh(G.merge(globeHdr), M.hdrBrightGold));
     root.add(new THREE.Mesh(G.merge(capGeos), M.snow));
     root.add(new THREE.Mesh(G.merge(bowGeos), M.burgundyVelvet));
     root.add(new THREE.Mesh(G.merge(swagGeos), M.pineDeep));
@@ -321,16 +392,48 @@
       { x:  -80.2, y: 0.10, z: -61.0, rot: -1.04, back: false, story: "full" },
     ];
 
-    // Plus 8 charming dark-wood slatted winter park benches placed along key campus promenades!
+    // Plus 32 charming dark-wood slatted winter park benches placed across EVERY campus courtyard, plaza & promenade!
     const newWoodBenches = [
+      // Sports Field Plaza
       { x:  -6.5,  y: 0.17, z: -67.0, rot: 0.42,  story: "cup" },
       { x:  13.5,  y: 0.17, z: -67.0, rot: -0.42, story: "scarf" },
       { x:  -1.5,  y: 0.17, z: -98.5, rot: 3.14,  story: "full" },
+      { x: -24.0,  y: 0.17, z: -72.0, rot: 0.85,  story: "cup" },
+      { x:  31.0,  y: 0.17, z: -72.0, rot: -0.85, story: "scarf" },
+      // Zhongshan Library & Office & East Gate
       { x: -166.5, y: 0.12, z: -30.5, rot: -0.35, story: "cup" },
       { x: -155.5, y: 0.12, z: -34.8, rot: -0.38, story: "scarf" },
       { x:  -1.0,  y: 0.10, z:  10.8, rot: 0.0,   story: "cup" },
       { x:  11.5,  y: 0.10, z:  10.8, rot: 0.0,   story: "scarf" },
       { x: 118.0,  y: 0.14, z: -73.8, rot: 3.14,  story: "cup" },
+      // Teaching 1 & 2 Courtyard (previously empty!)
+      { x: -68.0,  y: 0.12, z:  28.0, rot: 0.22,  story: "cup" },
+      { x: -51.5,  y: 0.12, z:  28.0, rot: -0.22, story: "scarf" },
+      { x: -64.5,  y: 0.12, z:  37.5, rot: 2.90,  story: "full" },
+      { x: -49.0,  y: 0.12, z:  37.5, rot: -2.90, story: "cup" },
+      { x: -72.0,  y: 0.12, z:  -6.5, rot: 3.14,  story: "scarf" },
+      // Dormitories 1-2-3 Courtyard & Dorm 5 Shops
+      { x:  44.5,  y: 0.10, z:  36.2, rot: 0.35,  story: "cup" },
+      { x:  58.5,  y: 0.10, z:  36.2, rot: -0.35, story: "scarf" },
+      { x:  66.5,  y: 0.10, z:  42.2, rot: 3.14,  story: "full" },
+      { x:  58.0,  y: 0.12, z:  99.0, rot: 3.14,  story: "cup" },
+      { x:  78.0,  y: 0.12, z:  99.0, rot: 3.14,  story: "scarf" },
+      // Comprehensive Plaza, Fuzhong & South Dorm 4
+      { x: -20.5,  y: 0.12, z: 124.8, rot: 0.30,  story: "cup" },
+      { x:  -6.5,  y: 0.12, z: 120.5, rot: -0.35, story: "scarf" },
+      { x:   5.5,  y: 0.12, z: 148.0, rot: -1.57, story: "full" },
+      { x:   2.5,  y: 0.12, z: 171.2, rot: 0.0,   story: "cup" },
+      // Training & Art Northeast Plaza
+      { x:  92.0,  y: 0.12, z: -116.5, rot: 0.45, story: "cup" },
+      { x: 101.5,  y: 0.12, z: -129.0, rot: -0.8, story: "scarf" },
+      { x:  68.5,  y: 0.12, z: -133.5, rot: 0.26, story: "full" },
+      // West Canteen Courtyard & Pergola Promenade
+      { x: -234.0, y: 0.12, z:  64.5, rot: 0.15,  story: "cup" },
+      { x: -219.5, y: 0.12, z:  72.5, rot: -0.75, story: "scarf" },
+      { x: -206.0, y: 0.12, z:  84.0, rot: 1.57,  story: "cup" },
+      // Children's Playground & Central Courts
+      { x: -66.0,  y: 0.12, z:  70.5, rot: 0.25,  story: "scarf" },
+      { x:   6.5,  y: 0.12, z:  68.5, rot: -1.57, story: "cup" },
     ];
 
     const woodGeos = [], ironGeos = [], snowGeos = [], scarfGeos = [], cupGeos = [];

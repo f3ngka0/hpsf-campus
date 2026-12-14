@@ -87,14 +87,14 @@
             if ((k + s + t) % 2 === 0) deepBoughs.push(spray);
             else midBoughs.push(spray);
 
-            // Fluffy snow blanket resting cleanly ON TOP of the drooping upper pine needles (zero green cone poking holes through snow!)
+            // Fluffy snow blanket resting cleanly ABOVE the drooping upper pine needles (zero green dots poking through!)
             if (s === 0 && k >= 1) {
-              const snW = tuftR * (0.82 + rng() * 0.16);
-              const snH = (0.11 + (1 - f) * 0.08) * (0.85 + rng() * 0.25);
-              const snL = tuftL * 0.72;
-              const snowCap = G.snowBlob(snL * 0.54, snH, snW * 0.66, t * 100 + b * 17 + k * 7 + s, 8, 5);
-              G.tx(snowCap, 0, 0, 0, 0, 0, -0.34 - kf * 0.20);
-              G.tx(snowCap, px + sc * 0.08 + WIND_DIR.x * 0.05, py + tuftR * 0.58 + 0.06, pz + ss * 0.08 + WIND_DIR.z * 0.05, 0, -sa, 0);
+              const snW = tuftR * (1.02 + rng() * 0.16);
+              const snH = (0.17 + (1 - f) * 0.10) * (0.90 + rng() * 0.20);
+              const snL = tuftL * 0.84;
+              const snowCap = G.snowBlob(snL * 0.56, snH, snW * 0.80, t * 100 + b * 17 + k * 7 + s, 8, 5);
+              G.tx(snowCap, 0, 0, 0, 0, 0, -0.32 - kf * 0.18);
+              G.tx(snowCap, px + sc * 0.22 + WIND_DIR.x * 0.05, py + tuftR * 0.90 + 0.17, pz + ss * 0.22 + WIND_DIR.z * 0.05, 0, -sa, 0);
               snowCushions.push(snowCap);
             }
           }
@@ -147,24 +147,25 @@
         }
       }
 
-      // Draped golden garland swags looping softly between neighboring branch tips
+      // Smooth silky golden garland swags looping softly between neighboring branch tips
       if (t >= 1 && t < totalTiers - 1 && tierTips.length >= 4) {
         for (let i = 0; i < tierTips.length; i++) {
           const p0 = tierTips[i];
           const p1 = tierTips[(i + 1) % tierTips.length];
           const pts = [];
-          for (let s = 0; s <= 6; s++) {
-            const u = s / 6;
+          const gSegs = 12;
+          for (let s = 0; s <= gSegs; s++) {
+            const u = s / gSegs;
             const mx = p0.x + (p1.x - p0.x) * u;
             const mz = p0.z + (p1.z - p0.z) * u;
-            const sag = Math.sin(u * Math.PI) * (0.38 + (1 - f) * 0.34);
+            const sag = Math.sin(u * Math.PI) * (0.28 + (1 - f) * 0.24);
             const my = p0.y + (p1.y - p0.y) * u - sag;
             pts.push(new THREE.Vector3(mx, my, mz));
-            if (s === 2 || s === 4) {
-              fairy.addLight(cx + mx, baseY + my, cz + mz, [4.0, 2.55, 0.95], 0.22, rng() * 6.28, 3.1);
+            if (s === 3 || s === 6 || s === 9) {
+              fairy.addLight(cx + mx, baseY + my, cz + mz, [4.0, 2.55, 0.95], 0.20, rng() * 6.28, 3.1);
             }
           }
-          garlandGeos.push(G.tube(pts, 0.055 + (1 - f) * 0.03, 5));
+          garlandGeos.push(G.tube(pts, 0.048 + (1 - f) * 0.025, 6));
         }
       }
     }
@@ -458,6 +459,28 @@
     eaveBows.push(G.tx(G.velvetBow(0.48, 0.14),  Wc * 0.43, wallH - 0.26, Dc * 0.5 + 0.28));
     eavePine.push(G.tx(G.pineWreath(0.28, 0.09, 750 + variant), 0, wallH - 0.42, Dc * 0.5 + 1.12));
     eaveBows.push(G.tx(G.velvetBow(0.32, 0.08), 0, wallH - 0.66, Dc * 0.5 + 1.18));
+    // 5b. 360-Degree Cozy Rear & Gable Wall Dressing (warm frosted rear lattice window + feathered pine wreath + fairy lights so chalets look gorgeous from BEHIND too!)
+    const rearWinFrame = G.merge([
+      G.tx(G.box(1.22, 0.92, 0.08), 0, 1.72, -Dc * 0.5 - 0.03),
+      G.tx(G.box(1.36, 0.09, 0.18), 0, 1.24, -Dc * 0.5 - 0.07), // Window sill
+    ]);
+    grp.add(new THREE.Mesh(rearWinFrame, M.logTimber));
+    grp.add(new THREE.Mesh(G.tx(G.box(1.06, 0.76, 0.05), 0, 1.72, -Dc * 0.5 - 0.06), M.hdrWarmInterior));
+    // Crossed wooden mullions on rear window + snow sill + festive rear wreath & rear eave bulbs!
+    grp.add(new THREE.Mesh(G.merge([
+      G.tx(G.box(0.05, 0.78, 0.07), 0, 1.72, -Dc * 0.5 - 0.08),
+      G.tx(G.box(1.08, 0.05, 0.07), 0, 1.72, -Dc * 0.5 - 0.08),
+    ]), M.darkWalnut));
+    grp.add(new THREE.Mesh(G.tx(G.snowBlob(0.64, 0.06, 0.10, 480 + variant, 7, 4), 0, 1.32, -Dc * 0.5 - 0.10), M.snow));
+    eavePine.push(G.tx(G.pineWreath(0.32, 0.10, 770 + variant), -1.35, 1.78, -Dc * 0.5 - 0.06, 0, Math.PI, 0));
+    eavePine.push(G.tx(G.pineWreath(0.32, 0.10, 780 + variant),  1.35, 1.78, -Dc * 0.5 - 0.06, 0, Math.PI, 0));
+    eaveBows.push(G.tx(G.velvetBow(0.34, 0.08), -1.35, 1.50, -Dc * 0.5 - 0.14, 0, Math.PI, 0));
+    eaveBows.push(G.tx(G.velvetBow(0.34, 0.08),  1.35, 1.50, -Dc * 0.5 - 0.14, 0, Math.PI, 0));
+    for (let s = 1; s <= 7; s++) {
+      const rx = -Wc * 0.46 + (s / 8) * Wc * 0.92;
+      const [wx, wy, wz] = toWorld(rx, wallH - 0.14, -Dc * 0.5 - 0.22);
+      fairy.addLight(wx, wy, wz, [4.3, 2.45, 0.86], 0.28, s * 0.8 + variant, 2.4);
+    }
     grp.add(new THREE.Mesh(G.merge(eavePine), M.pineDeep));
     grp.add(new THREE.Mesh(G.merge(eaveBerries), M.berryRed));
     grp.add(new THREE.Mesh(G.merge(eaveBows), M.burgundyVelvet));
@@ -584,13 +607,112 @@
     const centralChalets = [
       { x: -8.5, y: 0.12, z: 13.5, rotY: 1.25, variant: 0, hasPostbox: true, hasBrazier: true },
     ];
-    for (const c of [...sportsChalets, ...lakeChalets, ...centralChalets]) {
+    // 4. Campus-Wide Sub-District Cozy Hot-Drink & Bakery Chalets (oriented cleanly toward main visitor sightlines!)
+    const districtChalets = [
+      { x: -42.5, y: 0.12, z:  33.0, rotY:  1.15, variant: 2, hasPostbox: true,  hasBrazier: true }, // Teaching 1/2 Courtyard facing East Arch!
+      { x:  72.5, y: 0.10, z:  38.8, rotY: -1.55, variant: 0, hasPostbox: true,  hasBrazier: true }, // Dorms 1-2 Courtyard!
+      { x: -26.0, y: 0.12, z: 122.2, rotY:  0.05, variant: 1, hasPostbox: true,  hasBrazier: true }, // Comprehensive North Plaza!
+      { x: -209.5, y: 0.12, z: 66.5, rotY:  2.35, variant: 3, hasPostbox: false, hasBrazier: true }, // West Canteen & Pergola facing NW approach!
+      { x:  98.5, y: 0.12, z: -108.0, rotY: -0.65, variant: 2, hasPostbox: true, hasBrazier: true }, // Training & Art Plaza facing SW plaza!
+    ];
+    for (const c of [...sportsChalets, ...lakeChalets, ...centralChalets, ...districtChalets]) {
       buildChalet(ctx, c);
     }
+  }
+
+  // =========================================================================
+  // ZONE C: 6 Secondary Courtyard Christmas Trees + 7 Overhead Bistro Light Canopies
+  //         + 7 Festive Pine-Wrapped Walkway Arches + Sports Field Corner Vignettes!
+  // =========================================================================
+  function buildCampusPlazasAndCanopies(ctx) {
+    const { THREE, root, G, M, kit, fairy, steam } = ctx;
+
+    // 1. Six Lush Multi-Tier Community Christmas Trees in EVERY Major Sub-Plaza!
+    const plazaTrees = [
+      { x:  -58.0, y: 0.12, z:   32.0, height: 6.8, radius: 2.35, gifts: 14, seed: 6101 }, // Teaching 1 & 2 Courtyard Heart!
+      { x:    2.2, y: 0.12, z:  123.5, height: 7.0, radius: 2.40, gifts: 14, seed: 6102 }, // Comprehensive Rotunda Plaza!
+      { x:   51.5, y: 0.10, z:   38.8, height: 6.2, radius: 2.15, gifts: 12, seed: 6103 }, // Dorms 1-2 Community Courtyard!
+      { x: -226.5, y: 0.12, z:   68.5, height: 6.0, radius: 2.10, gifts: 12, seed: 6104 }, // West Canteen Courtyard!
+      { x:   96.5, y: 0.12, z: -122.0, height: 6.6, radius: 2.25, gifts: 14, seed: 6105 }, // Training & Art Plaza!
+      { x:  140.5, y: 0.14, z:  -70.5, height: 4.4, radius: 1.50, gifts:  6, seed: 6106 }, // East Gate Welcome South Tree!
+      { x:  140.5, y: 0.14, z:  -84.5, height: 4.4, radius: 1.50, gifts:  6, seed: 6107 }, // East Gate Welcome North Tree!
+    ];
+    for (const pt of plazaTrees) {
+      kit.addSpruce(pt.x, pt.y, pt.z, { height: pt.height, radius: pt.radius, gifts: pt.gifts, star: true, seed: pt.seed });
+    }
+
+    // 2. Overhead Cross-Street & Courtyard Warm Edison Bistro & Star Canopies (every wire anchored flush to REAL walls/palms!)
+    // A. Teaching 1 & Teaching 2 Courtyard Overhead Starry Canopy — split cleanly to follow Teaching 2's exact U-shaped footprint!
+    kit.addOverheadCanopy([-90.0, 20.3], [-72.5, 20.3], [-90.0, 44.1], [-72.5, 44.1], 7.35, {
+      strands: 4, sag: 1.05, zigzag: true, stars: true, lanterns: true, seed: 6201,
+    });
+    kit.addOverheadCanopy([-71.0, 10.3], [-33.0, 10.3], [-71.0, 44.1], [-33.0, 44.1], 7.65, {
+      strands: 8, sag: 1.45, zigzag: true, stars: true, lanterns: true, seed: 6211,
+    });
+    kit.addOverheadCanopy([-31.8, 15.8], [-24.6, 15.8], [-31.8, 44.1], [-24.6, 44.1], 7.35, {
+      strands: 3, sag: 1.15, zigzag: true, stars: true, lanterns: false, seed: 6212,
+    });
+    // B. Dormitory 2 & 1 Courtyard Canopy!
+    kit.addOverheadCanopy([35.0, 31.0], [87.0, 31.0], [35.0, 45.5], [87.0, 45.5], 6.85, {
+      strands: 11, sag: 1.05, zigzag: true, stars: true, lanterns: true, seed: 6202,
+    });
+    // C. Dormitory 3 & 2 Cozy Alley Canopy!
+    kit.addOverheadCanopy([36.0, 16.0], [87.0, 16.0], [36.0, 20.4], [87.0, 20.4], 6.35, {
+      strands: 9, sag: 0.55, zigzag: true, stars: true, lanterns: false, seed: 6203,
+    });
+    // D. East Gate Grand Royal Palm Avenue Overhead Festival Canopy!
+    kit.addOverheadCanopy([105.0, -82.4], [141.5, -82.4], [105.0, -72.2], [141.5, -72.2], 7.05, {
+      strands: 9, sag: 0.85, zigzag: true, stars: true, lanterns: false, seed: 6204,
+    });
+    // E. East Boulevard 124m Twin Palm Avenue Overhead Canopy!
+    kit.addOverheadCanopy([92.4, -46.0], [92.4, 76.0], [102.0, -46.0], [102.0, 76.0], 6.75, {
+      strands: 18, sag: 0.78, zigzag: true, stars: true, lanterns: true, seed: 6205,
+    });
+    // F. Central North-South Main Promenade Canopy (Office South -> South Complex!)
+    kit.addOverheadCanopy([-2.8, 52.0], [-2.8, 86.0], [10.2, 52.0], [10.2, 86.0], 6.75, {
+      strands: 8, sag: 0.85, zigzag: true, stars: true, lanterns: false, seed: 6206,
+    });
+    // G. West Canteen Courtyard Cozy Bistro Canopy!
+    kit.addOverheadCanopy([-248.0, 56.8], [-215.0, 56.8], [-248.0, 79.4], [-215.0, 79.4], 6.65, {
+      strands: 8, sag: 1.15, zigzag: true, stars: true, lanterns: true, seed: 6207,
+    });
+
+    // 3. Seven Glowing Pine-Wrapped Festive Walkway Portal Arches!
+    const arches = [
+      { x:    4.7, y: 0.17, z:  -44.2, rotY: 0.0,            w: 6.4, h: 4.8 }, // Sports Stage -> 24m Tree Grand Entry Arch!
+      { x:   49.5, y: 0.17, z:  -84.0, rotY: Math.PI * 0.5,  w: 5.8, h: 4.5 }, // East Gate -> 24m Tree Entry Arch!
+      { x:  -26.5, y: 0.12, z:   32.5, rotY: Math.PI * 0.5,  w: 5.4, h: 4.2 }, // Teaching 1/2 Courtyard East Arch!
+      { x:  -52.8, y: 0.12, z:   77.6, rotY: Math.PI * 0.5,  w: 4.4, h: 3.8 }, // Children's Playground Gate Arch!
+      { x:  -15.5, y: 0.12, z:  120.0, rotY: 0.0,            w: 5.4, h: 4.2 }, // Comprehensive Courtyard North Arch!
+      { x:   34.5, y: 0.10, z:   39.0, rotY: Math.PI * 0.5,  w: 5.0, h: 4.0 }, // Dormitory Courtyard West Entry Arch!
+      { x: -200.4, y: 0.12, z:   59.4, rotY: 0.0,            w: 4.6, h: 3.8 }, // 44m Lakeside Pergola North Entry Arch!
+    ];
+    arches.forEach((a, i) => {
+      kit.addFestiveArch(a.x, a.y, a.z, a.rotY, { width: a.w, height: a.h, seed: 6300 + i * 17 });
+    });
+
+    // 4. Sports Field Perimeter Cozy Lantern-Brazier & Mini-Tree Corner Islands (fills the open snowy pitch tastefully!)
+    const fieldCorners = [
+      [-26.0, -98.0], [33.0, -98.0], [-26.0, -70.0], [33.0, -70.0],
+      [-4.0, -104.0], [11.0, -104.0],
+    ];
+    const brIron = [], brEmber = [];
+    fieldCorners.forEach(([fx, fz], i) => {
+      kit.addSpruce(fx, 0.17, fz, { height: 2.85, radius: 1.05, potted: true, gifts: 3, seed: 6400 + i });
+      const bx = fx + (fx < 3.5 ? 1.85 : -1.85);
+      brIron.push(G.tx(G.cylinder(0.32, 0.14, 0.38, 10), bx, 0.17 + 0.72, fz));
+      brIron.push(G.tx(G.cylinder(0.05, 0.07, 0.62, 8), bx, 0.17 + 0.31, fz));
+      brEmber.push(G.tx(G.sphere(0.24, 8, 6), bx, 0.17 + 0.90, fz, 0, 0, 0, 1, 0.55, 1));
+      fairy.addLight(bx, 0.17 + 1.02, fz, [5.0, 1.8, 0.42], 0.52, i * 1.9, 4.4);
+      steam.addEmitter(bx, 0.17 + 1.08, fz, { count: 12, scale: 0.48, height: 2.1, speed: 0.40, warmth: 1.0 });
+    });
+    root.add(new THREE.Mesh(G.merge(brIron), M.darkIron));
+    root.add(new THREE.Mesh(G.merge(brEmber), M.hdrEmber));
   }
 
   W.registerBuilder((ctx) => {
     buildHeroChristmasTree(ctx);
     buildChristmasMarkets(ctx);
+    buildCampusPlazasAndCanopies(ctx);
   });
 })();

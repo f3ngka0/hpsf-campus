@@ -652,7 +652,62 @@
       });
     }
 
-    return { walnutPlanks, tartanPlaid, giftWrap, chalkMenu, bulletinPoster, cupPattern, glowHaloSprite, steamPuffSprite, cautionSignTex, iceWarnTex };
+    function holidayBannerTex(variant = 0) {
+      const specs = [
+        { bg0: "#6f0e1c", bg1: "#42060e", title: "暖冬", sub: "圣诞快乐", en: "MERRY CHRISTMAS" },
+        { bg0: "#14422c", bg1: "#0a2417", title: "瑞雪", sub: "合师迎新", en: "WINTER FESTIVAL" },
+        { bg0: "#7a1220", bg1: "#4a0812", title: "星夜", sub: "冬日音乐", en: "HOLIDAY NIGHT" },
+        { bg0: "#69101c", bg1: "#3c070f", title: "东坡", sub: "暖冬市集", en: "WINTER MARKET" },
+        { wide: true, bg0: "#6c0e1b", bg1: "#3c060e", title: "2026 合浦师范 · 暴雪暮色圣诞音乐夜", en: "HEPU NORMAL SCHOOL · WINTER CHRISTMAS FESTIVAL" },
+      ];
+      const sp = specs[variant % specs.length];
+      if (sp.wide) {
+        return makeCanvasTex("banner-wide-" + variant, 1024, 192, (ctx, w, h) => {
+          const g = ctx.createLinearGradient(0, 0, w, 0);
+          g.addColorStop(0, sp.bg1); g.addColorStop(0.5, sp.bg0); g.addColorStop(1, sp.bg1);
+          ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = "#e8c26b"; ctx.lineWidth = 6; ctx.strokeRect(10, 10, w - 20, h - 20);
+          ctx.strokeStyle = "rgba(248,220,148,0.45)"; ctx.lineWidth = 2; ctx.strokeRect(20, 20, w - 40, h - 40);
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#fff1cf";
+          ctx.font = 'bold 46px "Microsoft YaHei", serif';
+          ctx.fillText("★  " + sp.title + "  ★", w / 2, 102);
+          ctx.fillStyle = "#f0c872";
+          ctx.font = '600 22px "Segoe UI", sans-serif';
+          ctx.fillText(sp.en, w / 2, 148);
+        });
+      }
+      return makeCanvasTex("banner-v-" + variant, 256, 512, (ctx, w, h) => {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, sp.bg0); g.addColorStop(1, sp.bg1);
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = "#e6bf68"; ctx.lineWidth = 8; ctx.strokeRect(12, 12, w - 24, h - 24);
+        ctx.strokeStyle = "rgba(245,215,140,0.45)"; ctx.lineWidth = 2; ctx.strokeRect(24, 24, w - 48, h - 48);
+        // Gold snowflake emblem at top
+        ctx.strokeStyle = "#f2cf7e"; ctx.lineWidth = 3;
+        for (let k = 0; k < 3; k++) {
+          const a = (k * Math.PI) / 3;
+          ctx.beginPath();
+          ctx.moveTo(w / 2 - Math.cos(a) * 28, 86 - Math.sin(a) * 28);
+          ctx.lineTo(w / 2 + Math.cos(a) * 28, 86 + Math.sin(a) * 28);
+          ctx.stroke();
+        }
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#fff3d4";
+        ctx.font = 'bold 64px "Microsoft YaHei", serif';
+        ctx.fillText(sp.title, w / 2, 204);
+        ctx.fillStyle = "#f3cc78";
+        ctx.font = 'bold 42px "Microsoft YaHei", serif';
+        for (let i = 0; i < sp.sub.length; i++) {
+          ctx.fillText(sp.sub[i], w / 2, 274 + i * 50);
+        }
+        ctx.fillStyle = "rgba(245,222,168,0.82)";
+        ctx.font = '600 16px "Segoe UI", sans-serif';
+        ctx.fillText(sp.en, w / 2, 472);
+      });
+    }
+
+    return { walnutPlanks, tartanPlaid, giftWrap, chalkMenu, bulletinPoster, cupPattern, glowHaloSprite, steamPuffSprite, cautionSignTex, iceWarnTex, holidayBannerTex };
   }
 
   // =========================================================================
@@ -742,6 +797,8 @@
     const hdrEmber = new THREE.MeshBasicMaterial({ color: new THREE.Color(4.2, 1.15, 0.18) });
     const hdrReindeer = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.6, 2.35, 0.96) });
     const hdrWarmInterior = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.22, 0.68, 0.26) });
+    const silkRedLantern = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.55, 0.44, 0.22) });
+    const potTerracotta = new THREE.MeshStandardMaterial({ color: "#5e2a1e", roughness: 0.78, metalness: 0.05 });
 
     // Custom Fresnel Crystal Ice Shader (icy cold blue-white core + warm amber edge refraction!)
     const iceCrystal = new THREE.ShaderMaterial({
@@ -924,7 +981,7 @@
       brassGold, champagneGloss, darkWalnut, logTimber, darkIron, tartanMat, glassClear,
       berryRed, awningRed, awningGreen, postboxRed, carrotOrange, coalBlack, cupMat,
       grassScuff, wetMat, hdrWarmGold, hdrBrightGold, hdrAmber, hdrCrimson, hdrEmber,
-      hdrReindeer, hdrWarmInterior, iceCrystal, shoreIce, volConeMat, uplightBeamMat, giftMats,
+      hdrReindeer, hdrWarmInterior, silkRedLantern, potTerracotta, iceCrystal, shoreIce, volConeMat, uplightBeamMat, giftMats,
     };
   }
 
@@ -936,7 +993,10 @@
     snowGroup.name = "winter-blizzard-layers";
 
     function createLayer(opts) {
-      const { count, boxX, boxY, boxZ, minSize, maxSize, fallSpeed, windSpeed, swirlAmp, opacity, bokeh, seed } = opts;
+      const {
+        count, boxX, boxY, boxZ, minSize, maxSize, fallSpeed, windSpeed, swirlAmp,
+        opacity, bokeh, seed, maxPx = 7.0, nearFadeStart = 4.8, nearFadeEnd = 12.0, edgeClear = false,
+      } = opts;
       const rng = makeRng(seed);
       const positions = new Float32Array(count * 3);
       const seeds = new Float32Array(count * 4); // x: size, y: phase, z: speedVar, w: flakeKind
@@ -944,7 +1004,7 @@
         positions[i * 3]     = (rng() - 0.5) * boxX;
         positions[i * 3 + 1] = rng() * boxY;
         positions[i * 3 + 2] = (rng() - 0.5) * boxZ;
-        seeds[i * 4]     = minSize + Math.pow(rng(), 1.35) * (maxSize - minSize);
+        seeds[i * 4]     = minSize + Math.pow(rng(), 1.55) * (maxSize - minSize);
         seeds[i * 4 + 1] = rng() * Math.PI * 2;
         seeds[i * 4 + 2] = 0.72 + rng() * 0.58;
         seeds[i * 4 + 3] = rng();
@@ -965,12 +1025,16 @@
           uSwirlAmp: { value: swirlAmp },
           uOpacity: { value: opacity },
           uBokeh: { value: bokeh ? 1.0 : 0.0 },
+          uMaxPx: { value: maxPx },
+          uNearFadeStart: { value: nearFadeStart },
+          uNearFadeEnd: { value: nearFadeEnd },
+          uEdgeClear: { value: edgeClear ? 1.0 : 0.0 },
           uWarmLights: uniforms.uRWarmLights,
           uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
         },
         transparent: true,
         depthWrite: false,
-        blending: 1, // NormalBlending (HDR golden lift still blooms cleanly!)
+        blending: 1,
         vertexShader: `
           attribute vec4 aSeed;
           uniform float uTime;
@@ -980,52 +1044,63 @@
           uniform float uFallSpeed;
           uniform float uWindSpeed;
           uniform float uSwirlAmp;
-          uniform vec4 uWarmLights[16];
+          uniform float uMaxPx;
+          uniform float uNearFadeStart;
+          uniform float uNearFadeEnd;
+          uniform float uEdgeClear;
+          uniform vec4 uWarmLights[24];
           uniform float uPixelRatio;
           varying float vWarm;
           varying float vAlpha;
-          varying float vSpin;
           varying float vKind;
 
           void main() {
             float spd = aSeed.z;
             float ph = aSeed.y;
-            // Advect along unified campus wind + gravity
             vec3 p = position;
             p.x += uWindDir.x * uWindSpeed * spd * uTime;
             p.z += uWindDir.z * uWindSpeed * spd * uTime;
             p.y -= uFallSpeed * spd * uTime;
-            // Swirling gust turbulence around buildings & plazas
-            float swT = uTime * (1.1 + spd * 0.5) + ph;
+            float swT = uTime * (1.05 + spd * 0.45) + ph;
             p.x += sin(swT + p.y * 0.14) * uSwirlAmp;
             p.z += cos(swT * 0.87 + p.x * 0.11) * uSwirlAmp;
-            // Seamlessly wrap volume around camera so heavy snow surrounds the viewer EVERYWHERE!
+
             vec3 rel = p - uCamPos;
             rel = mod(rel + uBoxSize * 0.5, uBoxSize) - uBoxSize * 0.5;
             vec3 worldPos = uCamPos + rel;
-            // Keep snow above ground/lake roughly and fade smoothly near box edges
-            float edgeX = 1.0 - smoothstep(0.36, 0.50, abs(rel.x) / uBoxSize.x);
-            float edgeY = 1.0 - smoothstep(0.38, 0.50, abs(rel.y) / uBoxSize.y);
-            float edgeZ = 1.0 - smoothstep(0.36, 0.50, abs(rel.z) / uBoxSize.z);
-            float groundCut = smoothstep(-2.4, -0.8, worldPos.y);
 
-            // Evaluate proximity to warm campus lights (Christmas tree, chalets, lamps, windows!)
-            float warm = 0.0;
-            for (int k = 0; k < 16; k++) {
-              vec4 wl = uWarmLights[k];
-              float d = length(worldPos - wl.xyz);
-              float f = max(0.0, 1.0 - d / (wl.w * 1.15));
-              warm += f * f;
-            }
-            vWarm = clamp(warm * 1.4, 0.0, 1.5);
-            vAlpha = edgeX * edgeY * edgeZ * groundCut;
-            vSpin = uTime * (1.6 + aSeed.w * 2.0) + ph;
-            vKind = aSeed.w;
+            float edgeX = 1.0 - smoothstep(0.35, 0.50, abs(rel.x) / uBoxSize.x);
+            float edgeY = 1.0 - smoothstep(0.36, 0.50, abs(rel.y) / uBoxSize.y);
+            float edgeZ = 1.0 - smoothstep(0.35, 0.50, abs(rel.z) / uBoxSize.z);
+            float groundCut = smoothstep(-2.4, -0.6, worldPos.y);
 
             vec4 mvPos = viewMatrix * vec4(worldPos, 1.0);
-            float dist = max(1.0, -mvPos.z);
-            gl_PointSize = clamp((aSeed.x * 360.0 * uPixelRatio) / dist, 1.3, 46.0);
-            gl_Position = projectionMatrix * mvPos;
+            float dist = max(0.5, -mvPos.z);
+            // Smooth near-camera clearing so NO oversized snowflakes ever slap across the viewer's face!
+            float nearFade = smoothstep(uNearFadeStart, uNearFadeEnd, dist);
+            // Gentle attenuation when viewing from high aerial orbit so panoramas stay crystal clear
+            float camAltFade = 1.0 - smoothstep(130.0, 290.0, uCamPos.y) * 0.36;
+
+            float warm = 0.0;
+            for (int k = 0; k < 24; k++) {
+              vec4 wl = uWarmLights[k];
+              float d = length(worldPos - wl.xyz);
+              float f = max(0.0, 1.0 - d / (wl.w * 1.05));
+              warm += f * f;
+            }
+            vWarm = clamp(warm * 1.15, 0.0, 1.15);
+
+            vec4 clipPos = projectionMatrix * mvPos;
+            float periphFade = 1.0;
+            if (uEdgeClear > 0.5) {
+              vec2 ndc = clipPos.xy / max(0.001, clipPos.w);
+              periphFade = smoothstep(0.30, 0.92, length(ndc));
+            }
+            vAlpha = edgeX * edgeY * edgeZ * groundCut * nearFade * camAltFade * periphFade;
+            vKind = aSeed.w;
+
+            gl_PointSize = clamp((aSeed.x * 235.0 * uPixelRatio) / max(1.6, dist), 1.0, uMaxPx * uPixelRatio);
+            gl_Position = clipPos;
           }
         `,
         fragmentShader: `
@@ -1033,7 +1108,6 @@
           uniform float uBokeh;
           varying float vWarm;
           varying float vAlpha;
-          varying float vSpin;
           varying float vKind;
 
           void main() {
@@ -1042,23 +1116,20 @@
             if (r > 0.5) discard;
             float shape;
             if (uBokeh > 0.5) {
-              // Silky out-of-focus cinematic bokeh macro snowflake (soft airy disc, zero hard asterisk cutouts!)
-              float softDisc = exp(-r * r * 11.0);
-              float bokehRing = (1.0 - smoothstep(0.28, 0.48, r)) * (0.48 + 0.52 * smoothstep(0.14, 0.34, r));
-              shape = mix(softDisc, bokehRing, 0.58) * 0.82;
+              // Ultra-airy translucent peripheral bokeh whisper (never a solid circle sticker!)
+              shape = exp(-r * r * 14.5) * 0.72;
             } else {
-              // Natural wind-slanted soft blizzard snow crystal!
-              vec2 suv = vec2(uv.x * 0.85 + uv.y * 0.45, -uv.x * 0.45 + uv.y * 1.15);
+              // Fine wind-slanted silky blizzard snowflake grain
+              vec2 suv = vec2(uv.x * 0.78 + uv.y * 0.52, -uv.x * 0.52 + uv.y * 1.38);
               float sr = length(suv);
-              shape = exp(-sr * sr * 18.0) * 0.72 + (1.0 - smoothstep(0.16, 0.42, sr)) * 0.42;
+              shape = exp(-sr * sr * 22.0) * 0.86;
             }
-            // Cold crisp blue-white in snowy air -> ignites into SPARKLING TRANSLUCENT GOLDEN SPECKS in warm light pools!
             vec3 coldFlake = vec3(0.84, 0.90, 0.98);
-            vec3 goldenFlake = vec3(3.25, 2.15, 0.88);
+            vec3 goldenFlake = vec3(2.10, 1.44, 0.68);
             vec3 col = mix(coldFlake, goldenFlake, clamp(vWarm, 0.0, 1.0));
-            float alpha = shape * uOpacity * vAlpha * (1.0 + vWarm * 0.55);
-            if (alpha < 0.01) discard;
-            gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));
+            float alpha = shape * uOpacity * vAlpha * (1.0 + vWarm * 0.35);
+            if (alpha < 0.008) discard;
+            gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.68));
           }
         `,
       });
@@ -1069,23 +1140,23 @@
       return mat;
     }
 
-    // Layer 1: Far sweeping hazy snow curtains
+    // Layer 1: Far atmospheric misty snow veil
     const farMat = createLayer({
-      count: 4500, boxX: 280, boxY: 110, boxZ: 280,
-      minSize: 0.42, maxSize: 0.95, fallSpeed: 3.4, windSpeed: 10.5, swirlAmp: 3.2,
-      opacity: 0.34, bokeh: false, seed: 3001,
+      count: 3400, boxX: 290, boxY: 115, boxZ: 290,
+      minSize: 0.14, maxSize: 0.32, fallSpeed: 3.1, windSpeed: 9.8, swirlAmp: 2.8,
+      opacity: 0.17, bokeh: false, seed: 3001, maxPx: 4.5, nearFadeStart: 18.0, nearFadeEnd: 42.0,
     });
-    // Layer 2: Mid-ground dense swirling blizzard snow
+    // Layer 2: Mid-ground fine natural drifting blizzard flakes (crisp tiny flakes, gentle poetic snowfall, zero clutter!)
     const midMat = createLayer({
-      count: 20000, boxX: 135, boxY: 68, boxZ: 135,
-      minSize: 0.14, maxSize: 0.38, fallSpeed: 5.2, windSpeed: 11.8, swirlAmp: 1.9,
-      opacity: 0.82, bokeh: false, seed: 3002,
+      count: 14500, boxX: 145, boxY: 68, boxZ: 145,
+      minSize: 0.052, maxSize: 0.135, fallSpeed: 4.6, windSpeed: 10.6, swirlAmp: 1.75,
+      opacity: 0.56, bokeh: false, seed: 3002, maxPx: 6.0, nearFadeStart: 5.5, nearFadeEnd: 13.5,
     });
-    // Layer 3: Near-field defocused bokeh macro snowflakes drifting past lens
+    // Layer 3: Ultra-sparse peripheral gossamer bokeh motes gently framing screen borders
     const nearMat = createLayer({
-      count: 680, boxX: 28, boxY: 18, boxZ: 28,
-      minSize: 0.14, maxSize: 0.40, fallSpeed: 3.8, windSpeed: 7.5, swirlAmp: 0.95,
-      opacity: 0.34, bokeh: true, seed: 3003,
+      count: 150, boxX: 34, boxY: 20, boxZ: 34,
+      minSize: 0.055, maxSize: 0.12, fallSpeed: 3.2, windSpeed: 6.8, swirlAmp: 0.85,
+      opacity: 0.14, bokeh: true, seed: 3003, maxPx: 11.0, nearFadeStart: 6.2, nearFadeEnd: 12.5, edgeClear: true,
     });
 
     // Layer 4: Ground-Skimming Blowing Snow / Spindrift (地吹雪) sweeping fast across the frozen lake & open snowy sports field!
@@ -1153,7 +1224,8 @@
             vec2 suv = vec2(uv.x * 0.85, uv.y * 2.4);
             float r = length(suv);
             if (r > 0.5) discard;
-            float a = exp(-r * r * 12.0) * 0.19 * vFade;
+            float a = exp(-r * r * 12.0) * 0.11 * vFade * (1.0 - smoothstep(85.0, 185.0, vFogDepth));
+            if (a < 0.006) discard;
             vec3 col = mix(vec3(0.80, 0.87, 0.94), uFogCol, smoothstep(uFogNear, uFogFar, vFogDepth));
             gl_FragColor = vec4(col, a);
           }
@@ -1183,27 +1255,45 @@
   function buildWinterLights(THREE, root) {
     const lights = [];
     const specs = [
-      // Sports Field Giant Christmas Tree (balanced rich amber core & crown uplift without washing out nearby snow!)
-      { pos: [3.5, 6.0, -84.0],    col: "#ff9b36", intensity: 72,  dist: 48 },
-      { pos: [3.5, 16.5, -84.0],   col: "#ffbe5c", intensity: 68,  dist: 42 },
-      // Sports Plaza Christmas Chalet Markets
-      { pos: [26.0, 3.8, -42.5],   col: "#ff9b36", intensity: 58,  dist: 32 },
-      { pos: [-17.0, 3.8, -42.5],  col: "#ff9b36", intensity: 58,  dist: 32 },
-      // Lakeside Christmas Chalet Market & Dongpo Pavilion
-      { pos: [-124.0, 3.8, 97.5],  col: "#ff9a34", intensity: 70,  dist: 36 },
-      { pos: [-155.0, 4.6, 83.2],  col: "#ff9e3c", intensity: 72,  dist: 38 },
-      // Zhongshan Library Waterfront & Hefeng Island
-      { pos: [-181.0, 5.2, -22.0], col: "#ffaa46", intensity: 68,  dist: 38 },
-      { pos: [-144.5, 3.2, 30.6],  col: "#ffa03e", intensity: 46,  dist: 28 },
-      // East Gate Arch & Palm Avenue
-      { pos: [148.0, 6.2, -77.5],  col: "#ffa242", intensity: 72,  dist: 38 },
-      { pos: [122.0, 5.8, -77.5],  col: "#ffaa48", intensity: 58,  dist: 36 },
-      // Central Teaching 1 & 2 Courtyard & Office Lawn
-      { pos: [-58.0, 5.8, 29.0],   col: "#ffa848", intensity: 68,  dist: 40 },
-      { pos: [3.5, 5.2, 16.0],     col: "#ffa444", intensity: 64,  dist: 38 },
-      // Comprehensive Arcade & Dorms Courtyard
-      { pos: [-22.0, 4.8, 128.0],  col: "#ff9e3c", intensity: 62,  dist: 36 },
-      { pos: [54.0, 5.2, 39.5],    col: "#ffa444", intensity: 58,  dist: 36 },
+      // Sports Field Giant Christmas Tree & Stage & Market Plaza
+      { pos: [3.5, 6.0, -84.0],     col: "#ff9b36", intensity: 72, dist: 50 },
+      { pos: [3.5, 16.5, -84.0],    col: "#ffbe5c", intensity: 66, dist: 44 },
+      { pos: [4.7, 5.2, -33.5],     col: "#ffa644", intensity: 64, dist: 38 },
+      { pos: [-20.0, 3.8, -57.0],   col: "#ff9b36", intensity: 56, dist: 34 },
+      { pos: [27.0, 3.8, -57.0],    col: "#ff9b36", intensity: 56, dist: 34 },
+      // East Gate Arch, Palm Avenue & East Boulevard
+      { pos: [148.0, 6.2, -77.5],   col: "#ffa242", intensity: 72, dist: 38 },
+      { pos: [122.0, 5.8, -77.5],   col: "#ffaa48", intensity: 60, dist: 38 },
+      { pos: [97.0, 5.6, -18.0],    col: "#ffa848", intensity: 54, dist: 36 },
+      { pos: [97.0, 5.6, 42.0],     col: "#ffa848", intensity: 54, dist: 36 },
+      // Training Building & Art Building & North Track Plaza
+      { pos: [98.0, 5.8, -118.0],   col: "#ffa644", intensity: 68, dist: 42 },
+      { pos: [66.0, 5.8, -138.0],   col: "#ffa444", intensity: 62, dist: 40 },
+      { pos: [14.0, 4.8, -130.0],   col: "#ffa648", intensity: 52, dist: 36 },
+      // Teaching 1 & Teaching 2 Courtyard + North Avenue + East End
+      { pos: [-58.0, 6.0, 32.5],    col: "#ffa848", intensity: 76, dist: 46 },
+      { pos: [-80.0, 5.6, 32.5],    col: "#ffa242", intensity: 58, dist: 38 },
+      { pos: [-34.0, 5.6, 32.5],    col: "#ffa242", intensity: 58, dist: 38 },
+      { pos: [-58.0, 5.4, -6.5],    col: "#ffa644", intensity: 56, dist: 38 },
+      // Office Lawn, Central Promenade, Children's Playground & Courts
+      { pos: [3.5, 5.2, 16.0],      col: "#ffa444", intensity: 66, dist: 40 },
+      { pos: [4.0, 5.2, 72.0],      col: "#ffa444", intensity: 56, dist: 38 },
+      { pos: [-70.0, 5.0, 76.0],    col: "#ffa444", intensity: 54, dist: 36 },
+      // Comprehensive Rotunda, Fuzhong Teaching & South Dorm 4/5/Shops
+      { pos: [-8.0, 5.8, 128.0],    col: "#ffa240", intensity: 74, dist: 46 },
+      { pos: [-30.0, 5.2, 122.0],   col: "#ffa444", intensity: 60, dist: 38 },
+      { pos: [4.0, 5.2, 168.0],     col: "#ffa644", intensity: 54, dist: 36 },
+      { pos: [66.0, 5.0, 99.0],     col: "#ffa442", intensity: 64, dist: 42 },
+      // Dormitories 1, 2, 3 Courtyards
+      { pos: [54.0, 5.4, 39.2],     col: "#ffa444", intensity: 70, dist: 44 },
+      { pos: [60.0, 5.2, 18.2],     col: "#ffa646", intensity: 56, dist: 36 },
+      // Dongpo Lake, Zhongshan Library, Pavilions, Pergola, Canteen & West Gate
+      { pos: [-181.0, 5.4, -22.0],  col: "#ffaa46", intensity: 68, dist: 40 },
+      { pos: [-155.0, 4.8, 83.2],   col: "#ff9e3c", intensity: 72, dist: 40 },
+      { pos: [-144.5, 3.2, 30.6],   col: "#ffa03e", intensity: 48, dist: 30 },
+      { pos: [-200.0, 4.2, 82.0],   col: "#ffa442", intensity: 64, dist: 42 },
+      { pos: [-228.0, 5.2, 66.0],   col: "#ffa240", intensity: 68, dist: 42 },
+      { pos: [-240.5, 4.0, 126.8],  col: "#ff9c38", intensity: 28, dist: 28 },
     ];
     for (const s of specs) {
       const pt = new THREE.PointLight(s.col, s.intensity, s.dist, 1.55);
@@ -1245,10 +1335,10 @@
         varying float vAge;
         varying float vWarmth;
         varying float vRot;
+        varying float vDistFade;
         void main() {
           float age = fract(aPhase.x + uTime * aPhase.y);
           float rise = age * aPhase.z;
-          // Under the chalet eaves (low rise) it rises steeply, then bends sharply downwind in the blizzard!
           float bend = pow(age, 1.65) * (aPhase.z * 1.45);
           float curl = sin(age * 5.2 + aPhase.x * 24.0 + uTime * 1.9) * (0.34 * age);
           float liftJitter = cos(aPhase.x * 37.0 + age * 4.0) * (0.22 * age);
@@ -1257,8 +1347,11 @@
           vWarmth = aPhase.w;
           vRot = aPhase.x * 6.28 + age * 1.2;
           vec4 mv = viewMatrix * vec4(wp, 1.0);
-          float sz = aOrigin.w * (0.85 + age * 2.95);
-          gl_PointSize = clamp((sz * 480.0) / max(1.0, -mv.z), 8.0, 165.0);
+          float dist = max(1.0, -mv.z);
+          // Fade softly at high aerial orbit distance so far steam never looks like floating white caterpillars!
+          vDistFade = (1.0 - smoothstep(55.0, 155.0, dist)) * smoothstep(1.5, 4.5, dist);
+          float sz = aOrigin.w * (0.80 + age * 2.75);
+          gl_PointSize = clamp((sz * 380.0) / dist, 1.2, 135.0);
           gl_Position = projectionMatrix * mv;
         }
       `,
@@ -1267,19 +1360,20 @@
         varying float vAge;
         varying float vWarmth;
         varying float vRot;
+        varying float vDistFade;
         void main() {
+          if (vDistFade < 0.01) discard;
           vec2 uv = gl_PointCoord - 0.5;
           float c = cos(vRot), s = sin(vRot);
           vec2 ruv = mat2(c, -s, s, c) * uv + 0.5;
           vec4 tx = texture2D(uTex, ruv);
-          // Warm milky-amber near the glowing pot/eaves -> cools to soft misty grey-white as wind sweeps it away!
-          vec3 warmMilk = vec3(1.85, 1.48, 1.02);
-          vec3 coldMist = vec3(0.84, 0.89, 0.95);
-          vec3 col = mix(warmMilk, coldMist, smoothstep(0.08, 0.72, vAge) * (1.0 - vWarmth * 0.25));
-          float fadeIn = smoothstep(0.0, 0.14, vAge);
-          float fadeOut = 1.0 - smoothstep(0.35, 1.0, vAge);
-          float alpha = tx.a * fadeIn * fadeOut * 0.56;
-          if (alpha < 0.01) discard;
+          vec3 warmMilk = vec3(1.36, 1.12, 0.82);
+          vec3 coldMist = vec3(0.78, 0.84, 0.92);
+          vec3 col = mix(warmMilk, coldMist, smoothstep(0.08, 0.72, vAge) * (1.0 - vWarmth * 0.28));
+          float fadeIn = smoothstep(0.0, 0.16, vAge);
+          float fadeOut = 1.0 - smoothstep(0.32, 1.0, vAge);
+          float alpha = tx.a * fadeIn * fadeOut * 0.44 * vDistFade;
+          if (alpha < 0.008) discard;
           gl_FragColor = vec4(col, alpha);
         }
       `,
@@ -1417,6 +1511,347 @@
   }
 
   // =========================================================================
+  // Shared Batched Holiday Architectural & Plaza Kit (zero draw-call bloat!)
+  // =========================================================================
+  function createHolidayKit(THREE, root, G, T, M, fairy) {
+    const B = {
+      pineDeep: [], pineMid: [], snow: [], bow: [], berry: [],
+      redGloss: [], goldGloss: [], brass: [], iron: [], wood: [],
+      pot: [], starHdr: [], lanternSilk: [], ice: [],
+      gifts: M.giftMats.map(() => []),
+    };
+    const bannerMats = {};
+    function getBannerMat(variant) {
+      if (!bannerMats[variant]) {
+        const tx = T.holidayBannerTex(variant);
+        bannerMats[variant] = new THREE.MeshStandardMaterial({
+          map: tx, roughness: 0.72, metalness: 0.06,
+          emissive: "#ffcf85", emissiveMap: tx, emissiveIntensity: 0.34, side: THREE.DoubleSide,
+        });
+      }
+      return bannerMats[variant];
+    }
+
+    // 1. Multi-tier snowy spruce Christmas tree (works for 1.8m potted spruces up to 7.5m plaza trees!)
+    function addSpruce(x, y, z, opts = {}) {
+      const {
+        height = 5.5, radius = height * 0.34, potted = false,
+        gifts = 0, star = true, seed = Math.abs(Math.floor(x * 37 + z * 19 + 7)),
+      } = opts;
+      const rng = makeRng(seed);
+      const potH = potted ? Math.max(0.38, height * 0.20) : 0;
+      const treeH = height - potH;
+      const baseY = y + potH;
+
+      if (potted) {
+        const pr = Math.max(0.24, radius * 0.52);
+        B.pot.push(G.tx(G.cylinder(pr * 1.12, pr * 0.84, potH, 10), x, y + potH * 0.5, z));
+        B.bow.push(G.tx(G.cylinder(pr * 1.14, pr * 1.10, potH * 0.24, 10), x, y + potH * 0.68, z));
+        B.snow.push(G.tx(G.snowBlob(pr * 1.05, 0.07, pr * 1.05, seed + 2, 7, 5), x, y + potH + 0.03, z));
+      }
+      B.wood.push(G.tx(G.cylinder(radius * 0.06, radius * 0.16, treeH * 0.92, 7), x, baseY + treeH * 0.46, z));
+
+      const tiers = potted ? 5 : Math.max(7, Math.min(11, Math.round(treeH * 1.45)));
+      for (let t = 0; t < tiers; t++) {
+        const f = t / (tiers - 1);
+        const ty = baseY + treeH * (0.14 + f * 0.80);
+        const tR = radius * Math.pow(1 - f * 0.84, 0.85) * (0.94 + 0.08 * Math.sin(t * 2.3));
+        const nB = Math.max(5, Math.round((potted ? 8 : 11) - f * 5));
+        const aOff = t * 0.85 + rng() * 0.4;
+        for (let b = 0; b < nB; b++) {
+          const a = aOff + (b / nB) * Math.PI * 2 + (rng() - 0.5) * 0.25;
+          const ca = Math.cos(a), sa = Math.sin(a);
+          const dist = tR * 0.52;
+          const droop = tR * 0.16;
+          const coneR = tR * (0.34 + (1 - f) * 0.10);
+          const coneL = tR * 0.92;
+          const spray = G.cone(coneR, coneL, 6);
+          G.tx(spray, 0, 0, 0, 0, 0, -Math.PI * 0.5 + 0.36, 1, 1, 0.68);
+          G.tx(spray, x + ca * dist, ty - droop, z + sa * dist, 0, -a, 0);
+          if ((t + b) % 2 === 0) B.pineDeep.push(spray);
+          else B.pineMid.push(spray);
+
+          // Plump snow pad sitting cleanly ABOVE the pine spray (zero cone tip poking through!)
+          if (b % 2 === 0 || !potted) {
+            const sn = G.snowBlob(coneL * 0.38, Math.max(0.04, coneR * 0.24), coneR * 0.58, seed + t * 31 + b, 6, 4);
+            G.tx(sn, 0, 0, 0, 0, 0, -0.36);
+            G.tx(sn, x + ca * (dist + coneL * 0.12), ty - droop + coneR * 0.62 + 0.04, z + sa * (dist + coneL * 0.12), 0, -a, 0);
+            B.snow.push(sn);
+          }
+
+          // Fairy lights & baubles
+          const ld = tR * (0.68 + rng() * 0.26);
+          const ly = ty - droop * 1.15 + (rng() - 0.4) * 0.12;
+          fairy.addLight(x + ca * ld, ly, z + sa * ld, rng() > 0.25 ? [4.1, 2.4, 0.84] : [4.6, 3.1, 1.4], potted ? 0.14 : 0.21, seed + t * 1.3 + b, 2.4 + (b % 3) * 0.5);
+          if (t < tiers - 1 && (b % (potted ? 2 : 1) === 0)) {
+            const br = Math.max(0.055, radius * 0.075 * (1.1 - f * 0.35));
+            const orb = G.tx(G.sphere(br, 7, 5), x + ca * (tR * 0.86), ty - droop * 1.35 - br * 0.6, z + sa * (tR * 0.86));
+            if ((t + b) % 3 === 0) B.goldGloss.push(orb);
+            else B.redGloss.push(orb);
+          }
+        }
+        // Velvet bows on larger courtyard trees
+        if (!potted && t >= 1 && t < tiers - 2) {
+          for (let k = 0; k < 3; k++) {
+            const ba = aOff + (k / 3) * Math.PI * 2 + 0.5;
+            const bx = x + Math.cos(ba) * (tR * 0.90), bz = z + Math.sin(ba) * (tR * 0.90);
+            B.bow.push(G.tx(G.velvetBow(0.32 + (1 - f) * 0.22, 0.10), bx, ty - tR * 0.14, bz, 0.1, Math.atan2(Math.cos(ba), Math.sin(ba)), 0));
+          }
+        }
+      }
+      // Top spire & radiant star topper!
+      B.pineMid.push(G.tx(G.cone(radius * 0.20, treeH * 0.18, 6), x, baseY + treeH * 0.94, z));
+      if (star) {
+        const sr = Math.max(0.16, height * 0.068);
+        const sy = baseY + treeH + sr * 0.65;
+        B.starHdr.push(G.tx(G.star3D(sr, sr * 0.38, sr * 0.24, 5), x, sy, z));
+        B.starHdr.push(G.tx(G.star3D(sr, sr * 0.38, sr * 0.24, 5), x, sy, z, 0, Math.PI * 0.5, 0));
+        fairy.addLight(x, sy, z, [5.4, 3.6, 1.4], potted ? 0.26 : 0.52, seed, 2.0);
+      }
+      // Optional snowy wrapped gift boxes clustered around base!
+      if (gifts > 0) {
+        for (let g = 0; g < gifts; g++) {
+          const ga = (g / gifts) * Math.PI * 2 + rng() * 0.4;
+          const gd = radius * (0.58 + rng() * 0.52);
+          const gx = x + Math.cos(ga) * gd, gz = z + Math.sin(ga) * gd;
+          const bw = 0.38 + rng() * 0.42, bh = 0.30 + rng() * 0.38, bd = 0.38 + rng() * 0.42;
+          const rot = rng() * Math.PI * 2;
+          const mi = g % B.gifts.length;
+          B.gifts[mi].push(G.tx(G.box(bw, bh, bd), gx, y + bh * 0.5, gz, 0, rot, 0));
+          const rib = (mi % 2 === 0) ? B.bow : B.brass;
+          rib.push(G.tx(G.box(bw + 0.02, bh + 0.02, 0.07), gx, y + bh * 0.5, gz, 0, rot, 0));
+          rib.push(G.tx(G.box(0.07, bh + 0.02, bd + 0.02), gx, y + bh * 0.5, gz, 0, rot, 0));
+          B.snow.push(G.tx(G.snowBlob(bw * 0.36, 0.05, bd * 0.36, seed + 500 + g, 6, 4), gx, y + bh + 0.03, gz, 0, rot, 0));
+        }
+      }
+    }
+
+    // 2. Classic Glowing Crimson-Amber Silk Festival Lantern (Chinese campus + Christmas warmth!)
+    function addRedLantern(x, y, z, opts = {}) {
+      const { radius = 0.22, height = 0.36, cordLen = 0.38, phase = x * 0.3 + z * 0.2 } = opts;
+      if (cordLen > 0.02) B.iron.push(G.tx(G.cylinder(0.01, 0.01, cordLen, 4), x, y + height * 0.5 + cordLen * 0.5, z));
+      B.brass.push(G.tx(G.cylinder(radius * 0.56, radius * 0.62, 0.06, 8), x, y + height * 0.48, z));
+      B.brass.push(G.tx(G.cylinder(radius * 0.58, radius * 0.52, 0.06, 8), x, y - height * 0.48, z));
+      B.lanternSilk.push(G.tx(G.sphere(radius, 9, 7), x, y, z, 0, 0, 0, 1.0, height / (radius * 2.0), 1.0));
+      B.brass.push(G.tx(G.cylinder(0.022, 0.045, 0.24, 5), x, y - height * 0.5 - 0.14, z)); // Gold silk tassel
+      fairy.addLight(x, y, z, [4.6, 1.55, 0.52], radius * 2.2, phase, 2.0);
+    }
+
+    // 3. Suspended 3D Glowing Bethlehem Star Pendant!
+    function addStarPendant(x, y, z, opts = {}) {
+      const { radius = 0.28, cordLen = 0.55, phase = x * 0.5 + z * 0.4 } = opts;
+      if (cordLen > 0.02) B.iron.push(G.tx(G.cylinder(0.009, 0.009, cordLen, 4), x, y + radius + cordLen * 0.5, z));
+      B.starHdr.push(G.tx(G.star3D(radius, radius * 0.38, radius * 0.16, 5), x, y, z));
+      B.starHdr.push(G.tx(G.star3D(radius, radius * 0.38, radius * 0.16, 5), x, y, z, 0, Math.PI * 0.5, 0));
+      fairy.addLight(x, y, z, [4.5, 2.85, 1.15], radius * 1.45, phase, 2.8);
+    }
+
+    // 4. Warm Twinkling Icicle-Curtain Fairy Lights along any roof eave / balcony edge!
+    function addIcicleCurtain(x0, y0, z0, x1, y1, z1, opts = {}) {
+      const { spacing = 0.85, dropMin = 0.28, dropMax = 0.92, lightsPerDrop = 3, seed = 404 } = opts;
+      const rng = makeRng(seed);
+      const len = Math.hypot(x1 - x0, z1 - z0);
+      const n = Math.max(2, Math.floor(len / spacing));
+      for (let i = 0; i <= n; i++) {
+        const u = i / n;
+        const px = x0 + (x1 - x0) * u;
+        const py = y0 + (y1 - y0) * u;
+        const pz = z0 + (z1 - z0) * u;
+        // Top header light
+        fairy.addLight(px, py, pz, [4.0, 2.45, 0.92], 0.16, i * 0.45 + seed, 2.4);
+        // Repeating graceful wave pattern for vertical icicle-drop length
+        const wave = 0.5 + 0.5 * Math.sin(i * 1.35 + seed);
+        const dropL = dropMin + (dropMax - dropMin) * (0.35 + 0.65 * wave);
+        for (let k = 1; k <= lightsPerDrop; k++) {
+          const kf = k / lightsPerDrop;
+          const warm = k === lightsPerDrop ? [4.4, 2.85, 1.2] : [3.8, 2.28, 0.85];
+          fairy.addLight(px, py - dropL * kf, pz, warm, k === lightsPerDrop ? 0.17 : 0.12, i * 0.7 + k * 0.9 + seed, 2.6 + rng() * 1.2);
+        }
+      }
+    }
+
+    // 5. Lush Building Balcony / Corridor Railing Pine Swag + Velvet Bows + Curtain Lights + Lanterns!
+    function addBalconyGarland(x0, z0, x1, z1, y, faceDir = [0, 1], opts = {}) {
+      const {
+        bays = Math.max(2, Math.round(Math.hypot(x1 - x0, z1 - z0) / 4.2)),
+        sag = 0.34, pineRadius = 0.13, bows = true, curtain = true,
+        lanterns = false, stars = false, seed = Math.abs(Math.floor(x0 * 13 + z0 * 17 + y * 7)),
+      } = opts;
+      const dx = x1 - x0, dz = z1 - z0;
+      const yaw = Math.atan2(faceDir[0], faceDir[1]);
+      for (let b = 0; b < bays; b++) {
+        const u0 = b / bays, u1 = (b + 1) / bays;
+        const bx0 = x0 + dx * u0, bz0 = z0 + dz * u0;
+        const bx1 = x0 + dx * u1, bz1 = z0 + dz * u1;
+        const pts = [];
+        const segs = 6;
+        for (let s = 0; s <= segs; s++) {
+          const f = s / segs;
+          const sx = bx0 + (bx1 - bx0) * f + faceDir[0] * 0.14;
+          const sz = bz0 + (bz1 - bz0) * f + faceDir[1] * 0.14;
+          const sy = y - Math.sin(f * Math.PI) * sag;
+          pts.push(new THREE.Vector3(sx, sy, sz));
+          if (s > 0 && s < segs) {
+            fairy.addLight(sx + faceDir[0] * 0.08, sy, sz + faceDir[1] * 0.08, [4.1, 2.42, 0.86], 0.19, b * 1.1 + s * 0.5, 2.5);
+            if (s % 2 === 0) B.berry.push(G.tx(G.sphere(0.055, 5, 4), sx + faceDir[0] * 0.07, sy - 0.03, sz + faceDir[1] * 0.07));
+          }
+        }
+        B.pineDeep.push(G.pineGarland(pts, pineRadius, seed + b * 23));
+        if (bows) {
+          B.bow.push(G.tx(G.velvetBow(0.46, 0.08), bx0 + faceDir[0] * 0.22, y - 0.06, bz0 + faceDir[1] * 0.22, 0, yaw, 0));
+        }
+        const mx = (bx0 + bx1) * 0.5 + faceDir[0] * 0.24;
+        const mz = (bz0 + bz1) * 0.5 + faceDir[1] * 0.24;
+        if (lanterns && (b % 2 === 0)) {
+          addRedLantern(mx, y - 0.58, mz, { radius: 0.20, height: 0.34, cordLen: 0.24, phase: seed + b });
+        } else if (stars && (b % 2 === 0)) {
+          addStarPendant(mx, y - 0.55, mz, { radius: 0.24, cordLen: 0.28, phase: seed + b });
+        }
+      }
+      if (bows) {
+        B.bow.push(G.tx(G.velvetBow(0.46, 0.08), x1 + faceDir[0] * 0.22, y - 0.06, z1 + faceDir[1] * 0.22, 0, yaw, 0));
+      }
+      if (curtain) {
+        addIcicleCurtain(
+          x0 + faceDir[0] * 0.16, y - 0.05, z0 + faceDir[1] * 0.16,
+          x1 + faceDir[0] * 0.16, y - 0.05, z1 + faceDir[1] * 0.16,
+          { spacing: 1.05, dropMin: 0.26, dropMax: 0.78, lightsPerDrop: 3, seed: seed + 99 }
+        );
+      }
+    }
+
+    // 6. Overhead Cross-Street / Courtyard Warm Bistro & Star Light Canopy!
+    function addOverheadCanopy(pA0, pA1, pB0, pB1, y, opts = {}) {
+      const { strands = 7, sag = 1.05, zigzag = true, stars = true, lanterns = false, seed = 606 } = opts;
+      for (let i = 0; i < strands; i++) {
+        const u0 = i / Math.max(1, strands - 1);
+        const u1 = zigzag ? Math.min(1, (i + (i % 2 === 0 ? 0.65 : -0.35)) / Math.max(1, strands - 1)) : u0;
+        const u1c = Math.max(0, Math.min(1, u1));
+        const ax = pA0[0] + (pA1[0] - pA0[0]) * u0, az = pA0[1] + (pA1[1] - pA0[1]) * u0;
+        const bx = pB0[0] + (pB1[0] - pB0[0]) * u1c, bz = pB0[1] + (pB1[1] - pB0[1]) * u1c;
+        const dist = Math.hypot(bx - ax, bz - az);
+        const segs = Math.max(8, Math.round(dist / 1.8));
+        const pts = [];
+        for (let s = 0; s <= segs; s++) {
+          const f = s / segs;
+          const sx = ax + (bx - ax) * f;
+          const sz = az + (bz - az) * f;
+          const sy = y - Math.sin(f * Math.PI) * sag;
+          pts.push(new THREE.Vector3(sx, sy, sz));
+          if (s > 0 && s < segs) {
+            fairy.addLight(sx, sy - 0.08, sz, [4.5, 2.65, 0.96], 0.26, seed + i * 1.7 + s * 0.4, 2.1);
+          }
+        }
+        B.iron.push(G.tube(pts, 0.016, 4));
+        // Mid-span glowing Bethlehem star or red festival lantern!
+        const mx = (ax + bx) * 0.5, mz = (az + bz) * 0.5, my = y - sag;
+        if (lanterns && i % 2 === 0) {
+          addRedLantern(mx, my - 0.42, mz, { radius: 0.24, height: 0.40, cordLen: 0.22, phase: seed + i });
+        } else if (stars && i % 2 === 1) {
+          addStarPendant(mx, my - 0.46, mz, { radius: 0.30, cordLen: 0.26, phase: seed + i });
+        }
+      }
+    }
+
+    // 7. Festive Pine-Wrapped Glowing Walkway Portal Arch!
+    function addFestiveArch(x, y, z, rotY = 0, opts = {}) {
+      const { width = 5.4, height = 4.2, seed = 707 } = opts;
+      const cosR = Math.cos(rotY), sinR = Math.sin(rotY);
+      const toW = (lx, ly, lz) => [x + lx * cosR + lz * sinR, y + ly, z - lx * sinR + lz * cosR];
+      const pts = [];
+      const halfW = width * 0.5;
+      const legH = height - halfW * 0.55;
+      pts.push(new THREE.Vector3(...toW(-halfW, 0.15, 0)));
+      pts.push(new THREE.Vector3(...toW(-halfW, legH * 0.5, 0)));
+      for (let i = 0; i <= 12; i++) {
+        const a = Math.PI - (i / 12) * Math.PI;
+        pts.push(new THREE.Vector3(...toW(Math.cos(a) * halfW, legH + Math.sin(a) * (height - legH), 0)));
+      }
+      pts.push(new THREE.Vector3(...toW(halfW, legH * 0.5, 0)));
+      pts.push(new THREE.Vector3(...toW(halfW, 0.15, 0)));
+      B.pineDeep.push(G.pineGarland(pts, 0.22, seed));
+      // Rustic timber planter bases anchoring both legs
+      for (const s of [-1, 1]) {
+        B.pot.push(G.tx(G.box(0.68, 0.62, 0.68), ...toW(s * halfW, 0.31, 0), 0, rotY, 0));
+        B.snow.push(G.tx(G.snowBlob(0.36, 0.08, 0.36, seed + s * 9, 6, 4), ...toW(s * halfW, 0.65, 0), 0, rotY, 0));
+      }
+      // Twinkling warm lights & berries all along the arch!
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[i], p1 = pts[i + 1];
+        for (let k = 0; k < 2; k++) {
+          const f = (k + 0.5) / 2;
+          const lx = p0.x + (p1.x - p0.x) * f, ly = p0.y + (p1.y - p0.y) * f, lz = p0.z + (p1.z - p0.z) * f;
+          fairy.addLight(lx, ly, lz, [4.6, 2.7, 0.98], 0.26, seed + i * 0.6 + k, 2.4);
+          if ((i + k) % 2 === 0) B.berry.push(G.tx(G.sphere(0.065, 5, 4), lx, ly, lz));
+        }
+      }
+      // Crown giant velvet bow + radiant Bethlehem star!
+      B.bow.push(G.tx(G.velvetBow(0.75, 0.10), ...toW(0, height - 0.16, 0.22), 0, rotY, 0));
+      B.starHdr.push(G.tx(G.star3D(0.46, 0.18, 0.10, 5), ...toW(0, height + 0.42, 0), 0, rotY, 0));
+      fairy.addLight(...toW(0, height + 0.42, 0), [5.8, 3.9, 1.5], 0.62, seed, 1.8);
+    }
+
+    // 8. Embroidered Burgundy/Emerald Festive Campus Banner on Brass Rods!
+    function addHolidayBanner(x, y, z, rotY = 0, opts = {}) {
+      const { w = 1.05, h = 2.65, variant = 0 } = opts;
+      const cosR = Math.cos(rotY), sinR = Math.sin(rotY);
+      const toW = (lx, ly, lz) => [x + lx * cosR + lz * sinR, y + ly, z - lx * sinR + lz * cosR];
+      B.brass.push(G.tx(G.cylinder(0.032, 0.032, w + 0.24, 6), ...toW(0, h * 0.5 + 0.04, 0), 0, rotY, Math.PI * 0.5));
+      B.brass.push(G.tx(G.cylinder(0.028, 0.028, w + 0.18, 6), ...toW(0, -h * 0.5 - 0.03, 0), 0, rotY, Math.PI * 0.5));
+      B.snow.push(G.tx(G.snowBlob(w * 0.52, 0.055, 0.07, Math.abs(Math.floor(x * 11 + z * 7)), 6, 4), ...toW(0, h * 0.5 + 0.09, 0), 0, rotY, 0));
+      const mesh = new THREE.Mesh(G.box(w, h, 0.035), getBannerMat(variant));
+      mesh.position.set(x, y, z);
+      mesh.rotation.y = rotY;
+      root.add(mesh);
+    }
+
+    // 9. Batched Crystal Fresnel Eave Icicle Row!
+    function addCrystalIcicles(x0, y, z0, x1, z1, opts = {}) {
+      const { spacing = 0.72, minL = 0.22, maxL = 0.62, seed = 888 } = opts;
+      const rng = makeRng(seed);
+      const len = Math.hypot(x1 - x0, z1 - z0);
+      const n = Math.max(2, Math.floor(len / spacing));
+      for (let i = 0; i <= n; i++) {
+        if (rng() < 0.20) continue;
+        const f = i / n;
+        const ix = x0 + (x1 - x0) * f + (rng() - 0.5) * spacing * 0.35;
+        const iz = z0 + (z1 - z0) * f + (rng() - 0.5) * spacing * 0.35;
+        const il = minL + Math.pow(rng(), 1.45) * (maxL - minL);
+        B.ice.push(G.tx(G.cone(0.015 + il * 0.036, il, 5), ix, y - il * 0.5, iz, Math.PI, 0, 0));
+      }
+    }
+
+    function finalize() {
+      const addM = (arr, mat, order = 0) => {
+        if (!arr.length) return;
+        const m = new THREE.Mesh(G.merge(arr), mat);
+        if (order) m.renderOrder = order;
+        root.add(m);
+      };
+      addM(B.pineDeep, M.pineDeep);
+      addM(B.pineMid, M.pineMid);
+      addM(B.snow, M.snow);
+      addM(B.bow, M.burgundyVelvet);
+      addM(B.berry, M.berryRed);
+      addM(B.redGloss, M.crimsonGloss);
+      addM(B.goldGloss, M.champagneGloss);
+      addM(B.brass, M.brassGold);
+      addM(B.iron, M.darkIron);
+      addM(B.wood, M.logTimber);
+      addM(B.pot, M.potTerracotta);
+      addM(B.starHdr, M.hdrBrightGold);
+      addM(B.lanternSilk, M.silkRedLantern);
+      addM(B.ice, M.iceCrystal, 12);
+      B.gifts.forEach((arr, idx) => addM(arr, M.giftMats[idx]));
+    }
+
+    return {
+      addSpruce, addRedLantern, addStarPendant, addIcicleCurtain,
+      addBalconyGarland, addOverheadCanopy, addFestiveArch, addHolidayBanner, addCrystalIcicles, finalize,
+    };
+  }
+
+  // =========================================================================
   // Master Winter Christmas Coordinator
   // =========================================================================
   const builders = [];
@@ -1444,10 +1879,11 @@
     const M = createMatKit(THREE, T, uniforms);
     const steam = createSteamManager(THREE, winterRoot, T);
     const fairy = createFairyLightsManager(THREE, winterRoot);
+    const kit = createHolidayKit(THREE, winterRoot, G, T, M, fairy);
 
     const ctx = {
       THREE, world, campusData, root: winterRoot, uniforms,
-      G, T, M, steam, fairy,
+      G, T, M, steam, fairy, kit,
       WIND_DIR, LAKE_Y, HIGH_Y, ROAD_LOW_Y, lakeEastY, makeRng,
       addAnim(fn) { if (typeof fn === "function") animators.push(fn); },
       groundY(x, z) {
@@ -1463,12 +1899,13 @@
     animators.push(buildBlizzardSystem(THREE, winterRoot, world, uniforms));
     animators.push(buildWinterLights(THREE, winterRoot));
 
-    // Run all registered feature builders (hero zones, campus flora/furniture, micro easter eggs)
+    // Run all registered feature builders (hero zones, all buildings, campus flora/furniture, micro easter eggs)
     for (const b of builders) {
       try { b(ctx); } catch (err) { console.error("[WinterChristmas builder error]", err); }
     }
 
-    // Finalize batched GPU particle systems (fairy lights + wind-swept hot-drink steam!)
+    // Finalize batched holiday kit + GPU particle systems (fairy lights + wind-swept hot-drink steam!)
+    kit.finalize();
     animators.push(fairy.finalize());
     animators.push(steam.finalize());
 
