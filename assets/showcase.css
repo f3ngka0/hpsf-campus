@@ -291,14 +291,14 @@ a:focus-visible,
 .radar-orbs {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   align-items: center;
 }
 
 .orb-btn {
   position: relative;
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -865,9 +865,118 @@ a:focus-visible,
 }
 
 body.modal-open .drone-sticks,
-body.card-open .drone-sticks {
+body.card-open .drone-sticks,
+body.is-walking .drone-sticks {
   opacity: 0;
   pointer-events: none;
+}
+
+/* ---------- Mobile Minecraft-Style Cross D-Pad (Walk Mode) ---------- */
+.walk-pad {
+  display: none;
+  position: absolute;
+  left: max(18px, env(safe-area-inset-left));
+  bottom: max(22px, calc(env(safe-area-inset-bottom) + 14px));
+  z-index: 16;
+  touch-action: none;
+  user-select: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+body.modal-open .walk-pad,
+body.card-open .walk-pad {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.wp-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 52px);
+  grid-template-rows: repeat(3, 52px);
+  gap: 5px;
+  touch-action: none;
+  user-select: none;
+}
+
+.wp-key,
+.wp-core {
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  backdrop-filter: blur(12px) saturate(1.2);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.08s ease, box-shadow 0.14s ease;
+}
+
+.wp-key {
+  background: var(--stick-bg);
+  border: 1.5px solid var(--stick-border);
+  color: var(--ink);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+}
+
+.wp-key .ic {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2;
+}
+
+.wp-key.fwd { grid-area: 1 / 2; }
+.wp-key.left { grid-area: 2 / 1; }
+.wp-core { grid-area: 2 / 2; }
+.wp-key.right { grid-area: 2 / 3; }
+.wp-key.back { grid-area: 3 / 2; }
+
+.wp-key.fwd .wp-ic.sprint {
+  display: none;
+}
+
+.wp-key.pressed {
+  background: var(--glass-strong);
+  border-color: var(--accent);
+  color: var(--accent);
+  transform: scale(0.94);
+}
+
+.wp-key.fwd.sprinting {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 0 0 4px var(--accent-soft), 0 6px 20px rgba(0, 0, 0, 0.22);
+}
+
+.wp-key.fwd.sprinting .wp-ic.normal {
+  display: none;
+}
+
+.wp-key.fwd.sprinting .wp-ic.sprint {
+  display: block;
+}
+
+.wp-core {
+  width: 38px;
+  height: 38px;
+  align-self: center;
+  justify-self: center;
+  border-radius: 50%;
+  background: var(--stick-bg);
+  border: 1px solid var(--stick-border);
+  color: var(--ink-muted);
+  opacity: 0.55;
+}
+
+.wp-core .ic {
+  width: 15px;
+  height: 15px;
+}
+
+.wp-core.sprinting {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  opacity: 1;
+  transform: scale(1.06);
+  box-shadow: 0 0 14px var(--accent-soft);
 }
 
 .stick-wrap {
@@ -997,6 +1106,9 @@ body.card-open .drone-sticks {
 @media (pointer: coarse) {
   .drone-sticks {
     display: flex;
+  }
+  body.is-walking .walk-pad {
+    display: block;
   }
   .pop-hint {
     display: none;
@@ -1867,17 +1979,17 @@ body.card-open .drone-sticks {
   }
 
   .radar-orbs {
-    gap: 8px;
+    gap: 6px;
   }
 
   .orb-btn {
-    width: 38px;
-    height: 38px;
+    width: 34px;
+    height: 34px;
   }
 
   .orb-btn .ic {
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
   }
 
   .radar-north {
@@ -1975,9 +2087,9 @@ body.card-open .drone-sticks {
   }
 
   .toast {
-    top: auto;
-    bottom: max(24px, env(safe-area-inset-bottom));
-    transform: translate(-50%, 14px);
+    top: max(138px, calc(env(safe-area-inset-top) + 128px));
+    bottom: auto;
+    transform: translate(-50%, -10px);
   }
 
   .toast.visible {

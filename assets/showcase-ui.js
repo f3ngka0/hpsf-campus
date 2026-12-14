@@ -19,6 +19,13 @@
     mapExpand: '<path d="M15 4h5v5M9 20H4v-5M20 4l-6 6M4 20l6-6"/>',
     download: '<path d="M12 4v11m0 0-4-4m4 4 4-4M4 19h16"/>',
     check: '<path d="m5 12.5 4.2 4.2L19 7"/>',
+    walk: '<circle cx="13.5" cy="4.5" r="2"/><path d="M9.5 21.5 11.5 15l3 2.5 1 4M7 13.5l2.2-4.5 4.3-.8 2.3 4.3 3.2.8M12 8.5l-1.3 6.5-4.7 3.5"/>',
+    bolt: '<path d="M13 2 4.5 13H11l-1 9 8.5-11H12Z"/>',
+    chevUp: '<path d="m6 14 6-6 6 6"/>',
+    chevDoubleUp: '<path d="m6 17 6-6 6 6M6 11l6-6 6 6"/>',
+    chevDown: '<path d="m6 10 6 6 6-6"/>',
+    chevLeft: '<path d="m14 6-6 6 6 6"/>',
+    chevRight: '<path d="m10 6 6 6-6 6"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>',
   };
 
@@ -124,7 +131,10 @@
             <button id="radar-north" class="radar-north" title="一键回正北 (上北下南)" aria-label="回正北">N</button>
             <button id="radar-expand" class="radar-expand" title="展开校园总览图 (M)" aria-label="展开校园总览图">${icon("mapExpand")}</button>
           </div>
-          <div class="radar-orbs" role="group" aria-label="光影与设置">
+          <div class="radar-orbs" role="group" aria-label="视角、光影与设置">
+            <button class="orb-btn" id="btn-walk" title="进入走路模式（地面第一人称漫步）" aria-label="切换走路模式" aria-pressed="false">
+              <span class="orb-ic">${icon("walk")}</span>
+            </button>
             <button class="orb-btn" id="btn-time" title="切换暮色黄昏 / 午后晴空" aria-label="切换光影天气">
               <span class="orb-ic">${icon("dusk")}</span>
             </button>
@@ -137,6 +147,11 @@
 
         <!-- Lightweight Settings Popover -->
         <div class="settings-pop" id="settings-pop" hidden role="menu" aria-label="校园漫游设置">
+          <label class="pop-switch" role="menuitemcheckbox" aria-checked="false">
+            <span class="pop-item-left">${icon("walk")}<span>走路模式</span></span>
+            <input type="checkbox" id="toggle-walk" />
+            <span class="pop-track" aria-hidden="true"><i></i></span>
+          </label>
           <label class="pop-switch" role="menuitemcheckbox" aria-checked="true">
             <span class="pop-item-left">${icon("pin")}<span>3D 建筑地标</span></span>
             <input type="checkbox" id="toggle-labels" checked />
@@ -160,7 +175,7 @@
           <button class="pop-item" id="btn-fullscreen" role="menuitem">
             <span class="pop-item-left"><span class="fs-ic">${icon("expand")}</span><span id="fs-lbl">全屏浏览</span></span>
           </button>
-          <div class="pop-hint">WASD 移动 · 拖动旋转 · 滚轮缩放 · M 总图</div>
+          <div class="pop-hint">WASD 飞行/漫步 · Shift 加速 · 空格/Q 升降 · 拖动转视角</div>
         </div>
       </aside>
 
@@ -211,6 +226,20 @@
             <div class="stick-knob" id="knob-look"></div>
           </div>
           <span class="stick-caption">机头 · 云台</span>
+        </div>
+      </div>
+
+      <!-- Mobile Minecraft-Style Cross D-Pad for Walk Mode (Bottom-Left; double-tap Forward to Sprint!) -->
+      <div class="walk-pad" id="walk-pad" role="application" aria-label="步行方向键，双击前进键加速">
+        <div class="wp-grid" id="wp-grid">
+          <div class="wp-key fwd" id="wp-fwd" aria-label="前进（双击加速）">
+            <span class="wp-ic normal">${icon("chevUp")}</span>
+            <span class="wp-ic sprint">${icon("chevDoubleUp")}</span>
+          </div>
+          <div class="wp-key left" id="wp-left" aria-label="向左">${icon("chevLeft")}</div>
+          <div class="wp-core" id="wp-core" aria-hidden="true">${icon("bolt")}</div>
+          <div class="wp-key right" id="wp-right" aria-label="向右">${icon("chevRight")}</div>
+          <div class="wp-key back" id="wp-back" aria-label="后退">${icon("chevDown")}</div>
         </div>
       </div>
 
@@ -363,6 +392,7 @@
   let assetUrl = (p) => p;
   let currentSpot = null;
   let isDusk = false;
+  let isWalkMode = false;
   let labelsVisible = true;
   let tourTimer = null;
   let tourIndex = 0;
@@ -937,7 +967,7 @@
     const tx = clamp(rx, -245, 175);
     const tz = clamp(rz, -195, 195);
     let lookDeg = 0;
-    if (info.droneMode && Number.isFinite(info.yaw)) {
+    if ((info.droneMode || info.walkMode) && Number.isFinite(info.yaw)) {
       lookDeg = (-info.yaw * 180) / Math.PI;
     } else {
       const dx = info.targetX - info.camX;
@@ -953,6 +983,7 @@
     if (altEl && Number.isFinite(info.altitude)) {
       altEl.textContent = `${Math.round(info.altitude)}m`;
     }
+    document.body.classList.toggle("is-sprinting", !!info.sprinting);
   }
 
   // ---------- Memory Card ----------
@@ -1056,6 +1087,40 @@
     if (showMsg) toast("已暂停漫游，随时可以自由探索。");
   }
 
+  function setWalkMode(enabled, silent = false) {
+    if (!world) return;
+    const next = !!enabled;
+    if (isWalkMode === next) return;
+    isWalkMode = next;
+    setSettingsOpen(false);
+    if (next) stopTour(false);
+    world.setMode(next ? "walk" : "orbit");
+    document.body.classList.toggle("is-walking", next);
+    if (!next) document.body.classList.remove("is-sprinting");
+    const walkOrb = $("#btn-walk");
+    if (walkOrb) {
+      walkOrb.classList.toggle("active", next);
+      walkOrb.setAttribute("aria-pressed", String(next));
+      walkOrb.title = next ? "退出走路模式（返回空中视角）" : "进入走路模式（地面第一人称漫步）";
+    }
+    const walkToggle = $("#toggle-walk");
+    if (walkToggle) {
+      walkToggle.checked = next;
+      const row = walkToggle.closest(".pop-switch");
+      if (row) row.setAttribute("aria-checked", String(next));
+    }
+    if (!silent) {
+      const isTouch = window.matchMedia("(pointer: coarse)").matches;
+      toast(
+        next
+          ? isTouch
+            ? "已进入走路模式 · 双击前进键加速，划动屏幕环顾"
+            : "已进入走路模式 · WASD 漫步，Shift 加速，拖动环顾"
+          : "已返回空中视角"
+      );
+    }
+  }
+
   function toggleTour() {
     if (!world || !data) return;
     setSettingsOpen(false);
@@ -1063,6 +1128,7 @@
       stopTour(true);
       return;
     }
+    if (isWalkMode) setWalkMode(false, true);
     dismissKeyHint();
     tourIndex = currentSpot ? data.spots.indexOf(currentSpot) : 0;
     if (tourIndex < 0) tourIndex = 0;
@@ -1344,6 +1410,10 @@
       }
     });
 
+    $("#btn-walk").onclick = () => setWalkMode(!isWalkMode);
+
+    $("#toggle-walk").onchange = (e) => setWalkMode(!!e.target.checked);
+
     $("#btn-tour").onclick = toggleTour;
 
     $("#btn-album").onclick = () => {
@@ -1370,6 +1440,7 @@
       if (!world) return;
       setSettingsOpen(false);
       stopTour(false);
+      if (isWalkMode) setWalkMode(false, true);
       closeMemoryCard();
       world.overview();
     };
@@ -1533,15 +1604,87 @@
     const stopUp = bindAltHold($("#btn-alt-up"), 1);
     const stopDown = bindAltHold($("#btn-alt-down"), -1);
 
-    // Automatically activate true Drone Flight Mode on touch/coarse-pointer devices
-    const coarseMq = window.matchMedia("(pointer: coarse)");
-    const syncDroneMode = () => {
-      const isTouchDrone = coarseMq.matches;
-      world && world.setDroneMode && world.setDroneMode(isTouchDrone);
+    // Enable unified First-Person Free-Fly mode on both Desktop and Mobile in the showcase!
+    // (edit.html keeps OrbitControls untouched for TransformControls compatibility.)
+    world && world.setDroneMode && world.setDroneMode(true);
+
+    // Bind Mobile Minecraft-Style Cross D-Pad (supports diagonal thumb slide + double-tap Forward to Sprint!)
+    const walkGrid = $("#wp-grid");
+    let wpPointerId = null;
+    let lastFwdTapTime = 0;
+    let wpSprint = false;
+    const wpKeyEls = {
+      fwd: $("#wp-fwd"),
+      back: $("#wp-back"),
+      left: $("#wp-left"),
+      right: $("#wp-right"),
+      core: $("#wp-core"),
     };
-    syncDroneMode();
-    if (typeof coarseMq.addEventListener === "function") {
-      coarseMq.addEventListener("change", syncDroneMode);
+
+    function applyWalkPadState(fwd, right, sprint) {
+      wpKeyEls.fwd && wpKeyEls.fwd.classList.toggle("pressed", fwd > 0);
+      wpKeyEls.fwd && wpKeyEls.fwd.classList.toggle("sprinting", fwd > 0 && sprint);
+      wpKeyEls.back && wpKeyEls.back.classList.toggle("pressed", fwd < 0);
+      wpKeyEls.left && wpKeyEls.left.classList.toggle("pressed", right < 0);
+      wpKeyEls.right && wpKeyEls.right.classList.toggle("pressed", right > 0);
+      wpKeyEls.core && wpKeyEls.core.classList.toggle("sprinting", fwd > 0 && sprint);
+      world && world.setWalkInput && world.setWalkInput(fwd, right, fwd > 0 && sprint);
+    }
+
+    function resetWalkPad() {
+      wpPointerId = null;
+      wpSprint = false;
+      applyWalkPadState(0, 0, false);
+    }
+
+    function readWalkPadVector(clientX, clientY) {
+      const rect = walkGrid.getBoundingClientRect();
+      const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+      const ny = ((clientY - rect.top) / rect.height) * 2 - 1;
+      if (Math.hypot(nx, ny) < 0.22) return { fwd: 0, right: 0 };
+      let fwd = 0, right = 0;
+      if (ny < -0.26) fwd = 1;
+      else if (ny > 0.26) fwd = -1;
+      if (nx < -0.26) right = -1;
+      else if (nx > 0.26) right = 1;
+      return { fwd, right };
+    }
+
+    if (walkGrid) {
+      walkGrid.addEventListener("pointerdown", (e) => {
+        if (wpPointerId !== null) return;
+        e.preventDefault();
+        e.stopPropagation();
+        wpPointerId = e.pointerId;
+        try { walkGrid.setPointerCapture(e.pointerId); } catch (_) {}
+        const vec = readWalkPadVector(e.clientX, e.clientY);
+        if (vec.fwd > 0) {
+          const now = performance.now();
+          if (now - lastFwdTapTime < 340) {
+            wpSprint = true;
+          }
+          lastFwdTapTime = now;
+        } else {
+          wpSprint = false;
+        }
+        applyWalkPadState(vec.fwd, vec.right, wpSprint);
+      });
+
+      walkGrid.addEventListener("pointermove", (e) => {
+        if (e.pointerId !== wpPointerId) return;
+        e.preventDefault();
+        const vec = readWalkPadVector(e.clientX, e.clientY);
+        if (vec.fwd <= 0) wpSprint = false;
+        applyWalkPadState(vec.fwd, vec.right, wpSprint);
+      });
+
+      const endWalkPad = (e) => {
+        if (e.pointerId !== wpPointerId) return;
+        resetWalkPad();
+      };
+      walkGrid.addEventListener("pointerup", endWalkPad);
+      walkGrid.addEventListener("pointercancel", endWalkPad);
+      walkGrid.addEventListener("lostpointercapture", resetWalkPad);
     }
 
     const stopAllMotion = () => {
@@ -1549,6 +1692,7 @@
       resetLook();
       stopUp();
       stopDown();
+      resetWalkPad();
       world && world.stopMovement && world.stopMovement();
     };
     window.addEventListener("blur", stopAllMotion);
