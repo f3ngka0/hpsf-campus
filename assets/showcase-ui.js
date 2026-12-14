@@ -7,6 +7,7 @@
     album: '<rect x="3" y="5" width="18" height="14" rx="2.2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5.2-5.2a1.2 1.2 0 0 0-1.7 0L7 18"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',
     dusk: '<path d="M12 10a4 4 0 0 0-4 4h8a4 4 0 0 0-4-4Z"/><path d="M3 18h18M5 14H3M21 14h-2M12 4v2M6.3 7.3l1.4 1.4M17.7 7.3l-1.4 1.4"/>',
+    snow: '<path d="M12 2v20M4.9 6l14.2 12M19.1 6 4.9 18M9.5 4.2 12 6.5l2.5-2.3M9.5 19.8 12 17.5l2.5 2.3M4.2 9.5 6.8 9.2 5.9 6.7M19.8 14.5l-2.6.3.9 2.5M19.8 9.5l-2.6-.3.9-2.5M4.2 14.5l2.6.3-.9 2.5"/>',
     compass: '<circle cx="12" cy="12" r="9"/><path d="m16 8-2.4 5.6L8 16l2.4-5.6Z"/>',
     camera: '<path d="M4 8h3.2l1.6-2.5h6.4L16.8 8H20a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 20H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 8Z"/><circle cx="12" cy="13.5" r="3.4"/>',
     pin: '<path d="M12 21s6.5-5.6 6.5-11a6.5 6.5 0 1 0-13 0c0 5.4 6.5 11 6.5 11Z"/><circle cx="12" cy="10" r="2.2"/>',
@@ -135,8 +136,8 @@
             <button class="orb-btn" id="btn-walk" title="进入走路模式（地面第一人称漫步）" aria-label="切换走路模式" aria-pressed="false">
               <span class="orb-ic">${icon("walk")}</span>
             </button>
-            <button class="orb-btn" id="btn-time" title="切换暮色黄昏 / 午后晴空" aria-label="切换光影天气">
-              <span class="orb-ic">${icon("dusk")}</span>
+            <button class="orb-btn active" id="btn-time" title="切换季节与光影（暴雪圣诞 / 午后晴空 / 暮色黄昏）" aria-label="切换光影天气">
+              <span class="orb-ic">${icon("snow")}</span>
             </button>
             <button class="orb-btn" id="btn-settings" title="设置与更多功能" aria-label="打开设置" aria-expanded="false" aria-controls="settings-pop">
               <span class="orb-ic">${icon("settings")}</span>
@@ -147,6 +148,12 @@
 
         <!-- Lightweight Settings Popover -->
         <div class="settings-pop" id="settings-pop" hidden role="menu" aria-label="校园漫游设置">
+          <div class="pop-theme-row" role="group" aria-label="季节与天色主题">
+            <button class="pop-theme-btn active" data-theme-pick="christmas" type="button">${icon("snow")}<span>暴雪圣诞</span></button>
+            <button class="pop-theme-btn" data-theme-pick="day" type="button">${icon("sun")}<span>午后晴空</span></button>
+            <button class="pop-theme-btn" data-theme-pick="dusk" type="button">${icon("dusk")}<span>暮色黄昏</span></button>
+          </div>
+          <div class="pop-sep" aria-hidden="true"></div>
           <label class="pop-switch" role="menuitemcheckbox" aria-checked="false">
             <span class="pop-item-left">${icon("walk")}<span>走路模式</span></span>
             <input type="checkbox" id="toggle-walk" />
@@ -391,7 +398,8 @@
   let data = null;
   let assetUrl = (p) => p;
   let currentSpot = null;
-  let isDusk = false;
+  const _urlTheme = new URLSearchParams(location.search).get("theme");
+  let currentTheme = ["day", "dusk", "christmas"].includes(_urlTheme) ? _urlTheme : "christmas";
   let isWalkMode = false;
   let labelsVisible = true;
   let tourTimer = null;
@@ -1421,20 +1429,49 @@
       openModal("album-modal");
     };
 
-    $("#btn-time").onclick = () => {
-      if (!world) return;
-      isDusk = !isDusk;
-      const theme = isDusk ? "dusk" : "day";
+    const THEME_META = {
+      christmas: { color: "#18212c", ic: "snow", label: "暴雪圣诞", toast: "暴雪暮色降临，浓烈圣诞灯火已点亮整座合师校园。" },
+      day:       { color: "#e8eee7", ic: "sun",  label: "午后晴空", toast: "切回午后晴空。" },
+      dusk:      { color: "#251f1b", ic: "dusk", label: "暮色黄昏", toast: "暮色降临，夕阳正洒满校园。" },
+    };
+    const THEME_ORDER = ["christmas", "day", "dusk"];
+
+    function applyTheme(theme, silent = false) {
+      if (!THEME_META[theme]) theme = "christmas";
+      currentTheme = theme;
+      const cfg = THEME_META[theme];
       document.documentElement.dataset.theme = theme;
       const meta = $("#theme-meta");
-      if (meta) meta.content = isDusk ? "#251f1b" : "#e8eee7";
-      world.setTime(theme);
+      if (meta) meta.content = cfg.color;
+      if (world && world.setTime) world.setTime(theme);
       const btn = $("#btn-time");
-      btn.classList.toggle("active", isDusk);
-      btn.querySelector(".orb-ic").innerHTML = icon(isDusk ? "sun" : "dusk");
-      btn.title = isDusk ? "切回午后晴空" : "切换暮色黄昏";
-      toast(isDusk ? "暮色降临，夕阳正洒满校园。" : "切回午后晴空。");
+      if (btn) {
+        btn.classList.toggle("active", theme !== "day");
+        btn.querySelector(".orb-ic").innerHTML = icon(cfg.ic);
+        const nextTheme = THEME_ORDER[(THEME_ORDER.indexOf(theme) + 1) % THEME_ORDER.length];
+        btn.title = `当前：${cfg.label}（点击切换至${THEME_META[nextTheme].label}）`;
+      }
+      $$("[data-theme-pick]").forEach((el) => {
+        el.classList.toggle("active", el.dataset.themePick === theme);
+      });
+      if (!silent) toast(cfg.toast);
+    }
+
+    $("#btn-time").onclick = () => {
+      if (!world) return;
+      const next = THEME_ORDER[(THEME_ORDER.indexOf(currentTheme) + 1) % THEME_ORDER.length];
+      applyTheme(next, false);
     };
+
+    $$("[data-theme-pick]").forEach((el) => {
+      el.onclick = () => {
+        if (!world) return;
+        applyTheme(el.dataset.themePick, false);
+        setSettingsOpen(false);
+      };
+    });
+
+    window.__HEPU_APPLY_THEME__ = applyTheme;
 
     $("#btn-overview").onclick = () => {
       if (!world) return;
@@ -1451,7 +1488,7 @@
       const dataUrl = world.capture();
       $("#postcard-img").src = dataUrl;
       const place = currentSpot ? currentSpot.name : "校园全景";
-      const mood = isDusk ? "暮色黄昏" : "午后晴空";
+      const mood = currentTheme === "christmas" ? "暴雪圣诞" : currentTheme === "dusk" ? "暮色黄昏" : "午后晴空";
       $("#postcard-caption").textContent = `合浦师范 · ${place} · ${mood}`;
       $("#postcard-save").href = dataUrl;
       $("#postcard-save").download = `合师漫游-${place}-${Date.now()}.png`;
@@ -1753,6 +1790,7 @@
       if (lblRow) lblRow.setAttribute("aria-checked", String(labelsVisible));
 
       bindEvents();
+      if (window.__HEPU_APPLY_THEME__) window.__HEPU_APPLY_THEME__(currentTheme, true);
       finishLoaderTransition();
 
       window.__HEPU_SCENE__ = { world, data, publishedEdits, assetUrl };
@@ -1761,7 +1799,7 @@
           ...world.getState(),
           selected: currentSpot ? currentSpot.id : null,
           labels: labelsVisible,
-          theme: isDusk ? "dusk" : "day",
+          theme: currentTheme,
         }),
         ready: true,
       };

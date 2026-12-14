@@ -4215,8 +4215,981 @@ function no(i,e,t){
   const u=URL.createObjectURL(new Blob(n,{type:"text/javascript"}));
   try{return await Oi(u,e)}finally{URL.revokeObjectURL(u)}
 }async function hv(i){let d=window.__HEPU_CAMPUS_DATA__;if(d&&d.__ready)d=await d.__ready;if(d&&d.buildings)return d;i==null||i("正在读取校园数据文件");try{d=await Oi(ht("/data/campus.js"),"__HEPU_CAMPUS_DATA__");if(d&&d.__ready)d=await d.__ready;return d}catch(e){const t=await fetch(ht("/data/campus.json"));if(!t.ok)throw new Error("校园数据载入失败");return t.json()}}function __decB91(s){const A="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$%&()*+,./:;<=>?@[]^_`{|}~'",L=new Int16Array(128).fill(-1);for(let k=0;k<91;k++)L[A.charCodeAt(k)]=k;const o=new Uint8Array(Math.ceil(s.length*.82)+4);let p=0,v=-1,b=0,n=0;for(let k=0;k<s.length;k++){const c=L[s.charCodeAt(k)];if(c<0)continue;if(v<0)v=c;else{v+=c*91;b|=v<<n;n+=(v&8191)>88?13:14;do{o[p++]=b&255;b>>=8;n-=8}while(n>7);v=-1}}if(v>=0)o[p++]=(b|(v<<n))&255;return o.subarray(0,p)}
-async function dv(i,e){var _;const t=new V_;if(globalThis.__HEPU_MESHOPT_DECODER__){await globalThis.__HEPU_MESHOPT_DECODER__.ready;t.setMeshoptDecoder(globalThis.__HEPU_MESHOPT_DECODER__)}const n=i.replace(/\.glb$/,""),s="__HEPU_GLB__"+i.split("/").pop().replace(/\.glb$/,"").replace(/[^A-Za-z0-9]/g,"_"),r=performance.now();if(window[s]===void 0)for(const g of[".glb.gz.js",".glb.js"]){const p=n+g,b=p.split("/").pop(),y=g===".glb.gz.js"?"压缩包":"兼容包";e(`正在载入校园模型包（${b} · ${y}）`,0,4);let x=0;try{await Ph(ht(p),s,(w,C,I)=>{x=w,e("下载模型",sr*(C?Math.min(1,w/C):0),4,Fl(w,C,I),{stage:"download",pct:C?Math.min(1,w/C):0,loaded:w,total:C,elapsed:I})})===null&&(e("读取本地模型",sr,4,"",{stage:"download",pct:.5,loaded:0,total:32406000}),await Oi(ht(p),s)),e("模型下载完成",sr,4,"",{stage:"download",pct:1,loaded:x||32406000,total:x||32406000});break}catch(A){}}const o=(_=window[Nl])==null?void 0:_.parts;if(o!=null&&o.length&&Array.isArray(window[s])){const g=[],p=o.reduce((y,x)=>y+x.bytes,0);let b=0;for(let y=0;y<o.length;y++){const x=o[y],A=n.slice(0,n.lastIndexOf("/")+1)+x.file;delete window.__HEPU_GLB_PART__;const w=location.protocol==="file:",C=S=>e(`正在${w?"读取":"下载"}校园模型（${y+1}/${o.length}）`,sr*(b+S)/p,4,w?"此环境无法统计传输进度":Fl(b+S,p,performance.now()-r));C(0),await Ph(ht(A),"__HEPU_GLB_PART__",C)===null&&await Oi(ht(A),"__HEPU_GLB_PART__");const E=window.__HEPU_GLB_PART__;if(typeof E!="string"||E.length!==x.characters)throw new Error("校园模型分段不完整");g.push(E),b+=x.bytes,C(0),delete window.__HEPU_GLB_PART__}window[s]=g.join("")}const a=window[s];if(a===void 0)return await t.loadAsync(ht(i),g=>{const p=g.total||0;e("正在下载校园模型（campus.glb）",p?sr*g.loaded/p:0,4,p?Fl(g.loaded,p,performance.now()-r):"")});const l=window[Nl],c=(l==null?void 0:l.encoding)||(typeof a=="string"?"base64":Array.isArray(a)?"bytes":"gzip"),u=Number(l==null?void 0:l.bytes)||0,h=l!=null&&l.packed?l.packed>=1048576?`${(l.packed/1048576).toFixed(1)} MB`:`${l.packed} B`:null,f=u?`${(u/1048576).toFixed(1)} MB`:null,d=c.startsWith("gzip")?`正在解压校园模型（gzip${h?` ${h}`:""}${f?` → ${f}`:""}）`:c==="base64"?`正在解码校园模型（base64${h?` ${h} 字符`:""}${f?` → ${f}`:""}）`:"正在转换校园模型数据";e(d,Ch,5);const m=await fv(a,l,c,(g,p)=>e("解压模型",Ch+av*g,5,"",{stage:"decompress",pct:Math.min(1,g),restored:p,total:u||39700000}));e("解压完成",Ch+av,5,"",{stage:"decompress",pct:1,restored:u||39700000,total:u||39700000});return e("解析场景网格",1,6,"",{stage:"build",pct:.12}),delete window[s],delete window[Nl],await new Promise((g,p)=>t.parse(m,"",g,p))}async function fv(i,e,t,n){const s=t==="gzip-b91"?await Lh(__decB91(i),Number(e==null?void 0:e.bytes)||0,n):t==="gzip-base64"?await Lh(Ol(i,{bytes:e==null?void 0:e.packed},r=>n==null?void 0:n(r*.12,0)),Number(e==null?void 0:e.bytes)||0,n):t==="gzip"?await Lh(pv(i,n),Number(e==null?void 0:e.bytes)||0,n):Ol(i,e,n);return s.buffer.slice(s.byteOffset,s.byteOffset+s.byteLength)}function pv(i,e){const t=new Uint8Array(i.length),n=Math.max(1,Math.ceil(i.length/10));for(let s=0;s<i.length;s++)t[s]=i.charCodeAt(s)&255,e&&s%n===0&&e(s/i.length*.12,0);return t}function mv(i){const e=i.trim();return e.length>1&&e[0]==='"'&&e[e.length-1]==='"'?e.slice(1,-1):e}function Ol(i,e,t){if(Array.isArray(i)&&(e==null?void 0:e.kind)==="base64-chunks"){const f=new Uint8Array(Number(e.bytes)),d=f.length;let m=0;for(const _ of i){const g=Ol(_,null,(p,b)=>t==null?void 0:t((m+b)/d,m+b));f.set(g,m),m+=g.length}if(m!==d)throw new Error("Model pack byte count mismatch");return f}if(Array.isArray(i))return new Uint8Array(i);const n=(e==null?void 0:e.kind)==="json"?i:mv(i),s=Number(e==null?void 0:e.bytes)||0,r=typeof Uint8Array.fromBase64=="function",o=Math.ceil(3*1024*1024/3)*4,a=[];let l=0,c=0;for(let f=0;f<n.length;f+=o){const d=r?Uint8Array.fromBase64(n.slice(f,f+o)):gv(n.slice(f,f+o));a.push(d),l+=d.length;const m=performance.now();t&&(m-c>120||f+o>=n.length)&&(c=m,t(s?Math.min(1,l/s):f/n.length*.12,l))}const u=new Uint8Array(l);let h=0;for(const f of a)u.set(f,h),h+=f.length;return u}function gv(i){const e=atob(i),t=new Uint8Array(e.length);for(let n=0;n<e.length;n++)t[n]=e.charCodeAt(n);return t}async function Lh(i,e,t){if(typeof DecompressionStream!="function")throw new Error("当前浏览器不支持解压校园模型，请使用较新的浏览器打开。");const n=new Blob([i]).stream().pipeThrough(new DecompressionStream("gzip")).getReader(),s=[];let r=0,o=0;for(;;){const{value:c,done:u}=await n.read();if(u)break;s.push(c),r+=c.length;const h=performance.now();t&&h-o>35&&(o=h,t(.12+.88*(e?Math.min(1,r/e):0),r))}t==null||t(1,r);const a=new Uint8Array(r);let l=0;for(const c of s)a.set(c,l),l+=c.length;return a}const _v=["planting","gate-approach","dongpo-surroundings"];async function xv(){const i=e=>e&&typeof e=="object"&&typeof e.items=="object"?e:Dl();if(window.__HEPU_PLANTING_EDITS__)return i(window.__HEPU_PLANTING_EDITS__);if(location.protocol!=="file:")try{const e=await fetch(ht("/data/planting-edits.json"),{cache:"no-store"});if(e.ok)return i(await e.json())}catch(e){}try{return i(await Oi(ht("/data/planting-edits.js"),"__HEPU_PLANTING_EDITS__"))}catch(e){return Dl()}}async function vv(i,e,t,n={}){function s(){return new Promise(F=>{let z=!1;const ee=()=>{z||(z=!0,F())};requestAnimationFrame(ee),setTimeout(ee,50)})}const r=new gf;r.background=new ke("#e8eee7"),r.fog=new Na("#e8eee7",650,1500);let o;try{o=new A_({antialias:!0,alpha:!1,logarithmicDepthBuffer:!0,preserveDrawingBuffer:!1,powerPreference:"high-performance"})}catch(F){throw new Error("当前浏览器无法启动 WebGL，请启用硬件加速后重新打开。")}o.setPixelRatio(Math.min(devicePixelRatio,1.7)),o.shadowMap.enabled=!0,o.shadowMap.autoUpdate=!1,o.shadowMap.needsUpdate=!0,o.shadowMap.type=$l,o.outputColorSpace=bt,o.toneMapping=Zl,o.toneMappingExposure=1.03,i.appendChild(o.domElement),o.domElement.id="campus-canvas",o.domElement.setAttribute("aria-label","校园三维场景，拖动旋转，滚轮缩放");const a=new jt(43,1,.25,2200);a.position.set(290,275,330);const l=new C_(a,o.domElement);l.target.set(-40,0,0),l.enableDamping=!0,l.dampingFactor=.075,l.maxPolarAngle=Math.PI*.485,l.minDistance=8,l.maxDistance=1100,l.zoomSpeed=.8,l.panSpeed=.7;const c=new Ex;c.domElement.className="scene-labels",i.appendChild(c.domElement);const u=new lp("#f9fcff","#81925e",1.6);r.add(u);const h=new Qa("#fff0d2",2.25);h.position.set(-100,230,110),h.castShadow=!0,h.shadow.mapSize.set(2048,2048),h.shadow.camera.left=-310,h.shadow.camera.right=310,h.shadow.camera.top=310,h.shadow.camera.bottom=-310,h.shadow.camera.near=1,h.shadow.camera.far=650,h.shadow.normalBias=.35,h.shadow.bias=-35e-5,r.add(h),r.add(h.target);const f=new Qa("#d4edff",.5);f.position.set(170,100,-100),r.add(f);const d=new Rt(new hs(1e4,1e4),new Pi({color:"#d5d8be",roughness:1}));d.rotation.x=-Math.PI/2,d.position.y=-2.8,d.receiveShadow=!0,r.add(d);let m=412;const _=()=>(m=m*1664525+1013904223>>>0,m/4294967296),g=(F,z)=>e.waterBodies.some(ee=>pi(F,z,ee.polygon)&&!ee.holes.some(de=>pi(F,z,de))),p=[];let b=null;for(let F=0;F<24;F++){const z=-245+_()*140,ee=-60+_()*180;if(!g(z,ee))continue;const de=new Rt(new ja(1.9,1.94,40),new qn({color:"#c0d6c0",transparent:!0,opacity:.11,depthWrite:!1,side:sn}));de.rotation.x=-Math.PI/2,de.position.set(z,-1.84,ee),r.add(de),p.push(de)}const y=.13,x=.49;t.progress("正在生成地形、湖面与绿地区块",.12,3);const A=await dv(ht("/models/campus.glb"),(F,z,ee,de,me)=>t.progress(F,y+x*z,ee,de,me));A.scene.updateMatrixWorld(!0);const w=new Map,C=new Set,I=new Set;for(const F of A.scene.children)_v.includes(F.name)&&F.traverse(z=>{z.isMesh&&C.add(z)});const E=new Set((e.roads||[]).filter(F=>!wh(F)).map(F=>F.id));for(const F of A.scene.children)E.has(F.name)&&F.traverse(z=>{z.isMesh&&I.add(z)});const __smoothRe=/leaf|palm|bark|root|lotus|op13|croton|bush|hedge|canopy|rachis|pine|banyan|frond|crown|trunk|stem|seed|petal|foliage|twig|willow|flower|dp-|cycad|needle|sheath|scar|areca|cycas|sage|olive|moss|variegated|tree/i;
-const __noCastRe=/^(?:water|lake|pond|ground-|line$|track$|asphalt$|paving$|green$|sport-rubber|sport-sand|sport-court|sport-pavers|sport-grass|sport-flag-stone|campus-edge|soil)/i;
+async function dv(i,e){var _;const t=new V_;if(globalThis.__HEPU_MESHOPT_DECODER__){await globalThis.__HEPU_MESHOPT_DECODER__.ready;t.setMeshoptDecoder(globalThis.__HEPU_MESHOPT_DECODER__)}const n=i.replace(/\.glb$/,""),s="__HEPU_GLB__"+i.split("/").pop().replace(/\.glb$/,"").replace(/[^A-Za-z0-9]/g,"_"),r=performance.now();
+if(window[s]===void 0&&location.protocol!=="file:"){try{e("下载模型",0,4,"",{stage:"download",pct:0,loaded:0,total:6800000});const res=await fetch(ht(i),{cache:"no-cache"});if(res.ok){const tot=Number(res.headers.get("content-length"))||0;let buf;if(res.body&&tot){const rd=res.body.getReader(),ch=[];let ld=0,lt=0;for(;;){const{value:v,done:dn}=await rd.read();if(dn)break;ch.push(v);ld+=v.length;const now=performance.now();if(now-lt>80){lt=now;e("下载模型",sr*Math.min(1,ld/tot),4,Fl(ld,tot,now-r),{stage:"download",pct:Math.min(1,ld/tot),loaded:ld,total:tot,elapsed:now-r});}}const out=new Uint8Array(ld);let off=0;for(const v of ch)out.set(v,off),off+=v.length;buf=out.buffer;}else{buf=await res.arrayBuffer();}e("解析场景网格",1,6,"",{stage:"build",pct:.12});return await new Promise((g,p)=>t.parse(buf,"",g,p));}}catch(err){}}
+if(window[s]===void 0)for(const g of[".glb.gz.js",".glb.js"]){const p=n+g,b=p.split("/").pop(),y=g===".glb.gz.js"?"压缩包":"兼容包";e(`正在载入校园模型包（${b} · ${y}）`,0,4);let x=0;try{await Ph(ht(p),s,(w,C,I)=>{x=w,e("下载模型",sr*(C?Math.min(1,w/C):0),4,Fl(w,C,I),{stage:"download",pct:C?Math.min(1,w/C):0,loaded:w,total:C,elapsed:I})})===null&&(e("读取本地模型",sr,4,"",{stage:"download",pct:.5,loaded:0,total:32406000}),await Oi(ht(p),s)),e("模型下载完成",sr,4,"",{stage:"download",pct:1,loaded:x||32406000,total:x||32406000});break}catch(A){}}const o=(_=window[Nl])==null?void 0:_.parts;if(o!=null&&o.length&&Array.isArray(window[s])){const g=[],p=o.reduce((y,x)=>y+x.bytes,0);let b=0;for(let y=0;y<o.length;y++){const x=o[y],A=n.slice(0,n.lastIndexOf("/")+1)+x.file;delete window.__HEPU_GLB_PART__;const w=location.protocol==="file:",C=S=>e(`正在${w?"读取":"下载"}校园模型（${y+1}/${o.length}）`,sr*(b+S)/p,4,w?"此环境无法统计传输进度":Fl(b+S,p,performance.now()-r));C(0),await Ph(ht(A),"__HEPU_GLB_PART__",C)===null&&await Oi(ht(A),"__HEPU_GLB_PART__");const E=window.__HEPU_GLB_PART__;if(typeof E!="string"||E.length!==x.characters)throw new Error("校园模型分段不完整");g.push(E),b+=x.bytes,C(0),delete window.__HEPU_GLB_PART__}window[s]=g.join("")}const a=window[s];if(a===void 0)return await t.loadAsync(ht(i),g=>{const p=g.total||0;e("正在下载校园模型（campus.glb）",p?sr*g.loaded/p:0,4,p?Fl(g.loaded,p,performance.now()-r):"")});const l=window[Nl],c=(l==null?void 0:l.encoding)||(typeof a=="string"?"base64":Array.isArray(a)?"bytes":"gzip"),u=Number(l==null?void 0:l.bytes)||0,h=l!=null&&l.packed?l.packed>=1048576?`${(l.packed/1048576).toFixed(1)} MB`:`${l.packed} B`:null,f=u?`${(u/1048576).toFixed(1)} MB`:null,d=c.startsWith("gzip")?`正在解压校园模型（gzip${h?` ${h}`:""}${f?` → ${f}`:""}）`:c==="base64"?`正在解码校园模型（base64${h?` ${h} 字符`:""}${f?` → ${f}`:""}）`:"正在转换校园模型数据";e(d,Ch,5);const m=await fv(a,l,c,(g,p)=>e("解压模型",Ch+av*g,5,"",{stage:"decompress",pct:Math.min(1,g),restored:p,total:u||39700000}));e("解压完成",Ch+av,5,"",{stage:"decompress",pct:1,restored:u||39700000,total:u||39700000});return e("解析场景网格",1,6,"",{stage:"build",pct:.12}),delete window[s],delete window[Nl],await new Promise((g,p)=>t.parse(m,"",g,p))}async function fv(i,e,t,n){const s=t==="gzip-b91"?await Lh(__decB91(i),Number(e==null?void 0:e.bytes)||0,n):t==="gzip-base64"?await Lh(Ol(i,{bytes:e==null?void 0:e.packed},r=>n==null?void 0:n(r*.12,0)),Number(e==null?void 0:e.bytes)||0,n):t==="gzip"?await Lh(pv(i,n),Number(e==null?void 0:e.bytes)||0,n):Ol(i,e,n);return s.buffer.slice(s.byteOffset,s.byteOffset+s.byteLength)}function pv(i,e){const t=new Uint8Array(i.length),n=Math.max(1,Math.ceil(i.length/10));for(let s=0;s<i.length;s++)t[s]=i.charCodeAt(s)&255,e&&s%n===0&&e(s/i.length*.12,0);return t}function mv(i){const e=i.trim();return e.length>1&&e[0]==='"'&&e[e.length-1]==='"'?e.slice(1,-1):e}function Ol(i,e,t){if(Array.isArray(i)&&(e==null?void 0:e.kind)==="base64-chunks"){const f=new Uint8Array(Number(e.bytes)),d=f.length;let m=0;for(const _ of i){const g=Ol(_,null,(p,b)=>t==null?void 0:t((m+b)/d,m+b));f.set(g,m),m+=g.length}if(m!==d)throw new Error("Model pack byte count mismatch");return f}if(Array.isArray(i))return new Uint8Array(i);const n=(e==null?void 0:e.kind)==="json"?i:mv(i),s=Number(e==null?void 0:e.bytes)||0,r=typeof Uint8Array.fromBase64=="function",o=Math.ceil(3*1024*1024/3)*4,a=[];let l=0,c=0;for(let f=0;f<n.length;f+=o){const d=r?Uint8Array.fromBase64(n.slice(f,f+o)):gv(n.slice(f,f+o));a.push(d),l+=d.length;const m=performance.now();t&&(m-c>120||f+o>=n.length)&&(c=m,t(s?Math.min(1,l/s):f/n.length*.12,l))}const u=new Uint8Array(l);let h=0;for(const f of a)u.set(f,h),h+=f.length;return u}function gv(i){const e=atob(i),t=new Uint8Array(e.length);for(let n=0;n<e.length;n++)t[n]=e.charCodeAt(n);return t}async function Lh(i,e,t){if(typeof DecompressionStream!="function")throw new Error("当前浏览器不支持解压校园模型，请使用较新的浏览器打开。");const n=new Blob([i]).stream().pipeThrough(new DecompressionStream("gzip")).getReader(),s=[];let r=0,o=0;for(;;){const{value:c,done:u}=await n.read();if(u)break;s.push(c),r+=c.length;const h=performance.now();t&&h-o>35&&(o=h,t(.12+.88*(e?Math.min(1,r/e):0),r))}t==null||t(1,r);const a=new Uint8Array(r);let l=0;for(const c of s)a.set(c,l),l+=c.length;return a}const _v=["planting","gate-approach","dongpo-surroundings"];async function xv(){const i=e=>e&&typeof e=="object"&&typeof e.items=="object"?e:Dl();if(window.__HEPU_PLANTING_EDITS__)return i(window.__HEPU_PLANTING_EDITS__);if(location.protocol!=="file:")try{const e=await fetch(ht("/data/planting-edits.json"),{cache:"no-store"});if(e.ok)return i(await e.json())}catch(e){}try{return i(await Oi(ht("/data/planting-edits.js"),"__HEPU_PLANTING_EDITS__"))}catch(e){return Dl()}}async function vv(i,e,t,n={}){function s(){return new Promise(F=>{let z=!1;const ee=()=>{z||(z=!0,F())};requestAnimationFrame(ee),setTimeout(ee,50)})}const r=new gf;
+let o;try{o=new A_({antialias:!0,alpha:!1,logarithmicDepthBuffer:!1,preserveDrawingBuffer:!1,powerPreference:"high-performance"})}catch(F){throw new Error("当前浏览器无法启动 WebGL，请启用硬件加速后重新打开。")}o.setPixelRatio(Math.min(devicePixelRatio||1,window.innerWidth>1920?1.25:1.35)),o.shadowMap.enabled=!0,o.shadowMap.autoUpdate=!1,o.shadowMap.needsUpdate=!0,o.shadowMap.type=$l,o.outputColorSpace=bt,o.toneMapping=Zl,o.toneMappingExposure=.94,i.appendChild(o.domElement),o.domElement.id="campus-canvas",o.domElement.setAttribute("aria-label","校园三维场景，拖动旋转，滚轮缩放");
+// === HEPU PHOTOREALISM ENGINE: SKY + PMREM IBL + 4096 SHADOWS + WATER + PBR + FOLIAGE ===
+let __rSeed=7919;
+const __rRand=()=>(__rSeed=(__rSeed*1664525+1013904223)>>>0,__rSeed/4294967296);
+const __rHash2=(x,y)=>{const n=Math.sin(x*127.1+y*311.7)*43758.5453123;return n-Math.floor(n);};
+const __rNoise2=(x,y)=>{const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy,ux=fx*fx*(3-2*fx),uy=fy*fy*(3-2*fy);const a=__rHash2(ix,iy),b=__rHash2(ix+1,iy),c=__rHash2(ix,iy+1),d=__rHash2(ix+1,iy+1);return a+(b-a)*ux+(c-a)*uy+(a-b-c+d)*ux*uy;};
+const __rFbm2=(x,y,oct=4)=>{let v=0,amp=.5,freq=1;for(let k=0;k<oct;k++){v+=amp*__rNoise2(x*freq,y*freq);freq*=2.03;amp*=.5;}return v;};
+const __rSunDayDir=new L(-125-(-50),205,118-10).normalize();
+const __rSunDuskDir=new L(-225-(-50),52,125-10).normalize();
+function __makeSkyTexture(isDusk){
+  const W=512,H=256,cv=document.createElement("canvas");cv.width=W;cv.height=H;
+  const ctx=cv.getContext("2d"),img=ctx.createImageData(W,H),dat=img.data;
+  const sDir=isDusk?__rSunDuskDir:__rSunDayDir;
+  const lerp3=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+  const clamp01=v=>v<0?0:v>1?1:v;
+  const zen=isDusk?[48,68,124]:[38,104,192];
+  const mid=isDusk?[154,112,148]:[96,162,226];
+  const hor=isDusk?[240,176,120]:[188,218,238];
+  const gndH=isDusk?[224,168,120]:[184,212,232];
+  const gndL=isDusk?[84,74,58]:[102,118,88];
+  const cldLit=isDusk?[255,212,164]:[252,253,250];
+  const cldShd=isDusk?[126,96,124]:[160,188,218];
+  const sunCore=isDusk?[255,232,174]:[255,252,236];
+  const sunGlow=isDusk?[255,156,82]:[255,234,188];
+  for(let y=0;y<H;y++){
+    const v=(y+.5)/H;
+    const phi=(.5-v)*Math.PI;
+    const sinP=Math.sin(phi),cosP=Math.cos(phi);
+    for(let x=0;x<W;x++){
+      const u=(x+.5)/W;
+      const theta=(u-.5)*Math.PI*2;
+      const dx=Math.cos(theta)*cosP,dy=sinP,dz=Math.sin(theta)*cosP;
+      let col;
+      if(dy>=0){
+        const t1=Math.pow(clamp01(dy),isDusk?.45:.50);
+        const t2=Math.pow(clamp01(dy),isDusk?1.05:1.18);
+        col=lerp3(lerp3(hor,mid,t1),zen,t2);
+        // Tight photographic sun orb + controlled Mie horizon warmth
+        const sdot=Math.max(0,dx*sDir.x+dy*sDir.y+dz*sDir.z);
+        const mie=Math.pow(sdot,isDusk?18:10)*(isDusk?.42:.22);
+        const wide=Math.pow(sdot,isDusk?4:4)*(isDusk?.16:.08);
+        const core=Math.pow(sdot,isDusk?650:520)*(isDusk?.95:.85);
+        const horGlow=Math.pow(1-dy,5)*Math.pow(sdot,2)*(isDusk?.34:.14);
+        col[0]+=sunGlow[0]*(mie+wide+horGlow)+sunCore[0]*core;
+        col[1]+=sunGlow[1]*(mie+wide+horGlow)+sunCore[1]*core;
+        col[2]+=sunGlow[2]*(mie+wide+horGlow)+sunCore[2]*core;
+        // Soft natural cumulus/cirrus clouds
+        if(dy>.035){
+          const invY=1/(dy+.15);
+          const cx=dx*invY*.68+(isDusk?3.2:1.4),cz=dz*invY*.68+(isDusk?2.1:.8);
+          const n1=__rFbm2(cx*1.25,cz*1.25,3);
+          const n2=__rFbm2(cx*2.7+5.1,cz*2.7-3.7,2);
+          const cDen=clamp01((n1*.70+n2*.30-(isDusk?.49:.50))*3.4)*clamp01((dy-.035)*6.0)*clamp01(1.18-dy*.58);
+          if(cDen>.005){
+            const cShade=clamp01(.38+n2*.48+Math.pow(sdot,2)*.38);
+            const cCol=lerp3(cldShd,cldLit,cShade);
+            const k=cDen*(isDusk?.76:.84);
+            col=lerp3(col,cCol,k);
+          }
+        }
+      }else{
+        // Smooth seamless blend across horizon into soft earth bounce (eliminates dark horizon band!)
+        const td=Math.pow(clamp01(-dy*1.8),.75);
+        col=lerp3(gndH,gndL,td);
+      }
+      const idx=(y*W+x)*4;
+      dat[idx]=Math.min(255,Math.max(0,col[0]|0));
+      dat[idx+1]=Math.min(255,Math.max(0,col[1]|0));
+      dat[idx+2]=Math.min(255,Math.max(0,col[2]|0));
+      dat[idx+3]=255;
+    }
+  }
+  ctx.putImageData(img,0,0);
+  const tex=new au(cv);
+  tex.mapping=To;tex.colorSpace=bt;tex.needsUpdate=!0;
+  return tex;
+}
+const __skyDayTex=__makeSkyTexture(!1);
+let __skyDuskTex=null,__envDuskRT=null;
+let __skyWinterTex=null,__envWinterRT=null;
+const __pmrem=new Du(o);
+const __envDayRT=__pmrem.fromEquirectangular(__skyDayTex);
+__pmrem.dispose();
+function __ensureDuskSky(){
+  if(__skyDuskTex)return;
+  __skyDuskTex=__makeSkyTexture(!0);
+  const pm=new Du(o);
+  __envDuskRT=pm.fromEquirectangular(__skyDuskTex);
+  pm.dispose();
+}
+function __makeWinterSkyTexture(){
+  const W=512,H=256,cv=document.createElement("canvas");cv.width=W;cv.height=H;
+  const ctx=cv.getContext("2d"),img=ctx.createImageData(W,H),dat=img.data;
+  const lerp3=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+  const clamp01=v=>v<0?0:v>1?1:v;
+  // Heavy lead-grey to cold steel-blue brooding blizzard twilight sky (no direct sun!)
+  const zen=[26,35,48];
+  const mid=[52,64,79];
+  const hor=[88,99,112];
+  const gndH=[74,84,96];
+  const gndL=[26,33,44];
+  const cldDark=[32,41,54];
+  const cldLight=[106,118,132];
+  for(let y=0;y<H;y++){
+    const v=(y+.5)/H,phi=(.5-v)*Math.PI,sinP=Math.sin(phi),cosP=Math.cos(phi);
+    for(let x=0;x<W;x++){
+      const u=(x+.5)/W,theta=(u-.5)*Math.PI*2;
+      const dx=Math.cos(theta)*cosP,dy=sinP,dz=Math.sin(theta)*cosP;
+      let col;
+      if(dy>=0){
+        const t1=Math.pow(clamp01(dy),.42);
+        const t2=Math.pow(clamp01(dy),1.05);
+        col=lerp3(lerp3(hor,mid,t1),zen,t2);
+        // Brooding overcast turbulent snow-cloud ceiling + slight cold twilight horizon haze
+        const invY=1/(dy+.22);
+        const cx=dx*invY*.55+2.3,cz=dz*invY*.55-1.7;
+        const n1=__rFbm2(cx*1.35,cz*1.35,4);
+        const n2=__rFbm2(cx*3.1+6.2,cz*3.1-4.1,3);
+        const cloudMix=clamp01((n1*.65+n2*.35-.32)*2.1)*clamp01(dy*5.5);
+        const cCol=lerp3(cldDark,cldLight,clamp01(n2*.75+(1-dy)*.32));
+        col=lerp3(col,cCol,cloudMix*.72);
+        // Very subtle misty twilight sheen low on horizon
+        const mist=Math.pow(1-clamp01(dy),4.5)*.38;
+        col=lerp3(col,[102,113,126],mist);
+      }else{
+        const td=Math.pow(clamp01(-dy*1.6),.75);
+        col=lerp3(gndH,gndL,td);
+      }
+      const idx=(y*W+x)*4;
+      dat[idx]=Math.min(255,Math.max(0,col[0]|0));
+      dat[idx+1]=Math.min(255,Math.max(0,col[1]|0));
+      dat[idx+2]=Math.min(255,Math.max(0,col[2]|0));
+      dat[idx+3]=255;
+    }
+  }
+  ctx.putImageData(img,0,0);
+  const tex=new au(cv);
+  tex.mapping=To;tex.colorSpace=bt;tex.needsUpdate=!0;
+  return tex;
+}
+function __ensureWinterSky(){
+  if(__skyWinterTex)return;
+  __skyWinterTex=__makeWinterSkyTexture();
+  const pm=new Du(o);
+  __envWinterRT=pm.fromEquirectangular(__skyWinterTex);
+  pm.dispose();
+}
+r.background=__skyDayTex;
+r.environment=__envDayRT.texture;
+r.fog=new Na("#c4dcf0",520,1650);
+const __rWindDir=new L(-0.82,0,0.57).normalize();
+const __rWarmAnchors=[
+  new ot(3.5, 9.0, -84.0, 34.0),    // 0: Sports Field Giant Christmas Tree
+  new ot(5.0, 4.0, -43.5, 22.0),    // 1: Sports Plaza Market Chalets
+  new ot(38.0, 4.0, -43.5, 20.0),   // 2: East Sports Market Chalets
+  new ot(148.0, 6.0, -77.5, 24.0),  // 3: East Gate Arch & Palms
+  new ot(120.0, 5.0, -77.5, 24.0),  // 4: East Palm Avenue Lamps
+  new ot(97.0, 5.0, -10.0, 22.0),   // 5: East Avenue Palms
+  new ot(-181.5, 5.5, -26.5, 24.0), // 6: Zhongshan Library Waterfront
+  new ot(-155.0, 4.8, 83.2, 24.0),  // 7: Dongpo Pavilion
+  new ot(-145.0, 4.2, 31.0, 20.0),  // 8: Hefeng Island Pavilion
+  new ot(-124.0, 3.6, 98.0, 24.0),  // 9: Lakeside Christmas Market
+  new ot(-125.0, 3.5, -20.0, 22.0), // 10: East Shore Promenade
+  new ot(-195.0, 3.8, 78.0, 22.0),  // 11: West Shore Canteen Promenade
+  new ot(-58.0, 5.5, 29.0, 26.0),   // 12: Teaching 1 & 2 Courtyard
+  new ot(3.5, 5.5, 22.0, 24.0),     // 13: Office Lawn & Palms
+  new ot(-24.0, 5.0, 128.0, 24.0),  // 14: Comprehensive Arcade & South
+  new ot(58.0, 5.0, 39.0, 22.0),    // 15: Dorms Courtyard
+];
+const __rU={
+  uRTime:{value:0},
+  uRSunDir:{value:__rSunDayDir.clone()},
+  uRSunCol:{value:new ke("#fff1d0")},
+  uRSkyTop:{value:new ke("#2c6ec2")},
+  uRSkyHor:{value:new ke("#bad8ee")},
+  uRDeepWater:{value:new ke("#0e3e33")},
+  uRShallowWater:{value:new ke("#226850")},
+  uRFogCol:{value:new ke("#c4dcf0")},
+  uRFogNear:{value:520},
+  uRFogFar:{value:1650},
+  uRIsDusk:{value:0},
+  uRWinter:{value:0},
+  uRWindDir:{value:__rWindDir.clone()},
+  uRWarmLights:{value:__rWarmAnchors},
+};
+const a=new jt(43,1,.6,2500);a.position.set(290,275,330);const l=new C_(a,o.domElement);l.target.set(-40,0,0),l.enableDamping=!0,l.dampingFactor=.075,l.maxPolarAngle=Math.PI*.485,l.minDistance=8,l.maxDistance=1100,l.zoomSpeed=.8,l.panSpeed=.7;const c=new Ex;c.domElement.className="scene-labels",i.appendChild(c.domElement);
+const u=new lp("#bad2ea","#5c6448",.56);r.add(u);
+const h=new Qa("#fff2d6",2.55);h.position.set(-125,205,118),h.target.position.set(-50,0,10),h.castShadow=!0,h.shadow.mapSize.set(2048,2048),h.shadow.camera.left=-245,h.shadow.camera.right=245,h.shadow.camera.top=215,h.shadow.camera.bottom=-215,h.shadow.camera.near=20,h.shadow.camera.far=680,h.shadow.normalBias=.22,h.shadow.bias=-24e-5,h.shadow.radius=1.8,r.add(h),r.add(h.target);
+const f=new Qa("#b4cbe2",.22);f.position.set(185,115,-125),r.add(f);
+// Seamless outer ground plane (grounded natural countryside tone matching campus-edge-transition skirt)
+const __outerGndTex=(()=>{const cv=document.createElement("canvas");cv.width=cv.height=256;const ctx=cv.getContext("2d");ctx.fillStyle="#8e9d76";ctx.fillRect(0,0,256,256);for(let k=0;k<4200;k++){const x=__rRand()*256,y=__rRand()*256,rad=3+__rRand()*16,v=__rRand();ctx.fillStyle=v>.55?"rgba(120,138,96,0.18)":v>.25?"rgba(164,172,138,0.15)":"rgba(98,118,78,0.16)";ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.fill();}const tx=new au(cv);tx.wrapS=tx.wrapT=ni;tx.repeat.set(90,90);tx.colorSpace=bt;tx.anisotropy=o.capabilities.getMaxAnisotropy();return tx;})();
+const __outerGndMat=new Pi({color:"#a5b48f",map:__outerGndTex,roughness:1,metalness:0,envMapIntensity:.06});
+const d=new Rt(new hs(12000,12000),__outerGndMat);d.rotation.x=-Math.PI/2,d.position.y=-2.8,d.receiveShadow=!0,r.add(d);
+// Distant misty Guangxi hills ring (two soft atmospheric mountain ridges melting cleanly into horizon fog)
+const __hillsMat=new Pi({color:"#8fa8b4",roughness:1,metalness:0,envMapIntensity:.04,side:sn});
+const __hillsMesh=(()=>{
+  const segs=128,R1=840,R2=1280,R3=1980,pos=[],idx=[];
+  for(let k=0;k<=segs;k++){
+    const ang=(k/segs)*Math.PI*2,ca=Math.cos(ang),sa=Math.sin(ang);
+    const hNear=22+18*Math.sin(ang*4+0.6)+11*Math.cos(ang*9-0.8)+6*Math.sin(ang*15+1.7);
+    const hFar=42+28*Math.sin(ang*3+1.4)+16*Math.cos(ang*7-0.3)+9*Math.sin(ang*13+2.3);
+    pos.push(-55+ca*R1,-3.0,-10+sa*R1);
+    pos.push(-55+ca*1060,Math.max(12,hNear),-10+sa*1060);
+    pos.push(-55+ca*R2,-3.0,-10+sa*R2);
+    pos.push(-55+ca*1580,Math.max(24,hFar),-10+sa*1580);
+    pos.push(-55+ca*R3,-3.0,-10+sa*R3);
+  }
+  for(let k=0;k<segs;k++){
+    const a=k*5,b=(k+1)*5;
+    for(let j=0;j<4;j++)idx.push(a+j,b+j,a+j+1, b+j,b+j+1,a+j+1);
+  }
+  const g=new Qt;g.setAttribute("position",new Ht(new Float32Array(pos),3));g.setIndex(idx);g.computeVertexNormals();
+  const mesh=new Rt(g,__hillsMat);mesh.castShadow=!1;mesh.receiveShadow=!1;return mesh;
+})();
+r.add(__hillsMesh);
+// Animated photorealistic lake water shader (multi-octave ripples + Schlick Fresnel sky/cloud reflection + sun sparkle glints + shallow/deep jade depth)
+const __waterMat=new ui({
+  name:"hepu-realistic-water",
+  uniforms:__rU,
+  transparent:!0,depthWrite:!0,side:sn,
+  vertexShader:`
+    varying vec3 vWPos;
+    varying float vFogDepth;
+    #include <common>
+    #include <logdepthbuf_pars_vertex>
+    void main(){
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vWPos = wp.xyz;
+      vec4 mvPosition = viewMatrix * wp;
+      vFogDepth = -mvPosition.z;
+      gl_Position = projectionMatrix * mvPosition;
+      #include <logdepthbuf_vertex>
+    }
+  `,
+  fragmentShader:`
+    uniform float uRTime;
+    uniform vec3 uRSunDir;
+    uniform vec3 uRSunCol;
+    uniform vec3 uRSkyTop;
+    uniform vec3 uRSkyHor;
+    uniform vec3 uRDeepWater;
+    uniform vec3 uRShallowWater;
+    uniform vec3 uRFogCol;
+    uniform float uRFogNear;
+    uniform float uRFogFar;
+    uniform float uRIsDusk;
+    uniform float uRWinter;
+    uniform vec3 uRWindDir;
+    varying vec3 vWPos;
+    varying float vFogDepth;
+    #include <common>
+    #include <logdepthbuf_pars_fragment>
+
+    float wHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float wNoise(vec2 p){
+      vec2 i = floor(p), f = fract(p);
+      f = f*f*(3.0-2.0*f);
+      return mix(mix(wHash(i), wHash(i+vec2(1.0,0.0)), f.x),
+                 mix(wHash(i+vec2(0.0,1.0)), wHash(i+vec2(1.0,1.0)), f.x), f.y);
+    }
+
+    float wIceCracks(vec2 p){
+      // Crisp multi-scale ridged fracture lines inside frozen lake black ice!
+      float a = abs(wNoise(p * 0.28) * 2.0 - 1.0);
+      float b = abs(wNoise(p * 0.62 + vec2(7.3, -4.1)) * 2.0 - 1.0);
+      float c = abs(wNoise(p * 1.45 - vec2(2.9, 8.7)) * 2.0 - 1.0);
+      float crack1 = 1.0 - smoothstep(0.0, 0.042, a);
+      float crack2 = (1.0 - smoothstep(0.0, 0.032, b)) * 0.72;
+      float crack3 = (1.0 - smoothstep(0.0, 0.025, c)) * 0.40;
+      return clamp(crack1 + crack2 + crack3, 0.0, 1.0);
+    }
+
+    vec3 wLakeGlow(vec2 p, vec3 N, vec3 V, vec2 lPos, float lH, vec3 lCol, float lRad){
+      vec3 lp = vec3(lPos.x, lH, lPos.y);
+      vec3 toL = lp - vWPos;
+      float dHoriz = length(toL.xz);
+      vec3 L = normalize(toL);
+      // Crisp glossy ice specular reflection streak across frozen black ice!
+      vec3 Nrip = normalize(vec3(N.x * 1.4, 1.0, N.z * 1.4));
+      vec3 H = normalize(L + V);
+      float ndh = max(dot(Nrip, H), 0.0);
+      float coreRibbon = pow(ndh, 120.0) * 2.2;
+      float softStreak = pow(ndh, 28.0) * 0.34;
+      float att = exp(-dHoriz / lRad) * smoothstep(lRad * 1.75, lRad * 0.12, dHoriz);
+      return lCol * (coreRibbon + softStreak) * att;
+    }
+
+    void main(){
+      #include <logdepthbuf_fragment>
+      vec2 p = vWPos.xz;
+      float t = uRTime;
+      float ripScale = mix(1.0, 0.58, uRWinter);
+      // Fast analytical swell + 2-octave capillary ripples
+      float ph1 = p.x*1.25 + p.y*0.58 + t*mix(1.25, 0.85, uRWinter);
+      float ph2 = p.x*-0.72 + p.y*1.55 - t*mix(1.05, 0.72, uRWinter);
+      float h0 = sin(ph1)*0.22 + sin(ph2)*0.19;
+      float c1 = cos(ph1)*0.22, c2 = cos(ph2)*0.19;
+      float nx = -(c1*1.25 - c2*0.72) * 0.08 * ripScale;
+      float nz = -(c1*0.58 + c2*1.55) * 0.08 * ripScale;
+      vec2 wFlow = mix(vec2(t*0.34, -t*0.26), uRWindDir.xz * t * 0.42, uRWinter);
+      float nA = wNoise(p*1.15 + wFlow);
+      float nB = wNoise(p*3.10 - wFlow * 1.45);
+      float nAx = wNoise((p + vec2(0.14, 0.0))*1.15 + wFlow);
+      float nAz = wNoise((p + vec2(0.0, 0.14))*1.15 + wFlow);
+      nx += ((nA - nAx) * 0.34 + (nB - 0.5) * 0.08) * ripScale;
+      nz += ((nA - nAz) * 0.34 - (nB - 0.5) * 0.08) * ripScale;
+      vec3 N = normalize(vec3(nx, 1.0, nz));
+      vec3 V = normalize(cameraPosition - vWPos);
+      float NdotV = max(dot(N, V), 0.001);
+
+      // Physical water Schlick Fresnel (deep icy ink mirror at grazing angles in winter)
+      float fresnel = mix(0.02, 0.06, uRWinter) + 0.92 * pow(1.0 - NdotV, mix(4.6, 3.6, uRWinter));
+
+      // Procedural sky + drifting clouds + lakeside canopy reflection
+      vec3 R = reflect(-V, N);
+      float rUp = clamp(R.y, 0.0, 1.0);
+      vec3 skyRefl = mix(uRSkyHor, uRSkyTop, pow(rUp, 0.55));
+      vec2 cldUv = R.xz / (rUp + 0.22) * 1.15 + vec2(t * 0.008, -t * 0.005);
+      float cld = smoothstep(0.45, 0.76, wNoise(cldUv) * 0.65 + wNoise(cldUv * 2.3 + 4.1) * 0.35);
+      vec3 cldCol = mix(mix(vec3(0.96, 0.98, 1.0), vec3(1.0, 0.84, 0.64), uRIsDusk), vec3(0.32, 0.38, 0.45), uRWinter);
+      skyRefl = mix(skyRefl, cldCol, cld * 0.48 * smoothstep(0.03, 0.28, rUp));
+      float shoreRefl = (1.0 - smoothstep(0.02, 0.24, rUp)) * (0.42 + 0.28 * nA);
+      vec3 treeReflCol = mix(mix(vec3(0.11, 0.27, 0.18), vec3(0.18, 0.20, 0.14), uRIsDusk), vec3(0.06, 0.10, 0.14), uRWinter);
+      skyRefl = mix(skyRefl, treeReflCol, shoreRefl * 0.52);
+
+      // Water body: Guangxi emerald in day/dusk -> deep unfrozen dark ink-steel mirror in blizzard winter!
+      float depthMod = wNoise(p * 0.075);
+      float caust = pow(clamp(nA * 0.58 + nB * 0.42, 0.0, 1.0), 3.0);
+      vec3 waterBody = mix(uRDeepWater, uRShallowWater, clamp(depthMod * 0.90 + 0.08, 0.0, 1.0));
+      waterBody += uRShallowWater * caust * (0.28 * (1.0 - uRIsDusk * 0.45) * (1.0 - uRWinter * 0.85));
+      float sss = pow(clamp(dot(V, -uRSunDir + N * 0.65), 0.0, 1.0), 3.0) * max(0.0, h0 + 0.25);
+      waterBody += vec3(0.08, 0.34, 0.24) * sss * 0.42 * (1.0 - uRWinter);
+
+      vec3 col = mix(waterBody, skyRefl, clamp(fresnel * mix(0.78, 0.88, uRWinter) + 0.06, 0.0, 0.90));
+
+      // Sun specular in day/dusk; disabled in overcast blizzard winter
+      vec3 H = normalize(uRSunDir + V);
+      float NdotH = max(dot(N, H), 0.0);
+      float broadSpec = pow(NdotH, mix(88.0, 48.0, uRIsDusk)) * mix(0.36, 0.72, uRIsDusk);
+      float sharpGlint = pow(NdotH, 360.0) * mix(2.4, 3.2, uRIsDusk);
+      col += uRSunCol * (broadSpec + sharpGlint) * (1.0 - uRWinter);
+
+      // Winter FROZEN ICE DONGPO LAKE: dark translucent black ice + crisp white thermal ice cracks + wind-swept snowdrifts + glossy warm reflections!
+      if (uRWinter > 0.01) {
+        // Nearly flat frozen ice surface normal (only subtle frozen roughness ripples, zero liquid waves!)
+        vec3 Nice = normalize(vec3((nA - nAx) * 0.09, 1.0, (nA - nAz) * 0.09));
+        float fIce = 0.08 + 0.86 * pow(1.0 - max(dot(Nice, V), 0.001), 3.4);
+
+        // Wind-aligned elongated snowdrift bands blown across the frozen lake along uRWindDir!
+        vec2 wU = normalize(uRWindDir.xz);
+        vec2 wV = vec2(-wU.y, wU.x);
+        vec2 driftCoord = vec2(dot(p, wU) * 0.032, dot(p, wV) * 0.13);
+        float driftN = wNoise(driftCoord) * 0.58 + wNoise(driftCoord * 2.4 + vec2(3.1, -2.4)) * 0.28 + wNoise(p * 0.35) * 0.14;
+        // Lotus pond eastern cove (x > -140, z > 28) is heavily frosted milky-white ice with frozen snow crust!
+        float isLotusCove = smoothstep(-144.0, -135.0, p.x) * smoothstep(24.0, 34.0, p.y);
+        float snowCrust = smoothstep(0.46, 0.72, driftN + isLotusCove * 0.24);
+
+        // Deep dark frozen black-ice core with subtle frozen air bubbles & icy steel-teal depth
+        float bubbleN = wNoise(p * 1.8) * 0.5 + wNoise(p * 4.6) * 0.5;
+        float depthIce = wNoise(p * 0.09);
+        vec3 blackIce = mix(vec3(0.06, 0.13, 0.20), vec3(0.14, 0.24, 0.34), depthIce * 0.65 + bubbleN * 0.35);
+        // Subtle icy overcast twilight sky mirror on smooth black ice
+        vec3 iceSky = mix(vec3(0.18, 0.24, 0.32), vec3(0.32, 0.39, 0.47), clamp(fIce, 0.0, 1.0));
+        vec3 iceSurface = mix(blackIce, iceSky, fIce * 0.68);
+
+        // Crisp white/icy-cyan thermal pressure cracks & skate/shoe-scuff streaks inside the ice!
+        float cracks = wIceCracks(p);
+        float scuffs = smoothstep(0.76, 0.90, wNoise(p * 1.35 + vec2(sin(p.y * 0.4), cos(p.x * 0.4)))) * (1.0 - snowCrust) * 0.28;
+        iceSurface = mix(iceSurface, vec3(0.76, 0.86, 0.96), clamp(cracks * 0.78 + scuffs, 0.0, 0.85));
+
+        // Glossy reflections of shore Christmas lights gliding sharply across the exposed black ice!
+        vec3 amber = vec3(2.35, 1.28, 0.42);
+        vec3 gold  = vec3(2.15, 1.52, 0.66);
+        vec3 crim  = vec3(1.65, 0.30, 0.24);
+        vec3 refl = vec3(0.0);
+        refl += wLakeGlow(p, Nice, V, vec2(-182.0, -24.0), 7.5, amber, 36.0);
+        refl += wLakeGlow(p, Nice, V, vec2(-176.0, -14.0), 4.5, gold,  26.0);
+        refl += wLakeGlow(p, Nice, V, vec2(-155.0, 82.0),  6.5, amber, 34.0);
+        refl += wLakeGlow(p, Nice, V, vec2(-169.0, 92.0),  5.2, crim,  26.0);
+        refl += wLakeGlow(p, Nice, V, vec2(-145.0, 31.0),  5.2, amber, 28.0);
+        refl += wLakeGlow(p, Nice, V, vec2(-128.0, -24.0), 3.6, gold,  24.0);
+        refl += wLakeGlow(p, Nice, V, vec2(-122.0, 8.0),   3.6, amber, 24.0);
+        refl += wLakeGlow(p, Nice, V, vec2(-114.0, 44.0),  3.6, gold,  22.0);
+        refl += wLakeGlow(p, Nice, V, vec2(-196.0, 56.0),  4.2, amber, 26.0);
+        refl += wLakeGlow(p, Nice, V, vec2(-196.0, 86.0),  4.2, gold,  26.0);
+        refl += wLakeGlow(p, Nice, V, vec2(-224.0, 46.0),  7.0, amber, 32.0);
+        // Reflections gleam sharply on smooth black ice and diffuse softly on drifted snow patches!
+        iceSurface += refl * mix(1.0, 0.16, snowCrust);
+
+        // Wind-drifted frosted snow patches sitting ON TOP of the frozen ice sheet!
+        vec3 lakeSnow = mix(vec3(0.68, 0.76, 0.85), vec3(0.86, 0.90, 0.96), wNoise(p * 0.45));
+        // Subtle warm bounce on snow-crusted ice near bright shore lamps
+        float nearShoreWarm = exp(-length(p - vec2(-180.0, -18.0)) * 0.065) + exp(-length(p - vec2(-155.0, 78.0)) * 0.065) + exp(-length(p - vec2(-145.0, 31.0)) * 0.085);
+        lakeSnow += vec3(0.42, 0.24, 0.08) * clamp(nearShoreWarm, 0.0, 1.0);
+        vec3 frozenLake = mix(iceSurface, lakeSnow, snowCrust * 0.84);
+
+        col = mix(col, frozenLake, uRWinter);
+      }
+
+      // Distance fog
+      float fogF = smoothstep(uRFogNear, uRFogFar, vFogDepth);
+      col = mix(col, uRFogCol, fogF);
+
+      float alpha = mix(mix(0.86, 0.99, uRWinter), 0.99, fresnel);
+      gl_FragColor = vec4(col, alpha);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }
+  `
+});
+let m=412;const _=()=>(m=m*1664525+1013904223>>>0,m/4294967296),p=[];let b=null;
+const __bumpCache={};
+function __getBump(kind){
+  if(__bumpCache[kind])return __bumpCache[kind];
+  const S=256,cv=document.createElement("canvas");cv.width=cv.height=S;
+  const ctx=cv.getContext("2d");
+  ctx.fillStyle="#808080";ctx.fillRect(0,0,S,S);
+  if(kind==="plaster"){
+    for(let k=0;k<7000;k++){const v=104+(__rRand()*48)|0;ctx.fillStyle=`rgba(${v},${v},${v},0.28)`;ctx.fillRect(__rRand()*S,__rRand()*S,1+__rRand()*2.5,1+__rRand()*2.5);}
+  }else if(kind==="tile"){
+    for(let k=0;k<2200;k++){const v=118+(__rRand()*26)|0;ctx.fillStyle=`rgba(${v},${v},${v},0.2)`;ctx.fillRect(__rRand()*S,__rRand()*S,2,2);}
+    ctx.strokeStyle="#424242";ctx.lineWidth=1.4;
+    for(let k=0;k<=S;k+=32){ctx.beginPath();ctx.moveTo(0,k);ctx.lineTo(S,k);ctx.stroke();}
+    for(let k=0;k<=S;k+=64){ctx.beginPath();ctx.moveTo(k,0);ctx.lineTo(k,S);ctx.stroke();}
+  }else if(kind==="concrete"){
+    for(let k=0;k<9000;k++){const v=92+(__rRand()*72)|0;ctx.fillStyle=`rgba(${v},${v},${v},0.26)`;ctx.fillRect(__rRand()*S,__rRand()*S,1+__rRand()*3,1+__rRand()*2.5);}
+    for(let k=0;k<45;k++){const v=106+(__rRand()*42)|0;ctx.fillStyle=`rgba(${v},${v},${v},0.12)`;ctx.beginPath();ctx.arc(__rRand()*S,__rRand()*S,6+__rRand()*20,0,Math.PI*2);ctx.fill();}
+  }else if(kind==="stone"){
+    for(let k=0;k<6500;k++){const v=80+(__rRand()*96)|0;ctx.fillStyle=`rgba(${v},${v},${v},0.32)`;ctx.fillRect(__rRand()*S,__rRand()*S,1.5+__rRand()*3.5,1.5+__rRand()*3);}
+    ctx.strokeStyle="rgba(48,48,48,0.45)";ctx.lineWidth=1.6;
+    for(let row=0;row<8;row++){const y=row*32;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(S,y);ctx.stroke();const off=(row%2)*32;for(let col=0;col<4;col++){const x=(col*64+off)%S;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+32);ctx.stroke();}}
+  }else if(kind==="bark"){
+    for(let k=0;k<420;k++){const x=__rRand()*S,w=1+__rRand()*3.5,v=62+(__rRand()*118)|0;ctx.fillStyle=`rgba(${v},${v},${v},0.48)`;ctx.fillRect(x,0,w,S);}
+    for(let k=0;k<2200;k++){const v=70+(__rRand()*100)|0;ctx.fillStyle=`rgba(${v},${v},${v},0.24)`;ctx.fillRect(__rRand()*S,__rRand()*S,1+__rRand()*2,6+__rRand()*18);}
+  }else if(kind==="grass"){
+    for(let k=0;k<9500;k++){const v=72+(__rRand()*112)|0;ctx.fillStyle=`rgba(${v},${v},${v},0.34)`;ctx.fillRect(__rRand()*S,__rRand()*S,1.2,2.5+__rRand()*4);}
+  }else if(kind==="roof"){
+    for(let k=0;k<S;k+=16){const g=ctx.createLinearGradient(k,0,k+16,0);g.addColorStop(0,"#505050");g.addColorStop(.5,"#c8c8c8");g.addColorStop(1,"#505050");ctx.fillStyle=g;ctx.fillRect(k,0,16,S);}
+    ctx.strokeStyle="rgba(45,45,45,0.35)";ctx.lineWidth=1.2;for(let y=0;y<=S;y+=32){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(S,y);ctx.stroke();}
+  }
+  const tx=new au(cv);tx.wrapS=tx.wrapT=ni;tx.anisotropy=o.capabilities.getMaxAnisotropy();__bumpCache[kind]=tx;return tx;
+}
+function __attachRealismShader(mat,mode){
+  if(mat.userData.__hepuShader)return;
+  mat.userData.__hepuShader=mode;
+  mat.customProgramCacheKey=()=>"hepu-real-w2-"+mode;
+  mat.onBeforeCompile=(sh)=>{
+    sh.uniforms.uRTime=__rU.uRTime;
+    sh.uniforms.uRSunDir=__rU.uRSunDir;
+    sh.uniforms.uRSunCol=__rU.uRSunCol;
+    sh.uniforms.uRSkyTop=__rU.uRSkyTop;
+    sh.uniforms.uRSkyHor=__rU.uRSkyHor;
+    sh.uniforms.uRWinter=__rU.uRWinter;
+    sh.uniforms.uRWindDir=__rU.uRWindDir;
+    sh.uniforms.uRWarmLights=__rU.uRWarmLights;
+    const isPalmMode=mode==="palm";
+    const isFoliageWind=mode==="foliage"||mode==="palm";
+    sh.vertexShader=sh.vertexShader
+      .replace("#include <common>",`#include <common>\nuniform float uRTime;\nuniform float uRWinter;\nuniform vec3 uRWindDir;\nvarying vec3 vRWorldPos;\nvarying vec3 vRWorldNorm;`)
+      .replace("#include <begin_vertex>",`#include <begin_vertex>
+        vec4 rWp0 = modelMatrix * vec4(transformed, 1.0);
+        vec3 rWn0 = mat3(modelMatrix) * objectNormal;
+        float rWnL = length(rWn0);
+        vRWorldNorm = rWnL > 1e-4 ? (rWn0 / rWnL) : vec3(0.0, 1.0, 0.0);
+        ${isFoliageWind?`if (uRWinter > 0.01) {
+          float wSway = sin(uRTime * 2.3 + rWp0.x * 0.35 + rWp0.z * 0.28) * 0.055 + sin(uRTime * 4.1 + rWp0.x * 0.9) * 0.02;
+          float hFac = clamp((rWp0.y - 1.5) / 10.0, 0.0, 1.0);
+          transformed.xyz += uRWindDir * (wSway * hFac * uRWinter);
+          ${isPalmMode?`transformed.y -= uRWinter * 0.22 * hFac * (0.45 + 0.55 * clamp(vRWorldNorm.y, 0.0, 1.0));`:``}
+          rWp0 = modelMatrix * vec4(transformed, 1.0);
+        }`:``}
+        vRWorldPos = rWp0.xyz;
+      `);
+    const noiseFns=`
+      uniform float uRTime;
+      uniform vec3 uRSunDir;
+      uniform vec3 uRSunCol;
+      uniform vec3 uRSkyTop;
+      uniform vec3 uRSkyHor;
+      uniform float uRWinter;
+      uniform vec3 uRWindDir;
+      uniform vec4 uRWarmLights[16];
+      varying vec3 vRWorldPos;
+      varying vec3 vRWorldNorm;
+      float rHash2(vec2 p){
+        vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+        p3 += dot(p3, p3.yzx + 33.33);
+        return fract((p3.x + p3.y) * p3.z);
+      }
+      float rNoise2(vec2 p){
+        vec2 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(rHash2(i), rHash2(i + vec2(1.0, 0.0)), f.x),
+                   mix(rHash2(i + vec2(0.0, 1.0)), rHash2(i + vec2(1.0, 1.0)), f.x), f.y);
+      }
+      float rFbm(vec2 p){
+        return rNoise2(p) * 0.55 + rNoise2(p * 2.13 + vec2(4.2, -3.1)) * 0.30 + rNoise2(p * 4.71 - vec2(1.9, 6.4)) * 0.15;
+      }
+      float rWarmField(vec3 wp){
+        float w = 0.0;
+        for(int k = 0; k < 16; k++){
+          vec4 a = uRWarmLights[k];
+          float d = length(wp.xz - a.xz);
+          float hAtt = exp(-max(0.0, wp.y - a.y * 0.6) * 0.12);
+          float f = max(0.0, 1.0 - d / a.w);
+          w += f * f * hAtt;
+        }
+        return clamp(w, 0.0, 1.6);
+      }
+    `;
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>",`#include <common>\n${noiseFns}`);
+    if(mode==="lamp"){
+      sh.fragmentShader=sh.fragmentShader
+        .replace("#include <color_fragment>",`#include <color_fragment>
+          if(uRWinter > 0.01){
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.84, 0.56), uRWinter);
+          }
+        `)
+        .replace("#include <emissivemap_fragment>",`#include <emissivemap_fragment>
+          if(uRWinter > 0.01){
+            float pulse = 0.94 + 0.06 * sin(uRTime * 2.2 + vRWorldPos.x * 0.3 + vRWorldPos.z * 0.3);
+            totalEmissiveRadiance += vec3(3.8, 2.25, 0.88) * pulse * uRWinter;
+          }
+        `);
+    }else if(mode==="lotus"){
+      sh.fragmentShader=sh.fragmentShader
+        .replace("#include <color_fragment>",`#include <color_fragment>
+          float rCrownAO = mix(0.66, 1.05, smoothstep(-0.55, 0.78, vRWorldNorm.y));
+          diffuseColor.rgb *= rCrownAO;
+          if(uRWinter > 0.01){
+            float ln = rFbm(vRWorldPos.xz * 0.55);
+            vec3 withered = mix(vec3(0.11, 0.08, 0.055), vec3(0.22, 0.16, 0.11), ln);
+            float snowTop = smoothstep(0.46, 0.84, vRWorldNorm.y * 0.45 + ln * 0.65);
+            vec3 winterCol = mix(withered, vec3(0.74, 0.80, 0.88), snowTop * 0.55);
+            diffuseColor.rgb = mix(diffuseColor.rgb, winterCol, uRWinter);
+          }else{
+            float rLfLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+            diffuseColor.rgb = mix(vec3(rLfLum), diffuseColor.rgb, 1.12);
+          }
+        `);
+    }else if(mode==="foliage"||mode==="palm"){
+      // Botanical foliage: day backlit sun -> winter heavy wet snow crown + hoarfrost + damp dark needles + warm lower bounce!
+      const palmBoost=mode==="palm"?"0.24":"0.08";
+      sh.fragmentShader=sh.fragmentShader
+        .replace("#include <color_fragment>",`#include <color_fragment>
+          float rCrownAO = mix(0.66, 1.05, smoothstep(-0.55, 0.78, vRWorldNorm.y));
+          diffuseColor.rgb *= rCrownAO;
+          if(uRWinter > 0.01){
+            float fn = rFbm(vRWorldPos.xz * 0.42 + vRWorldPos.y * 0.35);
+            float rLfLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+            // Deep cold muted pine-evergreen under-foliage
+            vec3 deepWinterLeaf = mix(vec3(rLfLum * 0.48), diffuseColor.rgb * vec3(0.42, 0.54, 0.50), 0.58);
+            float windRime = smoothstep(0.15, 0.82, dot(normalize(vRWorldNorm), -uRWindDir)) * 0.35;
+            float snowCov = smoothstep(0.08, 0.68, vRWorldNorm.y + fn * 0.48 + ${palmBoost} + windRime);
+            // Extra upper-crown hoarfrost (雾凇) on high branches
+            float crownFrost = smoothstep(4.5, 11.5, vRWorldPos.y) * smoothstep(0.38, 0.78, fn) * 0.42;
+            vec3 snowCol = mix(vec3(0.76, 0.83, 0.91), vec3(0.92, 0.95, 0.99), smoothstep(0.3, 0.85, vRWorldNorm.y));
+            vec3 wFoliage = mix(deepWinterLeaf, snowCol, clamp(snowCov * 0.88 + crownFrost, 0.0, 0.94));
+            diffuseColor.rgb = mix(diffuseColor.rgb, wFoliage, uRWinter);
+          }else{
+            float rLfLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+            diffuseColor.rgb = mix(vec3(rLfLum), diffuseColor.rgb, 1.12);
+          }
+        `)
+        .replace("#include <lights_fragment_end>",`#include <lights_fragment_end>
+          {
+            vec3 rV = normalize(cameraPosition - vRWorldPos);
+            float rBack = pow(clamp(dot(-rV, uRSunDir), 0.0, 1.0), 3.0);
+            float rWrap = clamp(dot(vRWorldNorm, uRSunDir) * 0.5 + 0.5, 0.0, 1.0);
+            float rUp = clamp(vRWorldNorm.y * 0.5 + 0.55, 0.0, 1.0);
+            vec3 rSss = diffuseColor.rgb * vec3(1.15, 1.26, 0.55);
+            reflectedLight.directDiffuse += rSss * uRSunCol * (rBack * 0.22 + rWrap * 0.03) * rUp * (1.0 - uRWinter);
+            if(uRWinter > 0.01){
+              // Warm upward grazing glow on lower crowns near wrapped trunks & lamps!
+              float wf = rWarmField(vRWorldPos);
+              float lowMask = 1.0 - smoothstep(1.5, 8.5, vRWorldPos.y);
+              reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.25, 0.72, 0.28) * (wf * 0.42 + lowMask * wf * 0.35) * uRWinter;
+            }
+          }
+        `);
+    }else if(mode==="bark"){
+      sh.fragmentShader=sh.fragmentShader
+        .replace("#include <color_fragment>",`#include <color_fragment>
+          if(uRWinter > 0.01){
+            float bn = rFbm(vRWorldPos.xz * 1.4 + vRWorldPos.y * 0.8);
+            // Damp darkened espresso wet bark + crisp white windward frost rime!
+            vec3 wetBark = diffuseColor.rgb * vec3(0.42, 0.38, 0.36);
+            float windFrost = smoothstep(0.18, 0.82, dot(normalize(vRWorldNorm), -uRWindDir) + (bn - 0.5) * 0.45);
+            float topSnow = smoothstep(0.45, 0.82, vRWorldNorm.y + (bn - 0.45) * 0.35);
+            vec3 frostedBark = mix(wetBark, vec3(0.84, 0.89, 0.95), clamp(windFrost * 0.62 + topSnow * 0.85, 0.0, 0.88));
+            diffuseColor.rgb = mix(diffuseColor.rgb, frostedBark, uRWinter);
+          }
+        `)
+        .replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
+          if(uRWinter > 0.01){ roughnessFactor = mix(roughnessFactor, 0.48, uRWinter); }
+        `)
+        .replace("#include <lights_fragment_end>",`#include <lights_fragment_end>
+          if(uRWinter > 0.01){
+            float wf = rWarmField(vRWorldPos);
+            float lowerTrunk = 1.0 - smoothstep(0.4, 7.5, vRWorldPos.y);
+            reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.45, 0.82, 0.30) * wf * (0.28 + lowerTrunk * 0.65) * uRWinter;
+          }
+        `);
+    }else if(mode==="roof"){
+      // Glazed clay & ancient pitched roofs: thick sculptural white snow pressing red tiles, letting damp deep-red tile ribs & eaves clearly show!
+      sh.fragmentShader=sh.fragmentShader
+        .replace("#include <color_fragment>",`#include <color_fragment>
+          if(uRWinter > 0.01){
+            float rn = rFbm(vRWorldPos.xz * 0.32 + vRWorldPos.y * 0.22);
+            float tileRib = abs(sin((vRWorldPos.x + vRWorldPos.z) * 14.0)) * 0.16;
+            float rDetail = rNoise2(vRWorldPos.xz * 2.6);
+            float leeBias = dot(normalize(vRWorldNorm), uRWindDir) * 0.10;
+            // Only thick snow on upper/flatter tile slopes; steeper eaves & ridges let rich damp red tiles peek through!
+            float snowM = smoothstep(0.44, 0.82, vRWorldNorm.y + leeBias + (rn - 0.42) * 0.34 - tileRib);
+            vec3 dampTile = diffuseColor.rgb * vec3(0.78, 0.62, 0.60);
+            vec3 snowPuff = mix(vec3(0.76, 0.83, 0.91), vec3(0.94, 0.97, 1.0), 0.5 + 0.5 * rDetail);
+            diffuseColor.rgb = mix(diffuseColor.rgb, mix(dampTile, snowPuff, snowM * 0.88), uRWinter);
+          }
+        `)
+        .replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
+          if(uRWinter > 0.01){
+            float snowR = smoothstep(0.46, 0.80, vRWorldNorm.y);
+            roughnessFactor = mix(roughnessFactor, mix(0.20, 0.74, snowR), uRWinter);
+          }
+        `)
+        .replace("#include <lights_fragment_end>",`#include <lights_fragment_end>
+          if(uRWinter > 0.01){
+            float wf = rWarmField(vRWorldPos);
+            reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.15, 0.68, 0.28) * wf * 0.32 * uRWinter;
+          }
+        `);
+    }else if(mode==="glass"){
+      // Story-filled living warm windows in winter: varied room temps, interior depth, curtains, corner frost, condensation, snowflake papercuts & mini indoor Christmas trees!
+      sh.fragmentShader=sh.fragmentShader
+        .replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
+          float rLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+          float rPane = 1.0 - smoothstep(0.28, 0.56, rLum);
+          roughnessFactor = mix(0.42, 0.06, rPane);
+        `)
+        .replace("#include <color_fragment>",`#include <color_fragment>
+          if(uRWinter > 0.01){
+            float rLumW = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+            float rWPane = 1.0 - smoothstep(0.45, 0.76, rLumW);
+            vec3 coldMullion = mix(diffuseColor.rgb * vec3(0.75, 0.80, 0.86), vec3(0.84, 0.89, 0.95), smoothstep(0.3, 0.75, vRWorldNorm.y));
+            vec3 coldGlass = vec3(0.11, 0.16, 0.23);
+            diffuseColor.rgb = mix(diffuseColor.rgb, mix(coldMullion, coldGlass, rWPane), uRWinter);
+          }
+        `)
+        .replace("#include <emissivemap_fragment>",`#include <emissivemap_fragment>
+          if(uRWinter > 0.01){
+            float rLumE = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+            float rWPane = (1.0 - smoothstep(0.45, 0.76, rLumE)) * (1.0 - smoothstep(0.45, 0.75, abs(vRWorldNorm.y)));
+            vec3 wn = normalize(vRWorldNorm);
+            vec2 wallT = normalize(vec2(-wn.z, wn.x) + vec2(1e-4, 0.0));
+            float uWall = dot(vRWorldPos.xz, wallT);
+            float dWall = dot(vRWorldPos.xz, wn.xz);
+            // Room grid (~3.2m wide x 3.1m floor height)
+            vec2 roomId = vec2(floor(uWall / 3.2) + floor(dWall / 4.5) * 19.3, floor((vRWorldPos.y - 0.3) / 3.1));
+            float rRand = rHash2(roomId);
+            float rRand2 = rHash2(roomId + vec2(37.1, 11.7));
+            float rRand3 = rHash2(roomId + vec2(91.4, 53.2));
+            // Local pane coords (0..1)
+            float px = fract(uWall / 1.6);
+            float py = fract((vRWorldPos.y - 0.3) / 3.1);
+            // ~68% campus windows warmly lit with rich organic variation!
+            float isLit = step(0.30, rRand);
+            // Varied indoor color temperatures: warm-white reading classroom / cozy amber desk lamp / golden chandelier (rich HDR without white clipping!)
+            vec3 cRead  = vec3(1.52, 1.16, 0.68);
+            vec3 cCozy  = vec3(1.82, 0.86, 0.28);
+            vec3 cGold  = vec3(1.68, 1.02, 0.42);
+            vec3 roomCol = rRand2 < 0.38 ? cRead : (rRand2 < 0.76 ? cCozy : cGold);
+            // Interior depth: ceiling warm glow, drawn side curtains, bottom bookshelf/desk silhouette
+            float ceilGlow = smoothstep(0.18, 0.88, py) * 0.45 + 0.55;
+            float curtW = 0.12 + rRand3 * 0.14;
+            float curtain = 1.0 - 0.58 * (1.0 - smoothstep(curtW, curtW + 0.07, min(px, 1.0 - px)));
+            float shelfSil = 1.0 - 0.52 * (1.0 - smoothstep(0.14, 0.24, py)) * step(0.35, rNoise2(vec2(px * 7.0 + rRand * 10.0, roomId.y)));
+            float depthShade = ceilGlow * curtain * shelfSil;
+            vec3 winGlow = roomCol * depthShade * (0.72 + 0.42 * rRand3) * isLit;
+            // Mini twinkling indoor desktop Christmas tree silhouette in ~12% of lit windows!
+            if(isLit > 0.5 && rRand3 > 0.84){
+              float tx = abs(px - 0.52);
+              float ty = clamp((py - 0.16) / 0.52, 0.0, 1.0);
+              float inTree = step(0.16, py) * step(py, 0.68) * step(tx, (1.0 - ty) * 0.18);
+              float tw = 0.5 + 0.5 * sin(uRTime * 4.5 + px * 28.0 + py * 34.0 + rRand * 20.0);
+              vec3 treeDots = mix(vec3(2.8, 0.35, 0.25), vec3(2.8, 2.1, 0.55), step(0.5, fract(py * 11.0 + px * 7.0))) * step(0.82, rNoise2(vec2(px * 22.0, py * 24.0))) * (0.5 + 0.7 * tw);
+              winGlow = mix(winGlow, vec3(0.08, 0.26, 0.14) + treeDots, inTree * 0.85);
+            }
+            // Window snowflake papercut decal (窗花) or hanging star curtain lights on ~34% of lit panes
+            if(isLit > 0.5 && rRand2 > 0.62){
+              vec2 dC = vec2(px - 0.5, py - 0.56);
+              float ang = atan(dC.y, dC.x);
+              float rad = length(dC);
+              float starShape = 0.075 + 0.045 * cos(ang * 6.0);
+              float flake = (1.0 - smoothstep(starShape - 0.012, starShape + 0.012, rad)) * step(0.018, rad);
+              winGlow = mix(winGlow, vec3(2.85, 2.55, 2.10), flake * 0.82);
+            } else if(isLit > 0.5 && rRand2 < 0.24) {
+              // Hanging warm star fairy curtain lights near top of pane!
+              float sx = abs(fract(px * 4.0) - 0.5);
+              float dropH = 0.62 + 0.18 * sin(floor(px * 4.0) * 2.1 + rRand * 6.0);
+              float dotL = (1.0 - smoothstep(0.04, 0.14, sx)) * (1.0 - smoothstep(0.02, 0.06, abs(py - dropH)));
+              float twk = 0.75 + 0.25 * sin(uRTime * 3.8 + floor(px * 4.0) * 1.9 + rRand * 12.0);
+              winGlow += vec3(3.2, 2.35, 1.15) * dotL * twk;
+            }
+            // Delicate lacy icy frost ferns creeping in from the 4 pane corners + warm condensation along bottom sill!
+            float frostN = rFbm(vec2(uWall * 6.5, vRWorldPos.y * 6.5));
+            float cornerDist = length(vec2(px - 0.5, py - 0.5) * vec2(1.15, 1.0));
+            float frostMask = smoothstep(0.46, 0.69, cornerDist + frostN * 0.22);
+            float condFog = (1.0 - smoothstep(0.0, 0.16, py)) * (0.38 + 0.42 * frostN) * isLit;
+            vec3 frostTint = mix(vec3(0.36, 0.47, 0.58), vec3(1.18, 0.92, 0.66), isLit * 0.75);
+            winGlow = mix(winGlow, frostTint, clamp(frostMask * 0.52 + condFog * 0.38, 0.0, 0.72));
+            // Subtle warm cozy flicker
+            float breathe = 0.96 + 0.04 * sin(uRTime * 1.3 + rRand * 31.4);
+            totalEmissiveRadiance += winGlow * breathe * rWPane * uRWinter;
+          }
+        `)
+        .replace("#include <lights_fragment_end>",`#include <lights_fragment_end>
+          {
+            float rLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+            float rPane = 1.0 - smoothstep(0.28, 0.56, rLum);
+            vec3 rV = normalize(cameraPosition - vRWorldPos);
+            vec3 rN = normalize(vRWorldNorm);
+            float rNdotV = max(dot(rN, rV), 0.0);
+            float rFres = 0.08 + 0.88 * pow(1.0 - rNdotV, 3.2);
+            vec3 rRefl = reflect(-rV, rN);
+            float rUp = clamp(rRefl.y, 0.0, 1.0);
+            vec3 rSkyR = mix(uRSkyHor, uRSkyTop, pow(rUp, 0.65));
+            float rCld = smoothstep(0.48, 0.78, rNoise2(rRefl.xz * 2.4 + vRWorldPos.xz * 0.015));
+            rSkyR = mix(rSkyR, vec3(0.98, 0.99, 1.0), rCld * 0.36 * smoothstep(0.05, 0.35, rUp) * (1.0 - uRWinter * 0.7));
+            vec3 rH = normalize(uRSunDir + rV);
+            float rSpec = pow(max(dot(rN, rH), 0.0), 180.0) * 1.35 * (1.0 - uRWinter);
+            reflectedLight.indirectSpecular += rSkyR * rFres * rPane * mix(0.45, 0.25, uRWinter);
+            reflectedLight.directSpecular += uRSunCol * rSpec * rPane;
+          }
+        `);
+    }else if(mode==="edge"){
+      // Off-campus city buildings: desaturated muted cold-grey silhouettes fading cleanly into blizzard fog!
+      sh.fragmentShader=sh.fragmentShader
+        .replace("#include <color_fragment>",`#include <color_fragment>
+          if(uRWinter > 0.01){
+            float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+            vec3 coldCity = mix(vec3(lum), diffuseColor.rgb, 0.18) * vec3(0.54, 0.61, 0.70);
+            float roofSnow = smoothstep(0.48, 0.82, vRWorldNorm.y);
+            diffuseColor.rgb = mix(diffuseColor.rgb, mix(coldCity, vec3(0.74, 0.80, 0.87), roofSnow * 0.88), uRWinter);
+          }
+        `)
+        .replace("#include <emissivemap_fragment>",`#include <emissivemap_fragment>
+          if(uRWinter > 0.01){
+            float lumE = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+            float isPane = (1.0 - smoothstep(0.22, 0.36, lumE)) * (1.0 - smoothstep(0.4, 0.7, abs(vRWorldNorm.y)));
+            vec2 cell = floor(vec2((vRWorldPos.x + vRWorldPos.z) * 0.28, vRWorldPos.y * 0.32));
+            float sparse = step(0.84, rHash2(cell));
+            totalEmissiveRadiance += vec3(0.42, 0.30, 0.16) * isPane * sparse * uRWinter;
+          }
+        `);
+    }else if(mode==="field"){
+      // Sports football pitch: fluffy thick snow with faint pitch lines, snowball scuffs & glowing warm pool under giant Christmas tree!
+      sh.fragmentShader=sh.fragmentShader
+        .replace("#include <color_fragment>",`#include <color_fragment>
+          if(uRWinter > 0.01){
+            float fn = rFbm(vRWorldPos.xz * 0.09);
+            float fn2 = rNoise2(vRWorldPos.xz * 0.65);
+            float lineHint = smoothstep(0.72, 0.90, dot(diffuseColor.rgb, vec3(0.333)));
+            // Snowball rolling dark grass scuffs & student footprint rings around tree center (3.5, -84.0)
+            float dTree = length(vRWorldPos.xz - vec2(3.5, -84.0));
+            float trampleRing = smoothstep(22.0, 7.5, dTree) * smoothstep(0.36, 0.74, rNoise2(vRWorldPos.xz * 1.45));
+            float rollTrail = smoothstep(0.79, 0.89, rNoise2(vRWorldPos.xz * 0.22 + vec2(3.1, -1.7))) * smoothstep(0.45, 0.75, fn2);
+            vec3 snowField = mix(vec3(0.75, 0.82, 0.90), vec3(0.93, 0.96, 0.99), fn * 0.65 + fn2 * 0.35);
+            snowField = mix(snowField, vec3(0.98, 0.99, 1.0), lineHint * 0.38);
+            // Trampled slushy footprint depressions & dark winter grass peeks
+            snowField = mix(snowField, vec3(0.36, 0.43, 0.48), trampleRing * 0.48);
+            snowField = mix(snowField, vec3(0.14, 0.22, 0.16), rollTrail * 0.58);
+            diffuseColor.rgb = mix(diffuseColor.rgb, snowField, uRWinter);
+          }
+        `)
+        .replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
+          if(uRWinter > 0.01){ roughnessFactor = mix(roughnessFactor, 0.78, uRWinter); }
+        `)
+        .replace("#include <lights_fragment_end>",`#include <lights_fragment_end>
+          if(uRWinter > 0.01){
+            float dTree = length(vRWorldPos.xz - vec2(3.5, -84.0));
+            float treeGlow = exp(-dTree * 0.072);
+            float wf = rWarmField(vRWorldPos);
+            reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.38, 0.78, 0.26) * (treeGlow * 0.42 + wf * 0.18) * uRWinter;
+            // Fine microscopic diamond snow crystal glints (never blocky!)
+            float camD = length(cameraPosition - vRWorldPos);
+            float spk = pow(rHash2(floor(vRWorldPos.xz * 72.0)), 28.0) * 1.45 * smoothstep(42.0, 3.0, camD);
+            reflectedLight.directSpecular += vec3(0.95, 0.92, 0.88) * spk * (0.28 + treeGlow * 0.9) * uRWinter;
+          }
+        `);
+    }else if(mode==="track"){
+      // Running track: desaturated damp dark brick-red (never fights Christmas burgundy!) + patchy wind-blown snowdrifts & wet sheen!
+      sh.fragmentShader=sh.fragmentShader
+        .replace("#include <color_fragment>",`#include <color_fragment>
+          if(uRWinter > 0.01){
+            float tn = rFbm(vRWorldPos.xz * 0.14);
+            float td = rNoise2(vRWorldPos.xz * 0.85);
+            float lineHint = smoothstep(0.68, 0.88, dot(diffuseColor.rgb, vec3(0.333)));
+            vec3 dampBrick = vec3(0.24, 0.11, 0.10) * (0.85 + 0.30 * td);
+            dampBrick = mix(dampBrick, vec3(0.58, 0.62, 0.68), lineHint * 0.55);
+            float snowPatch = smoothstep(0.42, 0.72, tn * 0.75 + td * 0.25);
+            vec3 snowDrift = mix(vec3(0.76, 0.82, 0.90), vec3(0.92, 0.95, 0.99), td);
+            diffuseColor.rgb = mix(diffuseColor.rgb, mix(dampBrick, snowDrift, snowPatch * 0.82), uRWinter);
+          }
+        `)
+        .replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
+          if(uRWinter > 0.01){
+            float tnR = rFbm(vRWorldPos.xz * 0.14);
+            float snowP = smoothstep(0.42, 0.72, tnR);
+            roughnessFactor = mix(roughnessFactor, mix(0.22, 0.78, snowP), uRWinter);
+          }
+        `)
+        .replace("#include <lights_fragment_end>",`#include <lights_fragment_end>
+          if(uRWinter > 0.01){
+            float wf = rWarmField(vRWorldPos);
+            reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.35, 0.78, 0.28) * wf * 0.45 * uRWinter;
+          }
+        `);
+    }else if(mode==="road"||mode==="grass"||mode==="env"||mode==="metal"){
+      const isRoad=mode==="road";
+      const isGrass=mode==="grass";
+      const isMetal=mode==="metal";
+      sh.fragmentShader=sh.fragmentShader
+        .replace("#include <color_fragment>",`#include <color_fragment>
+          float rVert = 1.0 - abs(vRWorldNorm.y);
+          float rBaseAO = mix(0.72, 1.0, smoothstep(0.02, 0.85, vRWorldPos.y));
+          float rN1 = rNoise2(vRWorldPos.xz * 0.085 + vRWorldPos.y * 0.12);
+          float rN2 = rNoise2(vRWorldPos.xz * 0.52 + vRWorldPos.y * 0.45 + 4.7);
+          float rGrain = rNoise2((vRWorldPos.xz + vRWorldPos.y * 1.1) * 2.4);
+          if(uRWinter < 0.01){
+            float rIsGrn = smoothstep(0.02, 0.10, diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) * (1.0 - rVert);
+            vec3 rGndTint = mix(vec3(mix(0.86, 1.04, rN1 * 0.58 + rN2 * 0.28 + rGrain * 0.14)),
+                                mix(vec3(0.80, 0.88, 0.75), vec3(1.10, 1.09, 0.86), rN1 * 0.52 + rN2 * 0.34 + rGrain * 0.14), rIsGrn);
+            vec3 rArchTint = vec3(mix(1.0, rBaseAO, rVert * 0.92) * mix(0.89, 1.03, rN1 * 0.55 + rGrain * 0.45));
+            diffuseColor.rgb *= mix(rGndTint, rArchTint, smoothstep(0.35, 0.65, rVert));
+            float rELum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+            diffuseColor.rgb = mix(vec3(rELum), diffuseColor.rgb, mix(1.12, 1.05, smoothstep(0.35, 0.65, rVert)));
+          }else{
+            float wf = rWarmField(vRWorldPos);
+            float fbmW = rFbm(vRWorldPos.xz * 0.18 + vRWorldPos.y * 0.15);
+            vec3 snowBright = mix(vec3(0.76, 0.83, 0.91), vec3(0.94, 0.97, 1.0), 0.35 + 0.65 * rN2);
+            ${isRoad?`
+              // Layered winter road: damp charcoal slate center + messy footprints & bike tracks + snowdrifts on edges + glossy warm melt puddles!
+              float lumR = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+              vec3 wetStone = mix(vec3(lumR), diffuseColor.rgb, 0.35) * vec3(0.34, 0.38, 0.44);
+              // Organic bike tire rut wave + messy trampled footprint speckles
+              float bikeWave = abs(sin((vRWorldPos.x * 0.35 + sin(vRWorldPos.z * 0.18) * 1.4) * 2.2));
+              float bikeTrack = (1.0 - smoothstep(0.0, 0.11, bikeWave)) * smoothstep(0.35, 0.65, rN1);
+              float footprints = smoothstep(0.56, 0.78, rNoise2(vRWorldPos.xz * 3.8)) * smoothstep(0.35, 0.72, rN2);
+              // Snowdrifts pile thicker away from warm hubs and along edges; melt near warm lamps/entries!
+              float meltZone = clamp(wf * 0.68 + bikeTrack * 0.45 + footprints * 0.32, 0.0, 1.0);
+              float snowCov = smoothstep(0.30, 0.72, fbmW + 0.18 - meltZone * 0.52) * smoothstep(0.35, 0.75, vRWorldNorm.y);
+              vec3 slushCol = mix(wetStone, snowBright, snowCov * 0.88);
+              // Darken wet meltwater puddles slightly so specular warm reflections pop dramatically!
+              float puddle = smoothstep(0.32, 0.75, wf) * (1.0 - snowCov) * smoothstep(0.35, 0.72, rN1 + 0.22);
+              slushCol *= mix(1.0, 0.62, puddle);
+              // Vertical curbs / steps get damp base + top snow lip
+              vec3 curbCold = mix(vec3(lumR), diffuseColor.rgb, 0.38) * vec3(0.55, 0.61, 0.68) * rBaseAO;
+              vec3 wRes = mix(slushCol, curbCold, smoothstep(0.35, 0.72, rVert));
+              diffuseColor.rgb = mix(diffuseColor.rgb, wRes, uRWinter);
+            `:isGrass?`
+              // Undulating fluffy winter snowfield with sheltered patches of dark fallen leaves & cold winter grass
+              float sheltered = smoothstep(0.68, 0.86, fbmW) * smoothstep(0.45, 0.78, rN2);
+              vec3 deadLeaves = mix(vec3(0.16, 0.13, 0.10), vec3(0.12, 0.18, 0.13), rGrain);
+              vec3 lawnSnow = mix(snowBright, deadLeaves, sheltered * 0.78);
+              diffuseColor.rgb = mix(diffuseColor.rgb, lawnSnow, uRWinter);
+            `:isMetal?`
+              float lumM = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+              vec3 coldMetal = mix(vec3(lumM), diffuseColor.rgb, 0.45) * vec3(0.65, 0.72, 0.80);
+              float windF = smoothstep(0.25, 0.80, dot(normalize(vRWorldNorm), -uRWindDir)) * 0.42;
+              float topS = smoothstep(0.42, 0.80, vRWorldNorm.y) * 0.82;
+              diffuseColor.rgb = mix(diffuseColor.rgb, mix(coldMetal, snowBright, clamp(topS + windF, 0.0, 0.88)), uRWinter);
+            `:`
+              // REALISTIC WINTER ARCHITECTURE: vertical walls KEEP their authentic brick/tile/plaster/mint/ochre color (just dampened & darkened by wet snowmelt streaks + splashback plinth)!
+              // Snow ONLY settles on genuine upward-facing horizontal surfaces (roofs, parapets, window sills, ledges, AC tops, railings)!
+              float lumA = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+              // Vertical wet meltwater drip streaks running downward from roof eaves & window sills!
+              float streakX = rNoise2(vec2((vRWorldPos.x + vRWorldPos.z) * 1.85, vRWorldPos.y * 0.22));
+              float streakFine = rNoise2(vec2((vRWorldPos.x - vRWorldPos.z) * 4.2, vRWorldPos.y * 0.45));
+              float dampStreak = smoothstep(0.42, 0.82, streakX * 0.65 + streakFine * 0.35);
+              // Dark damp snowmelt splashback band along building plinths (y = 0..1.1m)
+              float wetBase = mix(0.56, 1.0, smoothstep(0.05, 1.15, vRWorldPos.y));
+              // Preserve 84% of original architectural hue, subtly deepened & cooled by overcast dampness (NEVER painted white!)
+              vec3 realDampWall = mix(vec3(lumA), diffuseColor.rgb, 0.84) * vec3(0.76, 0.80, 0.86);
+              realDampWall *= mix(1.0, wetBase * mix(1.0, 0.80, dampStreak * 0.55), rVert);
+              // Only tiny localized snowdrift skirt right at the base corner (y < 0.24m) & very subtle windward frost dust (max 10%)!
+              float baseDrift = (1.0 - smoothstep(0.08, 0.28, vRWorldPos.y + (fbmW - 0.5) * 0.16)) * rVert * 0.55;
+              float edgeFrost = smoothstep(0.68, 0.94, dot(normalize(vRWorldNorm), -uRWindDir) + (fbmW - 0.5) * 0.30) * 0.10 * rVert;
+              // Snow ONLY on genuine horizontal/sloped upward ledges (vRWorldNorm.y > 0.65)!
+              float roofSnow = smoothstep(0.65, 0.88, vRWorldNorm.y + (fbmW - 0.48) * 0.14);
+              vec3 wArch = mix(realDampWall, snowBright, clamp(roofSnow * 0.94 + baseDrift + edgeFrost, 0.0, 0.95));
+              diffuseColor.rgb = mix(diffuseColor.rgb, wArch, uRWinter);
+            `}
+          }
+        `)
+        .replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
+          if(uRWinter > 0.01){
+            ${isRoad?`
+              float wfR = rWarmField(vRWorldPos);
+              float rN1R = rNoise2(vRWorldPos.xz * 0.085 + vRWorldPos.y * 0.12);
+              float fbmR = rFbm(vRWorldPos.xz * 0.18);
+              float snowR = smoothstep(0.30, 0.72, fbmR + 0.18 - wfR * 0.40) * smoothstep(0.35, 0.75, vRWorldNorm.y);
+              float wetPuddle = clamp((1.0 - snowR) * (0.45 + 0.55 * smoothstep(0.25, 0.75, rN1R + wfR * 0.45)), 0.0, 1.0);
+              roughnessFactor = mix(roughnessFactor, mix(0.78, 0.08, wetPuddle), uRWinter);
+            `:isGrass?`
+              roughnessFactor = mix(roughnessFactor, 0.76, uRWinter);
+            `:`
+              // Damp vertical walls & meltwater streaks get subtly glossier cold wet sheen; snow-covered roofs stay matte snow!
+              float isRoofR = smoothstep(0.65, 0.88, vRWorldNorm.y);
+              float wetLow = 1.0 - smoothstep(0.05, 1.15, vRWorldPos.y);
+              float streakR = rNoise2(vec2((vRWorldPos.x + vRWorldPos.z) * 1.85, vRWorldPos.y * 0.22));
+              float dampGloss = clamp(wetLow * 0.65 + smoothstep(0.45, 0.82, streakR) * 0.45, 0.0, 1.0);
+              float wallRough = mix(0.58, 0.22, dampGloss);
+              roughnessFactor = mix(roughnessFactor, mix(wallRough, 0.78, isRoofR), uRWinter);
+            `}
+          }
+        `)
+        .replace("#include <lights_fragment_end>",`#include <lights_fragment_end>
+          if(uRWinter > 0.01){
+            float wfL = rWarmField(vRWorldPos);
+            // Warm cozy amber light bounce from nearby Christmas trees, chalets, lamps & windows!
+            reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.32, 0.76, 0.28) * wfL * ${isRoad?"0.48":"0.34"} * uRWinter;
+            ${isRoad?`
+              // Glossy wet meltwater road puddles reflecting overhead golden lights & red/green Christmas accents!
+              vec3 rV = normalize(cameraPosition - vRWorldPos);
+              vec3 rN = normalize(vRWorldNorm);
+              float rFres = pow(1.0 - max(dot(rN, rV), 0.0), 3.4);
+              float rN1L = rNoise2(vRWorldPos.xz * 0.085);
+              float fbmL = rFbm(vRWorldPos.xz * 0.18);
+              float snowL = smoothstep(0.30, 0.72, fbmL + 0.18 - wfL * 0.40);
+              float puddleL = (1.0 - snowL) * smoothstep(0.20, 0.72, wfL) * smoothstep(0.32, 0.70, rN1L + 0.25) * smoothstep(0.5, 0.85, rN.y);
+              float accentNoise = rNoise2(vRWorldPos.xz * 0.55 + vec2(uRTime * 0.08, 0.0));
+              vec3 puddleCol = mix(vec3(2.25, 1.32, 0.45), mix(vec3(1.85, 0.28, 0.24), vec3(0.35, 1.35, 0.52), step(0.5, accentNoise)), 0.18 * step(0.68, accentNoise));
+              reflectedLight.indirectSpecular += puddleCol * puddleL * (0.28 + 0.85 * rFres) * uRWinter;
+            `:isGrass?`
+              // Fine microscopic frost crystal sparkles on snowfields
+              float camDG = length(cameraPosition - vRWorldPos);
+              float sp = pow(rHash2(floor(vRWorldPos.xz * 68.0)), 26.0) * 1.35 * smoothstep(40.0, 3.0, camDG);
+              reflectedLight.directSpecular += vec3(0.90, 0.94, 1.0) * sp * (0.25 + wfL * 0.75) * uRWinter;
+            `:``}
+          }
+        `);
+    }
+  };
+  mat.needsUpdate=!0;
+}
+function __ensureTriplanarUV(F,scale=.35){
+  if(F.attributes.uv)return;
+  let tmpN=!1;
+  if(!F.attributes.normal){F.computeVertexNormals();tmpN=!0;}
+  const ee=F.attributes.position,de=F.attributes.normal,Me=new Float32Array(ee.count*2);
+  for(let ue=0;ue<ee.count;ue++){
+    const Ye=Math.abs(de.getX(ue)),Tt=Math.abs(de.getY(ue)),Dt=Math.abs(de.getZ(ue));
+    Me[ue*2]=(Tt>Ye&&Tt>Dt?ee.getX(ue):Ye>Dt?ee.getZ(ue):ee.getX(ue))*scale;
+    Me[ue*2+1]=(Tt>Ye&&Tt>Dt?ee.getZ(ue):ee.getY(ue))*scale;
+  }
+  if(tmpN)F.deleteAttribute("normal");
+  F.setAttribute("uv",new Ht(Me,2));
+}
+const __foliageRe=/flora-card|leaf|canopy|frond|bush|hedge|willow|lotus|foliage|pine|banyan|crown|petal|flower|cycad|needle|areca|cycas|sage|olive|moss|croton|variegated|shrub/i;
+const __foliageExclRe=/bark|trunk|stem|wood|pot|soil|earth|bed|curb|wall|brick|stone|rail|sign|board|roof|tile|glass|metal|steel|iron|lamp|pole|water|road|concrete|paver|asphalt|track|court|line|grass|lawn|turf|plaster|terrazzo/i;
+const __glassRe=/glass|win|curtain/i;
+const __glassExclRe=/frame|mullion|wood|wing|wall|trim|sill|sign|board|poster|plaque|bar/i;
+const __metalRe=/metal|steel|iron|chrome|silver|gold|brass|alum|pole|hoop/i;
+const __metalExclRe=/wood|stone|brick|concrete|plaster|wall|sign|board|poster|roof|tile|leaf|flower|bamboo/i;
+const __barkRe=/bark|trunk|wood|timber|bamboo-stem/i;
+const __glazedRoofRe=/glazed|clay-roof|music-roof|tianhan-roof|hefeng-roof|paifang-roof|old-tile-roof|roof-tilered/i;
+const __grassRe=/grass|lawn|turf|edge-transition-terrain|roadside-green/i;
+const __grassExclRe=/block|paver|stone|glass|metal|sign|wall|roof|tile|leaf|canopy|bush|hedge/i;
+const __groundRe=/concrete|asphalt|paver|paving|stone|brick|rubble|curb|sidewalk|track|court|plaza|walk|path|terrazzo|sand|soil|earth|forecourt|road/i;
+const __signExclRe=/sign|board|poster|plaque|banner|slogan|mural|led|emblem|title|notice|stele|intro|heritage|kiosk|honor|values|callig|mandarin|lattice|stop|warn|chalk|line|lamp|globe|bulb|flag|stripe|yellow/i;
+const y=.13,x=.49;t.progress("正在生成地形、湖面与绿地区块",.12,3);const A=await dv(ht("/models/campus.glb"),(F,z,ee,de,me)=>t.progress(F,y+x*z,ee,de,me));A.scene.updateMatrixWorld(!0);const w=new Map,C=new Set,I=new Set;for(const F of A.scene.children)_v.includes(F.name)&&F.traverse(z=>{z.isMesh&&C.add(z)});const E=new Set((e.roads||[]).filter(F=>!wh(F)).map(F=>F.id));for(const F of A.scene.children)E.has(F.name)&&F.traverse(z=>{z.isMesh&&I.add(z)});const __smoothRe=/leaf|palm|bark|root|lotus|op13|croton|bush|hedge|canopy|rachis|pine|banyan|frond|crown|trunk|stem|seed|petal|foliage|twig|willow|flower|dp-|cycad|needle|sheath|scar|areca|cycas|sage|olive|moss|variegated|tree/i;
+const __noCastRe=/^(?:water|lake|pond|ground-|line$|track$|asphalt$|paving$|green$|sport-rubber|sport-sand|sport-court|sport-pavers|sport-grass|sport-flag-stone|campus-edge|soil|lotus-leaf|opt-blend|opt-glass-blend)/i;
 function __dequantWorld(geom,mat4){
   const z=geom.clone();
   const pa=z.attributes.position;
@@ -4241,8 +5214,12 @@ function __dequantWorld(geom,mat4){
   }
   return z;
 }
+const __optRoot=A.scene.getObjectByName("campus-opt-static");
+const __optMeshes=[];
+if(__optRoot)__optRoot.traverse(F=>{if(F.isMesh)__optMeshes.push(F);});
+const __optSet=new Set(__optMeshes);
 A.scene.traverse(F=>{
-  if(!F.isMesh||n.props!==void 0&&C.has(F)||n.roads!==void 0&&I.has(F))return;
+  if(!F.isMesh||__optSet.has(F)||n.props!==void 0&&C.has(F)||n.roads!==void 0&&I.has(F))return;
   const z=__dequantWorld(F.geometry,F.matrixWorld);
   z.computeBoundingBox();const bb=z.boundingBox;
   const cx=bb?(bb.min.x+bb.max.x)*.5:0,cz=bb?(bb.min.z+bb.max.z)*.5:0;
@@ -4254,7 +5231,8 @@ A.scene.traverse(F=>{
 const S=new qt;S.name="campus-static-published";const D={};
 function H(F){if(D[F])return D[F];const z=document.createElement("canvas");z.width=z.height=128;const ee=z.getContext("2d");ee.fillStyle="#eeeeea",ee.fillRect(0,0,128,128);for(let Me=0;Me<6e3;Me++){const ue=Math.floor(170+_()*80);ee.fillStyle=`rgba(${ue},${ue},${ue},.16)`,ee.fillRect(_()*128,_()*128,_()*2+1,1)}if(F==="tile"){ee.strokeStyle="#b8b9ac",ee.lineWidth=.65;for(let Me=0;Me<=128;Me+=16)ee.beginPath(),ee.moveTo(0,Me),ee.lineTo(128,Me),ee.stroke();for(let Me=0;Me<=128;Me+=32)ee.beginPath(),ee.moveTo(Me,0),ee.lineTo(Me,128),ee.stroke()}if(F==="office-mosaic")for(let Me=0;Me<32;Me++)for(let ue=0;ue<32;ue++){const Ye=Math.floor(213+_()*30);ee.fillStyle=`rgb(${Ye-3},${Ye},${Ye-2})`,ee.fillRect(ue*4,Me*4,3.8,3.8)}const de=new au(z);return de.wrapS=de.wrapT=ni,de.colorSpace=bt,de.anisotropy=o.capabilities.getMaxAnisotropy(),D[F]=de,de}
 function X(F,z){
-  const isSmooth=__smoothRe.test(z.name||"");
+  const nm=z.name||"";
+  const isSmooth=__smoothRe.test(nm);
   if(isSmooth){
     if(!F.attributes.normal)F.computeVertexNormals();
     z.flatShading=!1;z.needsUpdate=!0;
@@ -4262,9 +5240,9 @@ function X(F,z){
     z.flatShading=!0;z.needsUpdate=!0;
   }
   if(z.map){z.map.anisotropy=o.capabilities.getMaxAnisotropy();z.map.generateMipmaps=!0;}
-  if(z.name==="line"){z.polygonOffset=!0;z.polygonOffsetFactor=-2;z.polygonOffsetUnits=-2;z.needsUpdate=!0;}
-  else if(/^(?:sign-|final-glass|east-darkglass|t2-glass|glass)/i.test(z.name||"")){z.polygonOffset=!0;z.polygonOffsetFactor=-1;z.polygonOffsetUnits=-1;z.needsUpdate=!0;}
-  if(z.name==="gate-marble"&&z.map&&(z.map.anisotropy=o.capabilities.getMaxAnisotropy(),z.roughness=.79,z.needsUpdate=!0),["sport-rubber","sport-sand","sport-court-green","sport-court-red","sport-pavers","sport-pavers-red","sport-flag-stone"].includes(z.name)&&z.map&&(z.map.anisotropy=o.capabilities.getMaxAnisotropy(),z.bumpMap=z.map,z.bumpScale=z.name==="sport-sand"?.025:z.name.startsWith("sport-pavers")?.014:.006,z.needsUpdate=!0),["of-wall","of-slab","tile","ivory","cream","concrete","stone","paving","asphalt","roof","track","green","sport-wall","sport-base","sport-roof","sport-red","sport-green","sport-grass","sport-grass-light","sign-cream","t1-tile","t1-wall","t1-floor","final-white","final-plaster","final-cream","final-pink"].includes(z.name)){
+  if(nm==="line"){z.polygonOffset=!0;z.polygonOffsetFactor=-2;z.polygonOffsetUnits=-2;z.needsUpdate=!0;}
+  else if(/^(?:sign-|final-glass|east-darkglass|t2-glass|glass)/i.test(nm)){z.polygonOffset=!0;z.polygonOffsetFactor=-1;z.polygonOffsetUnits=-1;z.needsUpdate=!0;}
+  if(nm==="gate-marble"&&z.map&&(z.map.anisotropy=o.capabilities.getMaxAnisotropy(),z.roughness=.52,z.envMapIntensity=1.05,z.needsUpdate=!0),["sport-rubber","sport-sand","sport-court-green","sport-court-red","sport-pavers","sport-pavers-red","sport-flag-stone"].includes(nm)&&z.map&&(z.map.anisotropy=o.capabilities.getMaxAnisotropy(),z.bumpMap=z.map,z.bumpScale=nm==="sport-sand"?.025:nm.startsWith("sport-pavers")?.016:.008,z.needsUpdate=!0),["of-wall","of-slab","tile","ivory","cream","concrete","stone","paving","asphalt","roof","track","green","sport-wall","sport-base","sport-roof","sport-red","sport-green","sport-grass","sport-grass-light","sign-cream","t1-tile","t1-wall","t1-floor","final-white","final-plaster","final-cream","final-pink"].includes(nm)){
     let tmpN=!1;
     if(!F.attributes.normal){F.computeVertexNormals();tmpN=!0;}
     const ee=F.attributes.position,de=F.attributes.normal,Me=new Float32Array(ee.count*2);
@@ -4274,10 +5252,100 @@ function X(F,z){
       Me[ue*2+1]=Tt>Ye&&Tt>Dt?ee.getZ(ue):ee.getY(ue);
     }
     if(tmpN&&!isSmooth){F.deleteAttribute("normal");}
-    F.setAttribute("uv",new Ht(Me,2)),z.map=H(z.name==="of-wall"?"office-mosaic":["tile","t1-tile"].includes(z.name)?"tile":"plaster"),z.name==="sport-wall"&&(z.bumpMap=z.map,z.bumpScale=.045),z.needsUpdate=!0;
+    F.setAttribute("uv",new Ht(Me,2)),z.map=H(nm==="of-wall"?"office-mosaic":["tile","t1-tile"].includes(nm)?"tile":"plaster"),nm==="sport-wall"&&(z.bumpMap=z.map,z.bumpScale=.045),z.needsUpdate=!0;
+  }
+  // === Global Photorealism PBR + Procedural Micro-Relief + Winter-Ready Shader Enhancement ===
+  if(z.isMeshStandardMaterial&&!z.userData.__hepuRealism){
+    z.userData.__hepuRealism=!0;
+    const isLamp=/lamp-globe|lamp-glow|lamp-glass|lamp-head/i.test(nm);
+    const isEdgeFacade=/campus-edge-facade/i.test(nm);
+    const isLotus=/lotus-leaf/i.test(nm);
+    const isPalmLeaf=/palm13-leaf|palm13-rachis|palm13-old-leaf|palm13-sheath/i.test(nm);
+    const isField=/spt-track-grass|sport-grass/i.test(nm);
+    const isTrack=/spt-track-rubber|sport-rubber/i.test(nm);
+    const isFoliage=__foliageRe.test(nm)&&!__foliageExclRe.test(nm);
+    const isGlass=__glassRe.test(nm)&&!__glassExclRe.test(nm);
+    const isMetal=__metalRe.test(nm)&&!__metalExclRe.test(nm);
+    const isBark=__barkRe.test(nm)||/palm13-trunk|palm13-scar/i.test(nm);
+    const isGlazedRoof=__glazedRoofRe.test(nm)||/dongpo-roof|bianzhou-roof|ne-art-red-roof|ec-red-glazed-tile|ec-roof-dark|spt-gym-roof/i.test(nm);
+    const isGrass=__grassRe.test(nm)&&!__grassExclRe.test(nm);
+    const isGround=__groundRe.test(nm)&&!__signExclRe.test(nm);
+    const isSign=__signExclRe.test(nm)||(z.emissive&&z.emissive.r+z.emissive.g+z.emissive.b>.05);
+    if(isLamp){
+      z.envMapIntensity=.45;
+      __attachRealismShader(z,"lamp");
+    }else if(isEdgeFacade){
+      z.envMapIntensity=.06;
+      __attachRealismShader(z,"edge");
+    }else if(isLotus){
+      z.flatShading=!1;z.roughness=.56;z.metalness=0;z.envMapIntensity=.18;
+      if(z.alphaTest>0&&z.map){z.map.anisotropy=o.capabilities.getMaxAnisotropy();z.alphaTest=.45;}
+      __attachRealismShader(z,"lotus");
+    }else if(isPalmLeaf||isFoliage){
+      z.flatShading=!1;
+      z.roughness=Math.min(Math.max(z.roughness||.76,.68),.84);
+      z.metalness=0;
+      z.envMapIntensity=.10;
+      if(z.alphaTest>0&&z.map){z.map.anisotropy=o.capabilities.getMaxAnisotropy();z.alphaTest=.42;}
+      __attachRealismShader(z,isPalmLeaf?"palm":"foliage");
+    }else if(isGlass){
+      z.roughness=z.map?.12:.05;
+      z.metalness=z.map?.20:.30;
+      z.envMapIntensity=z.map?1.85:2.25;
+      __attachRealismShader(z,"glass");
+    }else if(isField){
+      z.roughness=.94;z.envMapIntensity=.08;
+      __attachRealismShader(z,"field");
+    }else if(isTrack){
+      z.roughness=.86;z.envMapIntensity=.08;
+      __attachRealismShader(z,"track");
+    }else if(isMetal){
+      const isGold=/gold|brass/i.test(nm);
+      const isDark=/dark|iron/i.test(nm);
+      z.metalness=Math.max(z.metalness||0,isGold?.84:isDark?.52:.75);
+      z.roughness=Math.min(z.roughness||.5,isGold?.22:isDark?.36:.26);
+      z.envMapIntensity=isGold?1.45:isDark?1.0:1.25;
+      __attachRealismShader(z,"metal");
+    }else if(isBark){
+      z.roughness=Math.max(z.roughness||.88,.92);
+      z.envMapIntensity=.08;
+      __attachRealismShader(z,"bark");
+    }else if(isGlazedRoof){
+      z.roughness=Math.min(z.roughness||.55,.32);
+      z.envMapIntensity=.92;
+      __attachRealismShader(z,"roof");
+    }else if(isGrass){
+      z.roughness=.95;
+      z.envMapIntensity=.08;
+      __attachRealismShader(z,"grass");
+    }else if(isGround){
+      z.roughness=Math.min(Math.max(z.roughness||.86,.76),.95);
+      z.envMapIntensity=.07;
+      if(z.roughnessMap){z.roughnessMap=null;z.metalnessMap=null;}
+      __attachRealismShader(z,"road");
+    }else if(!isSign&&!z.transparent){
+      z.envMapIntensity=.07;
+      __attachRealismShader(z,"env");
+    }else{
+      z.envMapIntensity=.12;
+      if(!z.transparent&&!/lamp|beacon/i.test(nm))__attachRealismShader(z,"env");
+    }
   }
 }
 t.progress("组装场景网格",.68,7,"",{stage:"build",pct:.24});
+// Zero-copy fast-path for pre-merged, GPU-quantized campus-opt-static meshes!
+for(const F of __optMeshes){
+  const isWater=/^(?:lake-water|water)$/i.test(F.material.name||"");
+  const cast=!isWater&&!__noCastRe.test(F.material.name||"");
+  const matUse=isWater?__waterMat:F.material;
+  if(!isWater)X(F.geometry,F.material);
+  F.geometry.computeBoundingSphere();
+  const Me=new Rt(F.geometry,matUse);
+  Me.matrixAutoUpdate=!1;
+  Me.matrix.copy(F.matrixWorld);
+  Me.matrixWorld.copy(F.matrixWorld);
+  Me.castShadow=cast,Me.receiveShadow=!isWater,Me.frustumCulled=!0,S.add(Me);
+}
 const Y=[...w.values()];
 let $=0,__lastYield=performance.now();
 for(const F of Y){
@@ -4287,17 +5355,19 @@ for(const F of Y){
   if(F.geometries.length===1){z=F.geometries[0];}
   else{try{z=eo(F.geometries,!1)}catch(de){console.warn("校园模型批次无法合并，改为逐块显示",de)}}
   const list=z?[z]:F.geometries;
-  const cast=!__noCastRe.test(F.material.name||"");
+  const isWater=/^(?:lake-water|water)$/i.test(F.material.name||"");
+  const cast=!isWater&&!__noCastRe.test(F.material.name||"");
+  const matUse=isWater?__waterMat:F.material;
   for(let qi=0;qi<list.length;qi++){
     const de=list[qi];
-    X(de,F.material);
+    if(!isWater)X(de,F.material);
     de.computeBoundingSphere();
-    const Me=new Rt(de,F.material);
-    Me.castShadow=cast,Me.receiveShadow=!0,Me.frustumCulled=!0,S.add(Me);
+    const Me=new Rt(de,matUse);
+    Me.castShadow=cast,Me.receiveShadow=!isWater,Me.frustumCulled=!0,S.add(Me);
   }
   if(z&&F.geometries.length>1)F.geometries.forEach(de=>de.dispose());
 }
-r.add(S);o.shadowMap.needsUpdate=!0;const oe=n.props,G=n.roads;let le=null;function ge(){if(le)return le;A.scene.updateMatrixWorld(!0);const F={common:new qt,props:new qt,roads:new qt},z=new Map;F.common.name="campus-static-common",F.props.name="campus-published-props",F.roads.name="campus-published-roads",A.scene.traverse(ee=>{if(!ee.isMesh)return;const de=C.has(ee)?"props":I.has(ee)?"roads":"common",Me=__dequantWorld(ee.geometry,ee.matrixWorld);const ue=Object.entries(Me.attributes).sort(([Tt],[Dt])=>Tt.localeCompare(Dt)).map(([Tt,Dt])=>`${Tt}:${Dt.itemSize}:${Dt.normalized}:${Dt.array.constructor.name}`).join("|"),Ye=`${de}:${ee.material.uuid}:${!!Me.index}:${ue}`;z.has(Ye)||z.set(Ye,{layer:de,material:ee.material,geometries:[]}),z.get(Ye).geometries.push(Me)});for(const ee of z.values()){let de=null;try{de=eo(ee.geometries,!1)}catch(Me){console.warn("编辑场景静态网格合并失败",Me)}for(const Me of de?[de]:ee.geometries){X(Me,ee.material);const ue=new Rt(Me,ee.material);ue.castShadow=!0,ue.receiveShadow=!0,F[ee.layer].add(ue)}de&&ee.geometries.forEach(Me=>Me.dispose())}return le=F,r.add(F.common,F.props,F.roads),le}const Ce=e.buildings.find(F=>F.id==="teaching-2");if(Ce){const[F,z]=Ce.position;for(const ee of[-9.6,-1.8,6,13.8,21.6]){const de=new Tu("#fff4d8",18,11,2);de.position.set(F+ee,3.85,z-7.8),r.add(de)}}t.progress("正在布置荷花、湖面涟漪与沿岸绿化",.8,8),await s();let Be=null;const at=n.propMerge!==!1;let dt=n.propMerge===!1;function tt(F,{merge:z=dt?!1:at}={}){Be&&(r.remove(Be.group),Be.dispose(),Be=null),F&&(Be=Jx(Kx([...jx(e),...kx(e)],F).props,{merge:z,groundY:(ee,de)=>no(ee,de,e),data:e}),r.add(Be.group))}async function j(){var F;if(!window.__HEPU_PROP_ASSETS__)try{await Oi(ht("/data/prop-assets.js"),"__HEPU_PROP_ASSETS__")}catch(z){}if(window.__HEPU_PROP_ASSETS__&&window.__HEPU_PROP_ASSETS__.__ready)await window.__HEPU_PROP_ASSETS__.__ready;for(const z of((F=window.__HEPU_PROP_ASSETS__)==null?void 0:F.supplements)||[])window[z.global]||await Oi(ht("/data/"+z.src),z.global);return window.__HEPU_PROP_ASSETS__&&$x(window.__HEPU_PROP_ASSETS__),!!window.__HEPU_PROP_ASSETS__}n.props&&await j(),n.props&&tt(n.props);let q=null;function ve(F,{merge:z=dt?!1:at}={}){q&&(r.remove(q.group),q.dispose(),q=null),F!==void 0&&(q=ov(ev(Qx(e),F),{merge:z}),r.add(q.group))}n.roads&&ve(n.roads);const Ve=e.plants.map(F=>F.position),Re=e.track,Ze=[];t.progress(`正在生成建筑名称标签（${e.spots.length} 处目的地）`,.84,8),await s();const __pinRank={gate:12,library:11,dongpo:10,"teaching-2":9,gym:8,comprehensive:7,training:6,art:5,office:4,"teaching-1":3,stage:2,well:1};
+r.add(S);o.shadowMap.needsUpdate=!0;const oe=n.props,G=n.roads;let le=null;function ge(){if(le)return le;A.scene.updateMatrixWorld(!0);const F={common:new qt,props:new qt,roads:new qt},z=new Map;F.common.name="campus-static-common",F.props.name="campus-published-props",F.roads.name="campus-published-roads",A.scene.traverse(ee=>{if(!ee.isMesh)return;const de=C.has(ee)?"props":I.has(ee)?"roads":"common",Me=__dequantWorld(ee.geometry,ee.matrixWorld);const ue=Object.entries(Me.attributes).sort(([Tt],[Dt])=>Tt.localeCompare(Dt)).map(([Tt,Dt])=>`${Tt}:${Dt.itemSize}:${Dt.normalized}:${Dt.array.constructor.name}`).join("|"),Ye=`${de}:${ee.material.uuid}:${!!Me.index}:${ue}`;z.has(Ye)||z.set(Ye,{layer:de,material:ee.material,geometries:[]}),z.get(Ye).geometries.push(Me)});for(const ee of z.values()){let de=null;try{de=eo(ee.geometries,!1)}catch(Me){console.warn("编辑场景静态网格合并失败",Me)}for(const Me of de?[de]:ee.geometries){X(Me,ee.material);const ue=new Rt(Me,ee.material);ue.castShadow=!0,ue.receiveShadow=!0,F[ee.layer].add(ue)}de&&ee.geometries.forEach(Me=>Me.dispose())}return le=F,r.add(F.common,F.props,F.roads),le}t.progress("正在布置荷花、湖面涟漪与沿岸绿化",.8,8),await s();let Be=null;const at=n.propMerge!==!1;let dt=n.propMerge===!1;function tt(F,{merge:z=dt?!1:at}={}){Be&&(r.remove(Be.group),Be.dispose(),Be=null),F&&(Be=Jx(Kx([...jx(e),...kx(e)],F).props,{merge:z,groundY:(ee,de)=>no(ee,de,e),data:e}),r.add(Be.group))}async function j(){var F;if(!window.__HEPU_PROP_ASSETS__)try{await Oi(ht("/data/prop-assets.js"),"__HEPU_PROP_ASSETS__")}catch(z){}if(window.__HEPU_PROP_ASSETS__&&window.__HEPU_PROP_ASSETS__.__ready)await window.__HEPU_PROP_ASSETS__.__ready;for(const z of((F=window.__HEPU_PROP_ASSETS__)==null?void 0:F.supplements)||[])window[z.global]||await Oi(ht("/data/"+z.src),z.global);return window.__HEPU_PROP_ASSETS__&&$x(window.__HEPU_PROP_ASSETS__),!!window.__HEPU_PROP_ASSETS__}n.props&&await j(),n.props&&tt(n.props);let q=null;function ve(F,{merge:z=dt?!1:at}={}){q&&(r.remove(q.group),q.dispose(),q=null),F!==void 0&&(q=ov(ev(Qx(e),F),{merge:z}),r.add(q.group))}n.roads&&ve(n.roads);const Ve=e.plants.map(F=>F.position),Re=e.track,Ze=[];t.progress(`正在生成建筑名称标签（${e.spots.length} 处目的地）`,.84,8),await s();const __pinRank={gate:12,library:11,dongpo:10,"teaching-2":9,gym:8,comprehensive:7,training:6,art:5,office:4,"teaching-1":3,stage:2,well:1};
 e.spots.forEach((F)=>{
   const ee=document.createElement("button");
   ee.className="world-pin";
@@ -4311,7 +5381,7 @@ e.spots.forEach((F)=>{
   de.userData={spotId:F.id,rank:__pinRank[F.id]||0,name:F.name};
   r.add(de);
   Ze.push(de);
-});function Bt(F,z,ee,de=12){const Me=document.createElement("canvas");Me.width=768,Me.height=128;const ue=Me.getContext("2d");ue.font='500 58px "Microsoft YaHei",sans-serif',ue.fillStyle="#fff3d8",ue.textAlign="center",ue.fillText(F,384,85);const Ye=new Rt(new hs(de*3,de/2),new qn({map:new au(Me),transparent:!0,depthWrite:!1}));Ye.rotation.x=-Math.PI/2,Ye.position.set(z,.18,ee),r.add(Ye)}t.progress("正在写入东坡湖与校名地标文字",.88,8),await s(),Bt("东 坡 湖",-204,54,10),Bt("合 浦 师 范",Re.position[0],Re.position[1],9),t.progress("正在标定漫游路线与碰撞边界",.9,8),await s();let R="orbit",lt=null,De=null,Ne=!1,me=0,st=0,xe=null,We=!1,ft=null,pt=null,T=!0;
+});function Bt(F,z,ee,de=12){const Me=document.createElement("canvas");Me.width=768,Me.height=128;const ue=Me.getContext("2d");ue.font='500 58px "Microsoft YaHei",sans-serif',ue.fillStyle="#fff3d8",ue.textAlign="center",ue.fillText(F,384,85);const Ye=new Rt(new hs(de*3,de/2),new qn({map:new au(Me),transparent:!0,depthWrite:!1}));Ye.rotation.x=-Math.PI/2,Ye.position.set(z,.18,ee),r.add(Ye);return Ye}t.progress("正在写入东坡湖与校名地标文字",.88,8),await s(),Bt("东 坡 湖",-204,54,10);const __fieldLabelMesh=Bt("合 浦 师 范",Re.position[0],Re.position[1],9);t.progress("正在标定漫游路线与碰撞边界",.9,8),await s();let R="orbit",lt=null,De=null,Ne=!1,me=0,st=0,xe=null,We=!1,ft=null,pt=null,T=!0;
 const __moveStick={x:0,y:0},__lookStick={x:0,y:0},__walkInput={fwd:0,right:0,sprint:!1},__walkVel={x:0,z:0},__projV=new L,__lastCamPos=new L(1e9,1e9,1e9),__lastTgtPos=new L(1e9,1e9,1e9);
 let __droneMode=!1,__altInput=0,__droneYaw=0,__dronePitch=-.52,__droneAnim=null;
 let __walkY=0,__walkBob=0,__baseFov=43,__isSprinting=!1,__lastWTap=0,__wDoubleSprint=!1;
@@ -4477,7 +5547,198 @@ function __declutterPins(force){
     it.u.element.classList.toggle("is-distant",!it.isSel&&(isWalk?it.dist>160:it.dist>520));
     if(!crowded)placed.push(it);
   }
-}const v=new Set;let O=0,W=0,Q=0,V=0,Te=0,ae=0,be=0,_e=!1,ie=!0,he=1,Pe=n.keyboard!==!1;function we(){O&&(cancelAnimationFrame(O),O=0),W&&(clearTimeout(W),W=0)}function te(){if(We||document.hidden||O||W)return;const F=1e3/(_e?30:60),z=Math.max(0,F-(performance.now()-V)-8);z>1?W=setTimeout(()=>{W=0,!We&&!document.hidden&&(O=requestAnimationFrame(ar))},z):O=requestAnimationFrame(ar)}function He(){const F=v.size>0;v.clear(),F&&te()}function P(){const{width:F,height:z}=i.getBoundingClientRect();F<=0||z<=0||(o.setSize(F,z),c.setSize(F,z),a.aspect=F/z,__baseFov=F<600?55:43,a.fov=__baseFov+(__isSprinting&&R==="walk"?7:0),a.updateProjectionMatrix(),te())}function se(){o.setPixelRatio(_e?1:Math.min(window.devicePixelRatio||1,ie?1.7:1)),o.shadowMap.enabled=!_e&&ie,P()}function ce(){document.hidden?(we(),Te=0,He()):(Te=0,te())}l.addEventListener("change",te);const ye=new ResizeObserver(P);ye.observe(i),P();function ne(F,z,ee=1.35){De={start:performance.now(),duration:ee*1e3,from:a.position.clone(),to:new L(...F),oldTarget:l.target.clone(),target:new L(...z)},te()}function K(F){if(!F){lt=null;Ze.forEach(ue=>ue.element.classList.remove("selected"));__declutterPins(!0);return}lt=e.spots.find(ue=>ue.id===F)||lt;if(!lt)return;Ze.forEach(ue=>ue.element.classList.toggle("selected",ue.userData.spotId===lt.id));if(R==="walk"){Ee(lt);return}const[z,ee]=lt.position,de=e.buildings.find(ue=>ue.id===F),Me=Math.max(de.width,de.depth)*.9+23;const toPos=[z+Me*.65,Math.max(26,de.floors*3.5+Me*.72),ee+Me*.9],lookAt=[z,de.floors*1.4,ee];if(__droneMode){__flyDroneTo(toPos,lookAt,1.25);}else{ne(toPos,lookAt);__setPinsMoving(!0);}}function Ee(F){
+}const v=new Set;let O=0,W=0,Q=0,V=0,Te=0,ae=0,be=0,_e=!1,ie=!0,he=1,Pe=n.keyboard!==!1;
+let __isWinter=!1,__winterTick=null,__bloomSys=null;
+function __ensureWinterBloom(){
+  if(__bloomSys)return __bloomSys;
+  const fsCam=new Ja(-1,1,1,-1,0,1);
+  const fsGeo=new hs(2,2);
+  const fsScene=new gf;
+  const fsQuad=new Rt(fsGeo,null);
+  fsQuad.frustumCulled=!1;
+  fsScene.add(fsQuad);
+  const vShader=`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}`;
+  const brightMat=new ui({
+    uniforms:{tInput:{value:null},uThreshold:{value:0.84},uKnee:{value:0.45}},
+    vertexShader:vShader,
+    fragmentShader:`
+      uniform sampler2D tInput;
+      uniform float uThreshold;
+      uniform float uKnee;
+      varying vec2 vUv;
+      void main(){
+        vec3 c = max(texture2D(tInput, vUv).rgb, vec3(0.0));
+        // Warm-weighted luminance so scorching amber/gold/crimson festive lights bloom generously while cold white snow stays crisp!
+        float warmW = clamp((c.r - c.b) * 0.55 + 0.35, 0.0, 0.9);
+        float br = max(c.r, max(c.g, c.b)) + warmW * 0.24;
+        float soft = clamp(br - uThreshold + uKnee, 0.0, 2.0 * uKnee);
+        soft = (soft * soft) / (4.0 * uKnee + 1e-5);
+        float contrib = max(soft, br - uThreshold) / max(br, 1e-4);
+        // Slightly warm-boost extracted bloom energy
+        vec3 outC = c * contrib * mix(vec3(0.75, 0.82, 0.95), vec3(1.18, 0.96, 0.72), warmW);
+        gl_FragColor = vec4(min(outC, vec3(12.0)), 1.0);
+      }
+    `,
+    depthTest:!1,depthWrite:!1
+  });
+  const blurMat=new ui({
+    uniforms:{tInput:{value:null},uTexel:{value:new Oe(1/512,1/512)},uOffset:{value:1.4}},
+    vertexShader:vShader,
+    fragmentShader:`
+      uniform sampler2D tInput;
+      uniform vec2 uTexel;
+      uniform float uOffset;
+      varying vec2 vUv;
+      void main(){
+        vec2 o = uTexel * uOffset;
+        vec3 s = texture2D(tInput, vUv).rgb * 0.25;
+        s += texture2D(tInput, vUv + vec2( o.x,  o.y)).rgb * 0.125;
+        s += texture2D(tInput, vUv + vec2(-o.x,  o.y)).rgb * 0.125;
+        s += texture2D(tInput, vUv + vec2( o.x, -o.y)).rgb * 0.125;
+        s += texture2D(tInput, vUv + vec2(-o.x, -o.y)).rgb * 0.125;
+        s += texture2D(tInput, vUv + vec2( o.x * 2.0, 0.0)).rgb * 0.0625;
+        s += texture2D(tInput, vUv + vec2(-o.x * 2.0, 0.0)).rgb * 0.0625;
+        s += texture2D(tInput, vUv + vec2(0.0,  o.y * 2.0)).rgb * 0.0625;
+        s += texture2D(tInput, vUv + vec2(0.0, -o.y * 2.0)).rgb * 0.0625;
+        gl_FragColor = vec4(s, 1.0);
+      }
+    `,
+    depthTest:!1,depthWrite:!1
+  });
+  const compMat=new ui({
+    uniforms:{
+      tScene:{value:null},
+      tBloom1:{value:null},
+      tBloom2:{value:null},
+      tBloom3:{value:null},
+      tBloom4:{value:null},
+      uExposure:{value:1.06},
+      uTime:{value:0},
+    },
+    vertexShader:vShader,
+    fragmentShader:`
+      uniform sampler2D tScene;
+      uniform sampler2D tBloom1;
+      uniform sampler2D tBloom2;
+      uniform sampler2D tBloom3;
+      uniform sampler2D tBloom4;
+      uniform float uExposure;
+      uniform float uTime;
+      varying vec2 vUv;
+
+      vec3 acesFilm(vec3 x){
+        const float a = 2.51, b = 0.03, c = 2.43, d = 0.59, e = 0.14;
+        return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+      }
+
+      void main(){
+        vec3 base = max(texture2D(tScene, vUv).rgb, vec3(0.0));
+        vec3 b1 = texture2D(tBloom1, vUv).rgb;
+        vec3 b2 = texture2D(tBloom2, vUv).rgb;
+        vec3 b3 = texture2D(tBloom3, vUv).rgb;
+        vec3 b4 = texture2D(tBloom4, vUv).rgb;
+        // Multi-scale fuzzy snow-fog halo around every warm point light, window & fairy strand!
+        vec3 bloom = b1 * 0.22 + b2 * 0.34 + b3 * 0.42 + b4 * 0.36;
+        vec3 hdr = (base + bloom * 0.92) * uExposure;
+        // Cinematic winter split-toning: crisp steel-blue shadows vs. rich glowing amber highlights
+        float luma = dot(hdr, vec3(0.2126, 0.7152, 0.0722));
+        vec3 coldShadow = vec3(0.92, 0.97, 1.08);
+        vec3 warmHigh   = vec3(1.06, 1.00, 0.92);
+        hdr *= mix(coldShadow, warmHigh, smoothstep(0.12, 0.95, luma));
+        vec3 mapped = acesFilm(hdr);
+        // Subtle atmospheric blizzard vignette framing the warm campus core
+        vec2 dv = vUv - 0.5;
+        float vig = 1.0 - dot(dv, dv) * 0.42;
+        mapped *= clamp(vig, 0.72, 1.0);
+        // Gentle sRGB conversion
+        mapped = pow(max(mapped, vec3(0.0)), vec3(1.0 / 2.2));
+        gl_FragColor = vec4(mapped, 1.0);
+      }
+    `,
+    depthTest:!1,depthWrite:!1
+  });
+  const makeRT=(w,h,depth,ms)=>{
+    const opts={type:1016,format:1023,minFilter:1006,magFilter:1006,depthBuffer:!!depth,stencilBuffer:!1};
+    if(ms&&o.capabilities.isWebGL2)opts.samples=Math.min(4,o.capabilities.maxSamples||0);
+    return new Ei(Math.max(2,w|0),Math.max(2,h|0),opts);
+  };
+  const sz=new Oe;o.getDrawingBufferSize(sz);
+  const w=Math.max(4,sz.x|0),h=Math.max(4,sz.y|0);
+  const sys={
+    w,h,fsCam,fsScene,fsQuad,brightMat,blurMat,compMat,
+    sceneRT:makeRT(w,h,!0,!0),
+    b1:makeRT(w>>1,h>>1,!1,!1),b1t:makeRT(w>>1,h>>1,!1,!1),
+    b2:makeRT(w>>2,h>>2,!1,!1),b2t:makeRT(w>>2,h>>2,!1,!1),
+    b3:makeRT(w>>3,h>>3,!1,!1),b3t:makeRT(w>>3,h>>3,!1,!1),
+    b4:makeRT(w>>4,h>>4,!1,!1),b4t:makeRT(w>>4,h>>4,!1,!1),
+    resize(){
+      const s2=new Oe;o.getDrawingBufferSize(s2);
+      const nw=Math.max(4,s2.x|0),nh=Math.max(4,s2.y|0);
+      if(nw===this.w&&nh===this.h)return;
+      this.w=nw;this.h=nh;
+      this.sceneRT.setSize(nw,nh);
+      this.b1.setSize(Math.max(2,nw>>1),Math.max(2,nh>>1));this.b1t.setSize(Math.max(2,nw>>1),Math.max(2,nh>>1));
+      this.b2.setSize(Math.max(2,nw>>2),Math.max(2,nh>>2));this.b2t.setSize(Math.max(2,nw>>2),Math.max(2,nh>>2));
+      this.b3.setSize(Math.max(2,nw>>3),Math.max(2,nh>>3));this.b3t.setSize(Math.max(2,nw>>3),Math.max(2,nh>>3));
+      this.b4.setSize(Math.max(2,nw>>4),Math.max(2,nh>>4));this.b4t.setSize(Math.max(2,nw>>4),Math.max(2,nh>>4));
+    },
+    render(timeSec){
+      this.resize();
+      const prevTM=o.toneMapping;
+      o.toneMapping=0;
+      // 1. Full HDR Scene Pass
+      o.setRenderTarget(this.sceneRT);
+      o.render(r,a);
+      // 2. Bright-pass -> b1
+      this.brightMat.uniforms.tInput.value=this.sceneRT.texture;
+      this.fsQuad.material=this.brightMat;
+      o.setRenderTarget(this.b1);
+      o.render(this.fsScene,this.fsCam);
+      // 3. Multi-scale soft Kawase pyramid
+      const blurPair=(src,tmp,dst,off)=>{
+        this.fsQuad.material=this.blurMat;
+        this.blurMat.uniforms.tInput.value=src.texture;
+        this.blurMat.uniforms.uTexel.value.set(1/src.width,1/src.height);
+        this.blurMat.uniforms.uOffset.value=off;
+        o.setRenderTarget(tmp);
+        o.render(this.fsScene,this.fsCam);
+        this.blurMat.uniforms.tInput.value=tmp.texture;
+        this.blurMat.uniforms.uTexel.value.set(1/tmp.width,1/tmp.height);
+        this.blurMat.uniforms.uOffset.value=off*1.5;
+        o.setRenderTarget(dst);
+        o.render(this.fsScene,this.fsCam);
+      };
+      blurPair(this.b1,this.b1t,this.b1,1.15);
+      blurPair(this.b1,this.b2t,this.b2,1.35);
+      blurPair(this.b2,this.b3t,this.b3,1.65);
+      blurPair(this.b3,this.b4t,this.b4,2.05);
+      // 4. Composite HDR + Bloom + Winter Filmic Tone-Mapping to Screen
+      this.compMat.uniforms.tScene.value=this.sceneRT.texture;
+      this.compMat.uniforms.tBloom1.value=this.b1.texture;
+      this.compMat.uniforms.tBloom2.value=this.b2.texture;
+      this.compMat.uniforms.tBloom3.value=this.b3.texture;
+      this.compMat.uniforms.tBloom4.value=this.b4.texture;
+      this.compMat.uniforms.uTime.value=timeSec||0;
+      this.fsQuad.material=this.compMat;
+      o.setRenderTarget(null);
+      o.render(this.fsScene,this.fsCam);
+      o.toneMapping=prevTM;
+    },
+    dispose(){
+      [this.sceneRT,this.b1,this.b1t,this.b2,this.b2t,this.b3,this.b3t,this.b4,this.b4t].forEach(rt=>rt&&rt.dispose());
+      fsGeo.dispose();brightMat.dispose();blurMat.dispose();compMat.dispose();
+    }
+  };
+  __bloomSys=sys;
+  return sys;
+}
+function __renderMain(timeSec){
+  if(__isWinter&&!_e){
+    try{__ensureWinterBloom().render(timeSec);return;}catch(err){console.warn("Winter bloom fallback",err);}
+  }
+  o.render(r,a);
+}
+function we(){O&&(cancelAnimationFrame(O),O=0),W&&(clearTimeout(W),W=0)}function te(){if(We||document.hidden||O||W)return;const F=1e3/(_e?30:60),z=Math.max(0,F-(performance.now()-V)-8);z>1?W=setTimeout(()=>{W=0,!We&&!document.hidden&&(O=requestAnimationFrame(ar))},z):O=requestAnimationFrame(ar)}function He(){const F=v.size>0;v.clear(),F&&te()}function P(){const{width:F,height:z}=i.getBoundingClientRect();F<=0||z<=0||(o.setSize(F,z),c.setSize(F,z),a.aspect=F/z,__baseFov=F<600?55:43,a.fov=__baseFov+(__isSprinting&&R==="walk"?7:0),a.updateProjectionMatrix(),__bloomSys&&__bloomSys.resize(),te())}function se(){o.setPixelRatio(_e?1:Math.min(window.devicePixelRatio||1,__isWinter?1.75:(ie?(window.innerWidth>1920?1.25:1.35):1))),o.shadowMap.enabled=!_e&&ie,P()}function ce(){document.hidden?(we(),Te=0,He()):(Te=0,te())}l.addEventListener("change",te);const ye=new ResizeObserver(P);ye.observe(i),P();function ne(F,z,ee=1.35){De={start:performance.now(),duration:ee*1e3,from:a.position.clone(),to:new L(...F),oldTarget:l.target.clone(),target:new L(...z)},te()}function K(F){if(!F){lt=null;Ze.forEach(ue=>ue.element.classList.remove("selected"));__declutterPins(!0);return}lt=e.spots.find(ue=>ue.id===F)||lt;if(!lt)return;Ze.forEach(ue=>ue.element.classList.toggle("selected",ue.userData.spotId===lt.id));if(R==="walk"){Ee(lt);return}const[z,ee]=lt.position,de=e.buildings.find(ue=>ue.id===F),Me=Math.max(de.width,de.depth)*.9+23;const toPos=[z+Me*.65,Math.max(26,de.floors*3.5+Me*.72),ee+Me*.9],lookAt=[z,de.floors*1.4,ee];if(__droneMode){__flyDroneTo(toPos,lookAt,1.25);}else{ne(toPos,lookAt);__setPinsMoving(!0);}}function Ee(F){
     const sp=F||lt||e.spots[0];
     const[z,ee]=Ax(sp.walk,e);
     __walkY=no(z,ee,e);__walkVel.x=0;__walkVel.z=0;__walkBob=0;__isSprinting=!1;__wDoubleSprint=!1;
@@ -4520,7 +5781,16 @@ function __declutterPins(force){
       }
     }
     __declutterPins(!0);te();
-  }function mt(){return a.aspect<.9?[385,520,490]:[350,340,405]}a.position.set(...mt());function it(){R!=="orbit"&&(R="orbit",l.enabled=!__droneMode,i.classList.remove("walking"),document.pointerLockElement&&document.exitPointerLock());if(__droneMode){const ov=a.aspect<.9?[215,195,245]:[270,220,305];__flyDroneTo(ov,[-40,4,0],1.25);}else{ne(mt(),[-40,0,0],1.4);}}o.domElement.addEventListener("pointerdown",F=>{if(R==="walk"&&!xe){xe={id:F.pointerId,x:F.clientX,y:F.clientY};try{o.domElement.setPointerCapture(F.pointerId)}catch(_){}}}),o.domElement.addEventListener("pointerup",F=>{if(xe&&xe.id===F.pointerId)xe=null}),o.domElement.addEventListener("pointercancel",F=>{if(xe&&xe.id===F.pointerId)xe=null}),o.domElement.addEventListener("pointermove",F=>{R==="walk"&&(document.pointerLockElement===o.domElement?(me-=F.movementX*.0024,st-=F.movementY*.0024):xe&&xe.id===F.pointerId&&(me-=(F.clientX-xe.x)*.0044,st-=(F.clientY-xe.y)*.0038,xe.x=F.clientX,xe.y=F.clientY),st=da.clamp(st,-1.2,1.15),te())}),o.domElement.addEventListener("dblclick",()=>{var F,z,ee,de;R==="walk"&&((de=(ee=(z=(F=o.domElement).requestPointerLock)==null?void 0:z.call(F))==null?void 0:ee.catch)==null||de.call(ee,()=>{}))});function mn(F){if(!Pe)return;if((F.target&&typeof F.target.closest=="function"&&F.target.closest('input,textarea,select,[contenteditable="true"]'))||document.querySelector("dialog[open]"))return;const keys=["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowLeft","ArrowDown","ArrowRight","ShiftLeft","ShiftRight"];if(__droneMode&&R==="orbit")keys.push("Space","KeyE","KeyQ","KeyC");if(keys.includes(F.code)){if((F.code==="KeyW"||F.code==="ArrowUp")&&!F.repeat&&!v.has(F.code)&&R==="walk"){const now=performance.now();if(now-__lastWTap<300)__wDoubleSprint=!0;__lastWTap=now;}v.add(F.code);F.preventDefault();te();}F.code==="KeyE"&&R==="walk"&&ft&&t.collect(ft.id);}function cn(F){if(F.code==="KeyW"||F.code==="ArrowUp")__wDoubleSprint=!1;v.delete(F.code)&&te()}window.addEventListener("keydown",mn),window.addEventListener("keyup",cn),window.addEventListener("blur",He),document.addEventListener("visibilitychange",ce);function ar(F){if(O=0,We||document.hidden)return;const z=1e3/(_e?30:60);if(V&&F-V<z-2){te();return}const ee=Te?Math.min((F-Te)/1e3,.05):0;Te=F,V=F,ae+=ee;const de=ae;if(De){const ue=De,Ye=Math.min((performance.now()-ue.start)/ue.duration,1),Tt=Ye*Ye*(3-2*Ye);a.position.lerpVectors(ue.from,ue.to,Tt),l.target.lerpVectors(ue.oldTarget,ue.target,Tt),Ye>=1&&(De=null)}let Me=!1;let __stickActive=!1;
+  }function mt(){return a.aspect<.9?[385,520,490]:[350,340,405]}a.position.set(...mt());function it(){R!=="orbit"&&(R="orbit",l.enabled=!__droneMode,i.classList.remove("walking"),document.pointerLockElement&&document.exitPointerLock());if(__droneMode){const ov=a.aspect<.9?[215,195,245]:[270,220,305];__flyDroneTo(ov,[-40,4,0],1.25);}else{ne(mt(),[-40,0,0],1.4);}}o.domElement.addEventListener("pointerdown",F=>{if(R==="walk"&&!xe){xe={id:F.pointerId,x:F.clientX,y:F.clientY};try{o.domElement.setPointerCapture(F.pointerId)}catch(_){}}}),o.domElement.addEventListener("pointerup",F=>{if(xe&&xe.id===F.pointerId)xe=null}),o.domElement.addEventListener("pointercancel",F=>{if(xe&&xe.id===F.pointerId)xe=null}),o.domElement.addEventListener("pointermove",F=>{R==="walk"&&(document.pointerLockElement===o.domElement?(me-=F.movementX*.0024,st-=F.movementY*.0024):xe&&xe.id===F.pointerId&&(me-=(F.clientX-xe.x)*.0044,st-=(F.clientY-xe.y)*.0038,xe.x=F.clientX,xe.y=F.clientY),st=da.clamp(st,-1.2,1.15),te())}),o.domElement.addEventListener("dblclick",()=>{var F,z,ee,de;R==="walk"&&((de=(ee=(z=(F=o.domElement).requestPointerLock)==null?void 0:z.call(F))==null?void 0:ee.catch)==null||de.call(ee,()=>{}))});function mn(F){if(!Pe)return;if((F.target&&typeof F.target.closest=="function"&&F.target.closest('input,textarea,select,[contenteditable="true"]'))||document.querySelector("dialog[open]"))return;const keys=["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowLeft","ArrowDown","ArrowRight","ShiftLeft","ShiftRight"];if(__droneMode&&R==="orbit")keys.push("Space","KeyE","KeyQ","KeyC");if(keys.includes(F.code)){if((F.code==="KeyW"||F.code==="ArrowUp")&&!F.repeat&&!v.has(F.code)&&R==="walk"){const now=performance.now();if(now-__lastWTap<300)__wDoubleSprint=!0;__lastWTap=now;}v.add(F.code);F.preventDefault();te();}F.code==="KeyE"&&R==="walk"&&ft&&t.collect(ft.id);}function cn(F){if(F.code==="KeyW"||F.code==="ArrowUp")__wDoubleSprint=!1;v.delete(F.code)&&te()}window.addEventListener("keydown",mn),window.addEventListener("keyup",cn),window.addEventListener("blur",He),document.addEventListener("visibilitychange",ce);const __lakeC=new L(-165,-2,70),__camFwd=new L,__toLake=new L;
+function __lakeVisible(){
+  __toLake.subVectors(__lakeC,a.position);
+  const d=__toLake.length();
+  if(d<135)return!0;
+  if(d>760)return!1;
+  a.getWorldDirection(__camFwd);
+  return __toLake.dot(__camFwd)/d>Math.cos((a.fov*.85+28)*Math.PI/180);
+}
+function ar(F){if(O=0,We||document.hidden)return;const z=1e3/(_e?30:60);if(V&&F-V<z-2){te();return}const ee=Te?Math.min((F-Te)/1e3,.05):0;Te=F,V=F,ae+=ee;const de=ae;if(De){const ue=De,Ye=Math.min((performance.now()-ue.start)/ue.duration,1),Tt=Ye*Ye*(3-2*Ye);a.position.lerpVectors(ue.from,ue.to,Tt),l.target.lerpVectors(ue.oldTarget,ue.target,Tt),Ye>=1&&(De=null)}let Me=!1;let __stickActive=!1;
 if(R==="orbit"&&__droneMode){
   if(__droneAnim){
     const daAnim=__droneAnim,t0=Math.min((performance.now()-daAnim.start)/daAnim.duration,1),sm=t0*t0*(3-2*t0);
@@ -4664,7 +5934,10 @@ if(de-Q>.25){
   const ue=R==="walk"?e.spots.find(Ye=>Math.hypot(Ye.walk[0]-a.position.x,Ye.walk[1]-a.position.z)<13):null;
   (ue==null?void 0:ue.id)!==(ft==null?void 0:ft.id)&&(ft=ue,t.near&&t.near(ft));
 }
-_e||p.forEach((ue,Ye)=>{const Tt=(de*.08+Ye*.16)%1;ue.scale.setScalar(.5+Tt*2.7),ue.material.opacity=.11*(1-Tt)});
-o.render(r,a),c.render(r,a),be++;
-const __active=!!(De||__droneAnim||v.size>0||Ne||Me||__stickActive);
-if(__active){te()}else if(!_e&&p.length>0&&!We&&!document.hidden&&!O&&!W){W=setTimeout(()=>{W=0,!We&&!document.hidden&&(O=requestAnimationFrame(ar))},90)}}return __declutterPins(!0),t.progress("构建完成",.98,8,"",{stage:"build",pct:1}),document.hidden||(o.render(r,a),c.render(r,a),be++,V=performance.now()),te(),t.progress(`三维场景已生成（${o.info.render.calls} 个绘制批次）`,.92,8),{focus:K,setMode:Xe,overview:it,setMovementSpeed(F){he=Math.max(.25,Math.min(4,Number(F)||1))},setKeyboard(F){Pe=!!F,Pe||He()},setEditorCameraMode(F){if(F)return pt||(pt={mode:R,keyboardEnabled:Pe,controlsEnabled:l.enabled,position:a.position.clone(),quaternion:a.quaternion.clone(),target:l.target.clone(),rotationOrder:a.rotation.order},b=p.map(ee=>ee.visible),p.forEach(ee=>{ee.visible=!1}),we(),_e=!0,se(),R="orbit",Pe=!1,De=null,He(),l.enabled=!0,i.classList.remove("walking"),a.rotation.order="XYZ",te(),pt);if(!pt)return null;const z=pt;return pt=null,R=z.mode,Pe=z.keyboardEnabled,De=null,a.position.copy(z.position),a.quaternion.copy(z.quaternion),a.rotation.order=z.rotationOrder,l.target.copy(z.target),l.enabled=z.controlsEnabled,b&&(p.forEach((ee,de)=>{var Me;ee.visible=(Me=b[de])!=null?Me:!0}),b=null),i.classList.toggle("walking",R==="walk"),R==="orbit"&&l.update(),we(),_e=!1,se(),te(),z},setTime(F){const z=F==="dusk";h.color.set(z?"#ffbf84":"#fff0d2"),h.intensity=z?1.8:2.25,h.position.set(z?-200:-100,z?80:230,110),u.intensity=z?1.15:1.6,r.background.set(z?"#e9d8bc":"#e8eee7"),r.fog.color.copy(r.background),o.toneMappingExposure=z?1.02:1.03,o.shadowMap.needsUpdate=!0,te()},setQuality(F){ie=!!F,se(),o.shadowMap.needsUpdate=!0},setLabels(F){T=!!F,__declutterPins(!0),te()},setDroneMode(enabled){const next=!!enabled;if(__droneMode===next)return;__droneMode=next;De=null;__droneAnim=null;__droneVel.set(0,0,0);l.enabled=!next&&R==="orbit";if(next){const ov=a.aspect<.9?[215,195,245]:[270,220,305];a.position.set(...ov);const ang=__droneLookAt(ov,[-40,4,0]);__droneYaw=ang.yaw;__dronePitch=ang.pitch;a.rotation.order="YXZ";a.rotation.set(__dronePitch,__droneYaw,0);}else{a.rotation.order="XYZ";l.update();}te();},setAltitudeInput(dir){__altInput=da.clamp(Number(dir)||0,-1,1);if(Math.abs(__altInput)>.02){__droneAnim=null;__setPinsMoving(!0);te();}else{__setPinsMoving(!1);}},setWalkInput(fwd,right,sprint){__walkInput.fwd=da.clamp(Number(fwd)||0,-1,1);__walkInput.right=da.clamp(Number(right)||0,-1,1);__walkInput.sprint=!!sprint;if(Math.hypot(__walkInput.fwd,__walkInput.right)>.02){__setPinsMoving(!0);te();}else{__setPinsMoving(!1);}},setMoveStick(x,y){__moveStick.x=da.clamp(Number(x)||0,-1,1);__moveStick.y=da.clamp(Number(y)||0,-1,1);if(Math.hypot(__moveStick.x,__moveStick.y)>.02){De=null;__droneAnim=null;__setPinsMoving(!0);te()}else{__setPinsMoving(!1)}},setLookStick(x,y){__lookStick.x=da.clamp(Number(x)||0,-1,1);__lookStick.y=da.clamp(Number(y)||0,-1,1);if(Math.hypot(__lookStick.x,__lookStick.y)>.02){De=null;__droneAnim=null;__setPinsMoving(!0);te()}else{__setPinsMoving(!1)}},resetNorth(){if(R==="walk"){me=0;st=0;te();return;}if(__droneMode){__droneAnim={start:performance.now(),duration:650,fromPos:a.position.clone(),toPos:a.position.clone(),fromYaw:__droneYaw,toYaw:0,fromPitch:__dronePitch,toPitch:__dronePitch};__setPinsMoving(!0);te();return;}const off=a.position.clone().sub(l.target);const rad=Math.max(15,off.length());const phi=Math.acos(da.clamp(off.y/rad,-1,1));const toPos=[l.target.x,l.target.y+rad*Math.cos(phi),l.target.z+rad*Math.sin(phi)];ne(toPos,[l.target.x,l.target.y,l.target.z],.75);__setPinsMoving(!0);},clearSelection(){lt=null;Ze.forEach(z=>z.element.classList.remove("selected"));__declutterPins(!0);},key(F,z){z?v.add(F):v.delete(F),te()},requestRender:te,capture(){return o.render(r,a),c.render(r,a),be++,o.domElement.toDataURL("image/png")},getState(){return{mode:R,movementSpeed:he,position:a.position.toArray(),near:ft==null?void 0:ft.id,labelsVisible:T,drawCalls:o.info.render.calls,triangles:o.info.render.triangles,renderCount:be,renderFps:_e?30:60,editorPerformanceMode:_e,pixelRatio:o.getPixelRatio(),shadowsEnabled:o.shadowMap.enabled,ripplesVisible:p.filter(F=>F.visible).length,rippleCount:p.length,treeCount:Ve.length,webgl:!!o.getContext()}},stopMovement:He,scene:r,camera:a,renderer:o,controls:l,container:i,get propLayer(){return Be},ensurePropAssets:j,setProps(F){return tt(F),o.shadowMap.needsUpdate=!0,te(),Be},setRoads(F){return ve(F),o.shadowMap.needsUpdate=!0,te(),q},setEditorLayers(F,z,ee){o.shadowMap.needsUpdate=!0;if(dt=!!F,dt){const de=ge();S.visible=!1,de.common.visible=!0,de.props.visible=!1,de.roads.visible=!1,tt(z!=null?z:Dl(),{merge:!1}),ve(ee!=null?ee:{items:{}},{merge:!1})}else tt(oe,{merge:at}),ve(G,{merge:at}),S.visible=!0,le&&(le.common.visible=!1,le.props.visible=!1,le.roads.visible=!1);return te(),{propLayer:Be,roadLayer:q}},get roadLayer(){return q},groundAt:(F,z)=>no(F,z,e),dispose(){We=!0,we(),ye.disconnect(),window.removeEventListener("keydown",mn),window.removeEventListener("keyup",cn),window.removeEventListener("blur",He),document.removeEventListener("visibilitychange",ce),l.removeEventListener("change",te),l.dispose(),Be==null||Be.dispose(),q==null||q.dispose(),o.dispose()}}}window.__HEPU_ENGINE__={loadCampusData:hv,loadPublishedEdits:xv,hasProps:Zx,hasRoads:tv,assetUrl:ht,createWorld:vv};})();
+__rU.uRTime.value=de;
+if(__isWinter&&__winterTick)__winterTick(ee,de);
+const __active=!!(De||__droneAnim||v.size>0||Ne||Me||__stickActive||__isWinter);
+__renderMain(de);
+if(T&&(__camDelta>1e-4||__active||be<3))c.render(r,a);
+be++;
+if(__active){te()}else if(!_e&&!We&&!document.hidden&&!O&&!W&&__lakeVisible()){W=setTimeout(()=>{W=0,!We&&!document.hidden&&(O=requestAnimationFrame(ar))},85)}}const __worldApi={focus:K,setMode:Xe,overview:it,setMovementSpeed(F){he=Math.max(.25,Math.min(4,Number(F)||1))},setKeyboard(F){Pe=!!F,Pe||He()},setEditorCameraMode(F){if(F)return pt||(pt={mode:R,keyboardEnabled:Pe,controlsEnabled:l.enabled,position:a.position.clone(),quaternion:a.quaternion.clone(),target:l.target.clone(),rotationOrder:a.rotation.order},b=p.map(ee=>ee.visible),p.forEach(ee=>{ee.visible=!1}),we(),_e=!0,se(),R="orbit",Pe=!1,De=null,He(),l.enabled=!0,i.classList.remove("walking"),a.rotation.order="XYZ",te(),pt);if(!pt)return null;const z=pt;return pt=null,R=z.mode,Pe=z.keyboardEnabled,De=null,a.position.copy(z.position),a.quaternion.copy(z.quaternion),a.rotation.order=z.rotationOrder,l.target.copy(z.target),l.enabled=z.controlsEnabled,b&&(p.forEach((ee,de)=>{var Me;ee.visible=(Me=b[de])!=null?Me:!0}),b=null),i.classList.toggle("walking",R==="walk"),R==="orbit"&&l.update(),we(),_e=!1,se(),te(),z},setTime(F){const isWin=F==="christmas"||F==="winter";const z=F==="dusk";__isWinter=isWin;if(__fieldLabelMesh)__fieldLabelMesh.visible=!isWin;if(isWin){__ensureWinterSky();h.color.set("#8da6c2");h.intensity=.52;h.position.set(110,180,-95);h.castShadow=!1;u.color.set("#7288a3");u.groundColor.set("#283442");u.intensity=.68;f.color.set("#6b83a0");f.intensity=.28;r.background=__skyWinterTex;r.environment=__envWinterRT.texture;r.fog.color.set("#4c5968");r.fog.near=88;r.fog.far=490;__outerGndMat.color.set("#95a3b2");__hillsMat.color.set("#52606f");__rU.uRSunDir.value.set(0.42,0.82,-0.38).normalize();__rU.uRSunCol.value.set("#7b92ad");__rU.uRSkyTop.value.set("#1c2633");__rU.uRSkyHor.value.set("#566473");__rU.uRDeepWater.value.set("#06111c");__rU.uRShallowWater.value.set("#0e2130");__rU.uRFogCol.value.copy(r.fog.color);__rU.uRFogNear.value=r.fog.near;__rU.uRFogFar.value=r.fog.far;__rU.uRIsDusk.value=0;__rU.uRWinter.value=1;o.toneMappingExposure=1.02;}else{if(z)__ensureDuskSky();h.castShadow=!0;h.color.set(z?"#ff9648":"#fff2d6");h.intensity=2.55;h.position.set(z?-225:-125,z?52:205,z?125:118);u.color.set(z?"#8d88c4":"#bad2ea");u.groundColor.set(z?"#523e2e":"#5c6448");u.intensity=z?.42:.56;f.color.set(z?"#6c90cc":"#b4cbe2");f.intensity=z?.20:.22;r.background=z?__skyDuskTex:__skyDayTex;r.environment=z?__envDuskRT.texture:__envDayRT.texture;r.fog.color.set(z?"#dca87e":"#c4dcf0");r.fog.near=z?300:520;r.fog.far=z?1150:1650;__outerGndMat.color.set(z?"#948b7c":"#a5b48f");__hillsMat.color.set(z?"#b69688":"#8fa8b4");__rU.uRSunDir.value.copy(z?__rSunDuskDir:__rSunDayDir);__rU.uRSunCol.value.set(z?"#ffa658":"#fff1d0");__rU.uRSkyTop.value.set(z?"#364882":"#2c6ec2");__rU.uRSkyHor.value.set(z?"#e6ae7a":"#bad8ee");__rU.uRDeepWater.value.set(z?"#103430":"#0e3e33");__rU.uRShallowWater.value.set(z?"#245446":"#226850");__rU.uRFogCol.value.copy(r.fog.color);__rU.uRFogNear.value=r.fog.near;__rU.uRFogFar.value=r.fog.far;__rU.uRIsDusk.value=z?1:0;__rU.uRWinter.value=0;o.toneMappingExposure=z?.96:.94;}if(window.__HEPU_WINTER__&&window.__HEPU_WINTER__.setActive){window.__HEPU_WINTER__.setActive(isWin,__worldApi,e);}se();o.shadowMap.needsUpdate=!0;te()},setQuality(F){ie=!!F,h.shadow.mapSize.set(ie&&!_e?2048:1024,ie&&!_e?2048:1024),h.shadow.map&&(h.shadow.map.dispose(),h.shadow.map=null),se(),o.shadowMap.needsUpdate=!0},setLabels(F){T=!!F,__declutterPins(!0),c.render(r,a),te()},setDroneMode(enabled){const next=!!enabled;if(__droneMode===next)return;__droneMode=next;De=null;__droneAnim=null;__droneVel.set(0,0,0);l.enabled=!next&&R==="orbit";if(next){const ov=a.aspect<.9?[215,195,245]:[270,220,305];a.position.set(...ov);const ang=__droneLookAt(ov,[-40,4,0]);__droneYaw=ang.yaw;__dronePitch=ang.pitch;a.rotation.order="YXZ";a.rotation.set(__dronePitch,__droneYaw,0);}else{a.rotation.order="XYZ";l.update();}te();},setAltitudeInput(dir){__altInput=da.clamp(Number(dir)||0,-1,1);if(Math.abs(__altInput)>.02){__droneAnim=null;__setPinsMoving(!0);te();}else{__setPinsMoving(!1);}},setWalkInput(fwd,right,sprint){__walkInput.fwd=da.clamp(Number(fwd)||0,-1,1);__walkInput.right=da.clamp(Number(right)||0,-1,1);__walkInput.sprint=!!sprint;if(Math.hypot(__walkInput.fwd,__walkInput.right)>.02){__setPinsMoving(!0);te();}else{__setPinsMoving(!1);}},setMoveStick(x,y){__moveStick.x=da.clamp(Number(x)||0,-1,1);__moveStick.y=da.clamp(Number(y)||0,-1,1);if(Math.hypot(__moveStick.x,__moveStick.y)>.02){De=null;__droneAnim=null;__setPinsMoving(!0);te()}else{__setPinsMoving(!1)}},setLookStick(x,y){__lookStick.x=da.clamp(Number(x)||0,-1,1);__lookStick.y=da.clamp(Number(y)||0,-1,1);if(Math.hypot(__lookStick.x,__lookStick.y)>.02){De=null;__droneAnim=null;__setPinsMoving(!0);te()}else{__setPinsMoving(!1)}},resetNorth(){if(R==="walk"){me=0;st=0;te();return;}if(__droneMode){__droneAnim={start:performance.now(),duration:650,fromPos:a.position.clone(),toPos:a.position.clone(),fromYaw:__droneYaw,toYaw:0,fromPitch:__dronePitch,toPitch:__dronePitch};__setPinsMoving(!0);te();return;}const off=a.position.clone().sub(l.target);const rad=Math.max(15,off.length());const phi=Math.acos(da.clamp(off.y/rad,-1,1));const toPos=[l.target.x,l.target.y+rad*Math.cos(phi),l.target.z+rad*Math.sin(phi)];ne(toPos,[l.target.x,l.target.y,l.target.z],.75);__setPinsMoving(!0);},clearSelection(){lt=null;Ze.forEach(z=>z.element.classList.remove("selected"));__declutterPins(!0);},key(F,z){z?v.add(F):v.delete(F),te()},requestRender:te,renderNow(){__renderMain(ae);if(T)c.render(r,a);},getWinterUniforms(){return __rU},setWinterUpdater(fn){__winterTick=fn},isWinter(){return __isWinter},capture(){return __renderMain(ae),c.render(r,a),be++,o.domElement.toDataURL("image/png")},getState(){return{mode:R,movementSpeed:he,position:a.position.toArray(),near:ft==null?void 0:ft.id,labelsVisible:T,drawCalls:o.info.render.calls,triangles:o.info.render.triangles,renderCount:be,renderFps:_e?30:60,editorPerformanceMode:_e,pixelRatio:o.getPixelRatio(),shadowsEnabled:o.shadowMap.enabled,ripplesVisible:p.filter(F=>F.visible).length,rippleCount:p.length,treeCount:Ve.length,webgl:!!o.getContext()}},stopMovement:He,scene:r,camera:a,renderer:o,controls:l,container:i,get propLayer(){return Be},ensurePropAssets:j,setProps(F){return tt(F),o.shadowMap.needsUpdate=!0,te(),Be},setRoads(F){return ve(F),o.shadowMap.needsUpdate=!0,te(),q},setEditorLayers(F,z,ee){o.shadowMap.needsUpdate=!0;if(dt=!!F,dt){const de=ge();S.visible=!1,de.common.visible=!0,de.props.visible=!1,de.roads.visible=!1,tt(z!=null?z:Dl(),{merge:!1}),ve(ee!=null?ee:{items:{}},{merge:!1})}else tt(oe,{merge:at}),ve(G,{merge:at}),S.visible=!0,le&&(le.common.visible=!1,le.props.visible=!1,le.roads.visible=!1);return te(),{propLayer:Be,roadLayer:q}},get roadLayer(){return q},groundAt:(F,z)=>no(F,z,e),dispose(){We=!0,we(),ye.disconnect(),window.removeEventListener("keydown",mn),window.removeEventListener("keyup",cn),window.removeEventListener("blur",He),document.removeEventListener("visibilitychange",ce),l.removeEventListener("change",te),l.dispose(),__bloomSys&&__bloomSys.dispose(),Be==null||Be.dispose(),q==null||q.dispose(),o.dispose()}};return __declutterPins(!0),t.progress("构建完成",.98,8,"",{stage:"build",pct:1}),document.hidden||(__renderMain(ae),c.render(r,a),be++,V=performance.now()),te(),t.progress(`三维场景已生成（${o.info.render.calls} 个绘制批次）`,.92,8),__worldApi}window.__HEPU_THREE__={Scene:gf,Group:qt,Mesh:Rt,Object3D:yt,InstancedMesh:Sf,Points:Rf,PointsMaterial:su,Line:Wa,LineSegments:wf,BufferGeometry:Qt,BufferAttribute:Ht,InstancedBufferAttribute:Ha,BoxGeometry:Gs,PlaneGeometry:hs,RingGeometry:ja,ShaderMaterial:ui,MeshStandardMaterial:Pi,MeshPhysicalMaterial:In,MeshBasicMaterial:qn,LineBasicMaterial:Qc,CanvasTexture:au,DataTexture:jc,Texture:It,PMREMGenerator:Du,WebGLRenderTarget:Ei,OrthographicCamera:Ja,PerspectiveCamera:jt,DirectionalLight:Qa,HemisphereLight:lp,PointLight:Tu,SpotLight:up,Color:ke,Vector2:Oe,Vector3:L,Vector4:ot,Matrix4:$e,Quaternion:Mn,Euler:Ln,Box3:Gn,Fog:Na,mergeGeometries:eo,SRGBColorSpace:bt,RepeatWrapping:ni,DoubleSide:sn};window.__HEPU_ENGINE__={loadCampusData:hv,loadPublishedEdits:xv,hasProps:Zx,hasRoads:tv,assetUrl:ht,createWorld:vv};})();
