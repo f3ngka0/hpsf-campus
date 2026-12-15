@@ -287,34 +287,10 @@
       lamps.push({ x: lx, y0: 0.12, z: lz, h: 9.0, bowH: 5.2, sconceH: 6.4, coneR: 5.2, coneH: 8.4, capR: 0.42, glowH: 8.95, buildPole: false });
     }
 
-    // F. 60 NEW Sculpted Retro Cast-Iron Warm Christmas Streetlamps lighting EVERY previously dark campus street, courtyard & plaza!
-    const newLampCoords = [
-      // Teaching 1 & Teaching 2 Courtyard + Teaching 2 North Red-Brick Walk (10)
-      [-82.0, 26.5], [-66.0, 26.5], [-49.5, 26.5], [-33.0, 26.5],
-      [-76.0, 39.0], [-40.0, 39.0],
-      [-80.0, -7.2], [-62.0, -7.2], [-44.0, -7.2], [-26.0, -7.2],
-      // East Boulevard Twin Palm Promenade (8)
-      [97.2, -48.0], [97.2, -28.0], [97.2, -8.0], [97.2, 12.0],
-      [97.2, 32.0], [97.2, 52.0], [97.2, 72.0], [97.2, 92.0],
-      // Dormitories 1-2-3 Courtyards & Dorm 5 South Boulevard (11)
-      [42.0, 39.0], [61.5, 39.0], [82.0, 39.0],
-      [44.0, 18.2], [76.0, 18.2],
-      [24.0, 95.5], [40.0, 95.5], [56.0, 95.5], [72.0, 95.5], [88.0, 95.5], [52.0, 60.2],
-      // Comprehensive Rotunda, Fuzhong Plaza & South Dorm 4 Path (9)
-      [-46.0, 122.0], [-30.0, 122.0], [-14.0, 122.0], [2.0, 122.0],
-      [4.5, 142.0], [4.5, 158.0], [-10.0, 171.5], [7.0, 171.5], [22.0, 171.5],
-      // Training Building, Art Building & Sports North Track Walk (9)
-      [105.0, -96.0], [105.0, -116.0], [105.0, -138.0],
-      [84.0, -134.0], [64.0, -130.0], [42.0, -126.0],
-      [18.0, -124.0], [-12.0, -124.0], [-44.0, -124.0],
-      // West Canteen Courtyard, Pergola & West Gate Approach (7)
-      [-244.0, 62.0], [-222.0, 62.0], [-244.0, 76.0], [-222.0, 76.0],
-      [-208.0, 92.0], [-208.0, 114.0], [-234.0, 124.0],
-      // Central Promenade, Sports Courts & Children's Playground (10)
-      [-14.0, 56.0], [18.0, 56.0], [-38.0, 58.0], [-74.0, 58.0],
-      [-64.0, 74.0], [-82.0, 74.0], [-4.0, 72.0], [12.0, 72.0],
-      [-34.0, -54.0], [42.0, -54.0],
-    ];
+    // F. New campus lamps. Their coordinates live in a shared layout audit file
+    // so every pole can be checked against the real road polygons.
+    const layout = window.__HEPU_WINTER_LAYOUT__ || {};
+    const newLampCoords = layout.roadsideLamps || [];
     for (let k = 0; k < newLampCoords.length; k++) {
       const [lx, lz] = newLampCoords[k];
       lamps.push({
@@ -333,10 +309,6 @@
         poleIron.push(G.tx(G.cylinder(0.065, 0.095, lp.h - 0.55, 8), lp.x, lp.y0 + 0.55 + (lp.h - 0.55) * 0.5, lp.z));
         poleIron.push(G.tx(G.cone(0.32, 0.22, 8), lp.x, lp.y0 + lp.h + 0.24, lp.z));
         globeHdr.push(G.tx(G.sphere(0.24, 10, 8), lp.x, lp.y0 + lp.h - 0.04, lp.z));
-        if (lp.banner) {
-          const bYaw = (i % 2 === 0 ? 0 : Math.PI * 0.5);
-          kit.addHolidayBanner(lp.x - Math.cos(bYaw) * 0.44, lp.y0 + 2.35, lp.z + Math.sin(bYaw) * 0.44, bYaw, { w: 0.58, h: 1.38, variant: i % 4 });
-        }
       }
       // 1. Fluffy snow hat perched atop every lamp cap/globe!
       capGeos.push(G.tx(G.snowBlob(lp.capR, lp.capR * 0.42, lp.capR, 5100 + i, 8, 6), lp.x, lp.y0 + lp.h + (lp.buildPole ? 0.34 : 0.14), lp.z));

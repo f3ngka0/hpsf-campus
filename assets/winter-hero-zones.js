@@ -9,7 +9,7 @@
   //         & Rustic Gift Plaza at Sports Field Center (3.505, -83.982)
   // =========================================================================
   function buildHeroChristmasTree(ctx) {
-    const { THREE, root, G, M, fairy, makeRng, addAnim, WIND_DIR } = ctx;
+    const { THREE, root, G, T, M, fairy, makeRng, addAnim, WIND_DIR } = ctx;
     const cx = 3.505, cz = -83.982, baseY = 0.17;
     const treeGrp = new THREE.Group();
     treeGrp.name = "hero-christmas-tree-plaza";
@@ -329,295 +329,52 @@
     }
     treeGrp.add(new THREE.Mesh(G.merge(fallenBerries), M.berryRed));
     treeGrp.add(new THREE.Mesh(G.merge(fallenNeedles), M.pineDeep));
-  }
 
-  // =========================================================================
-  // ZONE B: Steaming Cozy Christmas Chalet Market & Hot Drink Stalls
-  //         (6 fully detailed dark-walnut wooden chalets with rising wind-swept steam!)
-  // =========================================================================
-  function buildChalet(ctx, opts) {
-    const { THREE, root, G, T, M, steam, fairy, makeRng, addAnim, WIND_DIR } = ctx;
-    const { x, y, z, rotY = 0, variant = 0, hasPostbox = false, hasBrazier = true } = opts;
-    const rng = makeRng(4500 + variant * 137);
-
-    const grp = new THREE.Group();
-    grp.name = `christmas-chalet-${variant}`;
-    grp.position.set(x, y, z);
-    grp.rotation.y = rotY;
-    root.add(grp);
-
-    const Wc = 4.4, Dc = 2.9, wallH = 2.65, ridgeH = 4.15;
-    const cosR = Math.cos(rotY), sinR = Math.sin(rotY);
-    const toWorld = (lx, ly, lz) => [
-      x + lx * cosR + lz * sinR,
-      y + ly,
-      z - lx * sinR + lz * cosR,
-    ];
-
-    // 1. Dark walnut timber cabin body with OPEN serving counter window on Front (+Z)!
-    const woodGeos = [];
-    // Floor deck + stone plinth
-    woodGeos.push(G.tx(G.box(Wc + 0.36, 0.18, Dc + 0.52), 0, 0.09, 0.08));
-    // Back wall, Left wall, Right wall
-    woodGeos.push(G.tx(G.box(Wc, wallH, 0.16), 0, wallH * 0.5 + 0.16, -Dc * 0.5 + 0.08));
-    woodGeos.push(G.tx(G.box(0.16, wallH, Dc), -Wc * 0.5 + 0.08, wallH * 0.5 + 0.16, 0));
-    woodGeos.push(G.tx(G.box(0.16, wallH, Dc),  Wc * 0.5 - 0.08, wallH * 0.5 + 0.16, 0));
-    // Front lower counter apron (0..1.08m) + left/right corner posts + upper lintel beam
-    woodGeos.push(G.tx(G.box(Wc, 1.02, 0.18), 0, 0.67, Dc * 0.5 - 0.09));
-    woodGeos.push(G.tx(G.box(0.46, wallH, 0.22), -Wc * 0.5 + 0.23, wallH * 0.5 + 0.16, Dc * 0.5 - 0.11));
-    woodGeos.push(G.tx(G.box(0.46, wallH, 0.22),  Wc * 0.5 - 0.23, wallH * 0.5 + 0.16, Dc * 0.5 - 0.11));
-    woodGeos.push(G.tx(G.box(Wc, 0.42, 0.24), 0, wallH - 0.05, Dc * 0.5 - 0.11));
-    // Wide exterior timber serving counter shelf protruding outward (+Z)
-    woodGeos.push(G.tx(G.box(Wc - 0.45, 0.10, 0.64), 0, 1.18, Dc * 0.5 + 0.14));
-    // Gable triangular wall infills on Left & Right ends
-    for (const sx of [-Wc * 0.5 + 0.09, Wc * 0.5 - 0.09]) {
-      for (let step = 0; step < 5; step++) {
-        const sf = step / 5;
-        const sw = Dc * (1 - sf * 0.88);
-        woodGeos.push(G.tx(G.box(0.14, 0.30, sw), sx, wallH + 0.28 + step * 0.27, 0));
-      }
-    }
-    // Steep overhanging pitched gable roof planks (front slope + back slope)
-    const roofSlopeW = Wc + 0.96;
-    const slopeLen = Math.hypot(Dc * 0.5 + 0.65, ridgeH - wallH);
-    const slopeAng = Math.atan2(ridgeH - wallH, Dc * 0.5 + 0.65);
-    woodGeos.push(G.tx(G.box(roofSlopeW, 0.14, slopeLen), 0, (wallH + ridgeH) * 0.5 + 0.04, (Dc * 0.5 + 0.65) * 0.5, slopeAng, 0, 0));
-    woodGeos.push(G.tx(G.box(roofSlopeW, 0.14, slopeLen), 0, (wallH + ridgeH) * 0.5 + 0.04, -(Dc * 0.5 + 0.65) * 0.5, -slopeAng, 0, 0));
-    // Interior wooden shelf along back wall
-    woodGeos.push(G.tx(G.box(Wc - 0.5, 0.08, 0.42), 0, 1.65, -Dc * 0.5 + 0.38));
-    grp.add(new THREE.Mesh(G.merge(woodGeos), M.darkWalnut));
-
-    // 2. Warm Glowing Interior Backdrop (makes the open chalet counter radiate cozy golden firelight!)
-    const backGlow = new THREE.Mesh(G.box(Wc - 0.48, wallH - 0.35, 0.08), M.hdrWarmInterior);
-    backGlow.position.set(0, wallH * 0.5 + 0.15, -Dc * 0.5 + 0.22);
-    grp.add(backGlow);
-
-    // 3. Smooth Continuous Sculpted Overhanging Snow Blanket on Pitched Roof + Delicate Crystal Eave Icicles!
-    const roofSnow = [];
-    // Continuous smooth overhanging snow slabs on both roof slopes
-    roofSnow.push(G.tx(G.box(roofSlopeW + 0.14, 0.24, slopeLen + 0.16), 0, (wallH + ridgeH) * 0.5 + 0.19, (Dc * 0.5 + 0.65) * 0.5, slopeAng, 0, 0));
-    roofSnow.push(G.tx(G.box(roofSlopeW + 0.14, 0.24, slopeLen + 0.16), 0, (wallH + ridgeH) * 0.5 + 0.19, -(Dc * 0.5 + 0.65) * 0.5, -slopeAng, 0, 0));
-    // Smooth continuous snow ridge cylinder & gentle soft overhanging eave lips (NO separate spherical beads!)
-    roofSnow.push(G.tx(G.cylinder(0.20, 0.20, roofSlopeW + 0.14, 10), 0, ridgeH + 0.16, 0, 0, 0, Math.PI * 0.5));
-    roofSnow.push(G.tx(G.cylinder(0.14, 0.16, roofSlopeW + 0.14, 10), 0, wallH + 0.02, Dc * 0.5 + 0.62, 0, 0, Math.PI * 0.5));
-    roofSnow.push(G.tx(G.cylinder(0.14, 0.16, roofSlopeW + 0.14, 10), 0, wallH + 0.02, -(Dc * 0.5 + 0.62), 0, 0, Math.PI * 0.5));
-    // Soft organic wind-drifted snow mounds blended seamlessly on the eave
-    for (let i = 0; i <= 4; i++) {
-      const rx = -roofSlopeW * 0.38 + (i / 4) * roofSlopeW * 0.76;
-      roofSnow.push(G.tx(G.snowBlob(0.75, 0.13, 0.26, 200 + variant * 20 + i, 8, 5), rx, wallH + 0.04, Dc * 0.5 + 0.56));
-    }
-    grp.add(new THREE.Mesh(G.merge(roofSnow), M.snow));
-
-    // Gleaming delicate crystal icicles hanging organically along front & back eaves!
-    const icicleGeos = [];
-    for (const ez of [Dc * 0.5 + 0.62, -(Dc * 0.5 + 0.62)]) {
-      for (let i = 0; i < 24; i++) {
-        const ix = -roofSlopeW * 0.47 + (i / 23) * roofSlopeW * 0.94 + (rng() - 0.5) * 0.12;
-        const ilen = 0.18 + Math.pow(rng(), 1.3) * 0.46;
-        icicleGeos.push(G.tx(G.cone(0.016 + ilen * 0.045, ilen, 5), ix, wallH - 0.04 - ilen * 0.5, ez, Math.PI, 0, 0));
-      }
-    }
-    grp.add(new THREE.Mesh(G.merge(icicleGeos), M.iceCrystal));
-
-    // 4. Deep Burgundy / Forest-Green Canvas Awning Gently Fluttering in the Blizzard Wind!
-    const awningMat = variant % 2 === 0 ? M.awningRed : M.awningGreen;
-    const awningGrp = new THREE.Group();
-    awningGrp.position.set(0, wallH - 0.08, Dc * 0.5 + 0.08);
-    const awMain = G.tx(G.box(Wc - 0.3, 0.04, 1.05), 0, -0.18, 0.52, 0.38, 0, 0);
-    // Scalloped front canvas valance flap
-    const awFlap = G.tx(G.box(Wc - 0.3, 0.28, 0.04), 0, -0.48, 0.98);
-    const awSnow = G.tx(G.snowBlob((Wc - 0.5) * 0.48, 0.07, 0.36, 400 + variant, 8, 5), 0, -0.11, 0.46, 0.38, 0, 0);
-    awningGrp.add(new THREE.Mesh(G.merge([awMain, awFlap]), awningMat));
-    awningGrp.add(new THREE.Mesh(awSnow, M.snow));
-    grp.add(awningGrp);
-    addAnim((dt, t) => {
-      awningGrp.rotation.x = Math.sin(t * 3.1 + variant * 1.7) * 0.032 + Math.sin(t * 6.4 + variant) * 0.012;
+    // 8. A single campus photo frame leaning against the tree fence, with a
+    //    removable card and warm bulb border. It is furniture-scale and does
+    //    not create a second building silhouette.
+    const frame = new THREE.Group();
+    frame.name = "tree-campus-photo-frame";
+    frame.position.set(7.25, 0.17, -80.6);
+    frame.rotation.y = -0.48;
+    const fw = 2.75, fh = 2.15, ft = 0.16;
+    const fWood = new THREE.Mesh(G.merge([
+      G.tx(G.box(fw, ft, 0.12), 0, 0.10, 0),
+      G.tx(G.box(fw, ft, 0.12), 0, fh, 0),
+      G.tx(G.box(ft, fh, 0.12), -fw * 0.5, fh * 0.5, 0),
+      G.tx(G.box(ft, fh, 0.12), fw * 0.5, fh * 0.5, 0),
+      G.tx(G.box(0.12, fh * 0.74, 0.12), -fw * 0.5 + 0.55, fh * 0.36, -0.25, 0.22, 0, 0),
+      G.tx(G.box(0.12, fh * 0.74, 0.12), fw * 0.5 - 0.55, fh * 0.36, -0.25, -0.22, 0, 0),
+    ]), M.logTimber);
+    frame.add(fWood);
+    const cardMat = new THREE.MeshStandardMaterial({
+      color: "#d9c9a6", roughness: 0.88, metalness: 0,
+      emissive: "#ffe0a0", emissiveIntensity: 0.12,
     });
-
-    // 5. Lush Evergreen Pine, Red Berry & Vintage Edison Tungsten Bulb Garland across the Front Eave!
-    const eavePine = [], eaveBerries = [], eaveBows = [], bulbGeos = [];
-    const garlandPts = [];
-    for (let s = 0; s <= 12; s++) {
-      const u = s / 12;
-      const gx = -(Wc * 0.5 + 0.15) + u * (Wc + 0.30);
-      const sag = Math.sin(u * Math.PI * 2) * 0.12;
-      const gy = wallH - 0.14 - Math.abs(sag);
-      garlandPts.push(new THREE.Vector3(gx, gy, Dc * 0.5 + 0.18));
-      if (s % 2 === 1) {
-        eaveBerries.push(G.tx(G.sphere(0.055, 6, 5), gx, gy - 0.04, Dc * 0.5 + 0.24));
-      }
-      // Hanging vintage warm tungsten Edison bulbs!
-      if (s > 0 && s < 12) {
-        bulbGeos.push(G.tx(G.sphere(0.055, 7, 6), gx, gy - 0.16, Dc * 0.5 + 0.22));
-        const [wx, wy, wz] = toWorld(gx, gy - 0.16, Dc * 0.5 + 0.22);
-        fairy.addLight(wx, wy, wz, [4.6, 2.55, 0.85], 0.36, s * 0.7 + variant, 2.2);
-      }
+    const card = new THREE.Mesh(G.box(fw - 0.45, fh - 0.45, 0.035), cardMat);
+    card.position.set(0, fh * 0.5, -0.09);
+    frame.add(card);
+    const bulbs = [];
+    for (let i = 0; i < 18; i++) {
+      const u = i / 17;
+      const bx = -fw * 0.5 + u * fw;
+      bulbs.push(G.tx(G.sphere(0.032, 5, 4), bx, 0.12, 0.12));
+      bulbs.push(G.tx(G.sphere(0.032, 5, 4), bx, fh + 0.05, 0.12));
     }
-    eavePine.push(G.pineGarland(garlandPts, 0.14, 700 + variant));
-    // Two festive burgundy velvet bows at the front corners + crisp wreath hanging cleanly on the front awning valance (ZERO roof overlap!)
-    eaveBows.push(G.tx(G.velvetBow(0.48, 0.14), -Wc * 0.43, wallH - 0.26, Dc * 0.5 + 0.28));
-    eaveBows.push(G.tx(G.velvetBow(0.48, 0.14),  Wc * 0.43, wallH - 0.26, Dc * 0.5 + 0.28));
-    eavePine.push(G.tx(G.pineWreath(0.28, 0.09, 750 + variant), 0, wallH - 0.42, Dc * 0.5 + 1.12));
-    eaveBows.push(G.tx(G.velvetBow(0.32, 0.08), 0, wallH - 0.66, Dc * 0.5 + 1.18));
-    // 5b. 360-Degree Cozy Rear & Gable Wall Dressing (warm frosted rear lattice window + feathered pine wreath + fairy lights so chalets look gorgeous from BEHIND too!)
-    const rearWinFrame = G.merge([
-      G.tx(G.box(1.22, 0.92, 0.08), 0, 1.72, -Dc * 0.5 - 0.03),
-      G.tx(G.box(1.36, 0.09, 0.18), 0, 1.24, -Dc * 0.5 - 0.07), // Window sill
-    ]);
-    grp.add(new THREE.Mesh(rearWinFrame, M.logTimber));
-    grp.add(new THREE.Mesh(G.tx(G.box(1.06, 0.76, 0.05), 0, 1.72, -Dc * 0.5 - 0.06), M.hdrWarmInterior));
-    // Crossed wooden mullions on rear window + snow sill + festive rear wreath & rear eave bulbs!
-    grp.add(new THREE.Mesh(G.merge([
-      G.tx(G.box(0.05, 0.78, 0.07), 0, 1.72, -Dc * 0.5 - 0.08),
-      G.tx(G.box(1.08, 0.05, 0.07), 0, 1.72, -Dc * 0.5 - 0.08),
-    ]), M.darkWalnut));
-    grp.add(new THREE.Mesh(G.tx(G.snowBlob(0.64, 0.06, 0.10, 480 + variant, 7, 4), 0, 1.32, -Dc * 0.5 - 0.10), M.snow));
-    eavePine.push(G.tx(G.pineWreath(0.32, 0.10, 770 + variant), -1.35, 1.78, -Dc * 0.5 - 0.06, 0, Math.PI, 0));
-    eavePine.push(G.tx(G.pineWreath(0.32, 0.10, 780 + variant),  1.35, 1.78, -Dc * 0.5 - 0.06, 0, Math.PI, 0));
-    eaveBows.push(G.tx(G.velvetBow(0.34, 0.08), -1.35, 1.50, -Dc * 0.5 - 0.14, 0, Math.PI, 0));
-    eaveBows.push(G.tx(G.velvetBow(0.34, 0.08),  1.35, 1.50, -Dc * 0.5 - 0.14, 0, Math.PI, 0));
-    for (let s = 1; s <= 7; s++) {
-      const rx = -Wc * 0.46 + (s / 8) * Wc * 0.92;
-      const [wx, wy, wz] = toWorld(rx, wallH - 0.14, -Dc * 0.5 - 0.22);
-      fairy.addLight(wx, wy, wz, [4.3, 2.45, 0.86], 0.28, s * 0.8 + variant, 2.4);
+    frame.add(new THREE.Mesh(G.merge(bulbs), M.hdrBrightGold));
+    const [fx0, fy0, fz0] = [frame.position.x, frame.position.y, frame.position.z];
+    for (let i = 0; i < 6; i++) {
+      const a = -fw * 0.5 + (i / 5) * fw;
+      const wx = fx0 + Math.cos(frame.rotation.y) * a;
+      const wz = fz0 - Math.sin(frame.rotation.y) * a;
+      fairy.addLight(wx, fy0 + fh + 0.06, wz + 0.14, [4.1, 2.5, 0.9], 0.17, i * 0.8, 2.8);
     }
-    grp.add(new THREE.Mesh(G.merge(eavePine), M.pineDeep));
-    grp.add(new THREE.Mesh(G.merge(eaveBerries), M.berryRed));
-    grp.add(new THREE.Mesh(G.merge(eaveBows), M.burgundyVelvet));
-    grp.add(new THREE.Mesh(G.merge(bulbGeos), M.hdrBrightGold));
-
-    // 6. CLOSEUP-WORTHY SERVING COUNTER MICRO-PROPS!
-    const counterY = 1.24;
-    const counterZ = Dc * 0.5 + 0.16;
-    // (a) Gleaming Antique Brass Hot-Drink Samovar / Mulled Wine Kettle (-1.15 on counter)
-    const brassGeos = [];
-    brassGeos.push(G.tx(G.cylinder(0.22, 0.26, 0.54, 14), -1.15, counterY + 0.27, counterZ));
-    brassGeos.push(G.tx(G.sphere(0.22, 12, 8), -1.15, counterY + 0.54, counterZ, 0, 0, 0, 1, 0.65, 1));
-    brassGeos.push(G.tx(G.cylinder(0.05, 0.05, 0.14, 8), -1.15, counterY + 0.68, counterZ));
-    brassGeos.push(G.tx(G.cylinder(0.025, 0.025, 0.18, 6), -1.15, counterY + 0.20, counterZ + 0.26, Math.PI * 0.45, 0, 0));
-    // Brass tabletop lantern on right side (+1.35)
-    brassGeos.push(G.tx(G.cylinder(0.12, 0.14, 0.06, 8), 1.35, counterY + 0.03, counterZ));
-    brassGeos.push(G.tx(G.cone(0.16, 0.12, 8), 1.35, counterY + 0.36, counterZ));
-    grp.add(new THREE.Mesh(G.merge(brassGeos), M.brassGold));
-    const lanternCore = new THREE.Mesh(G.tx(G.cylinder(0.085, 0.085, 0.24, 8), 1.35, counterY + 0.18, counterZ), M.hdrBrightGold);
-    grp.add(lanternCore);
-    const [ltX, ltY, ltZ] = toWorld(1.35, counterY + 0.20, counterZ);
-    fairy.addLight(ltX, ltY, ltZ, [4.8, 2.8, 1.0], 0.42, variant, 2.0);
-
-    // (b) Stacked Pyramid of Red-and-White Snowflake Christmas Paper Cups! (-0.35 on counter)
-    const cupGeos = [];
-    for (let row = 0; row < 3; row++) {
-      const cnt = 3 - row;
-      for (let c = 0; c < cnt; c++) {
-        const cxOff = -0.38 + (c - (cnt - 1) * 0.5) * 0.14;
-        cupGeos.push(G.tx(G.cylinder(0.055, 0.042, 0.14, 10), cxOff, counterY + 0.07 + row * 0.135, counterZ + 0.04));
-      }
-    }
-    grp.add(new THREE.Mesh(G.merge(cupGeos), M.cupMat));
-
-    // (c) Glass Jars packed with Cinnamon Sticks & Fluffy White Marshmallows (+0.32 & +0.62)
-    const jarGlass = [], marshGeos = [], cinnGeos = [];
-    jarGlass.push(G.tx(G.cylinder(0.11, 0.11, 0.28, 10), 0.30, counterY + 0.14, counterZ));
-    jarGlass.push(G.tx(G.cylinder(0.10, 0.10, 0.26, 10), 0.60, counterY + 0.13, counterZ));
-    for (let m = 0; m < 10; m++) {
-      marshGeos.push(G.tx(G.sphere(0.036, 6, 5), 0.30 + (rng() - 0.5) * 0.10, counterY + 0.06 + rng() * 0.16, counterZ + (rng() - 0.5) * 0.10));
-    }
-    for (let c = 0; c < 6; c++) {
-      cinnGeos.push(G.tx(G.cylinder(0.014, 0.014, 0.20, 6), 0.60 + (rng() - 0.5) * 0.08, counterY + 0.12, counterZ + (rng() - 0.5) * 0.08, (rng() - 0.5) * 0.3, 0, (rng() - 0.5) * 0.3));
-    }
-    grp.add(new THREE.Mesh(G.merge(jarGlass), M.glassClear));
-    grp.add(new THREE.Mesh(G.merge(marshGeos), M.snow));
-    grp.add(new THREE.Mesh(G.merge(cinnGeos), M.logTimber));
-
-    // (d) Glowing Roasted-Chestnut Charcoal Stove right beside counter (+1.95, 0, +1.55)
-    const stoveGeo = G.merge([
-      G.tx(G.cylinder(0.32, 0.28, 0.78, 12), 1.95, 0.39, Dc * 0.5 + 0.32),
-      G.tx(G.cylinder(0.38, 0.34, 0.14, 12), 1.95, 0.84, Dc * 0.5 + 0.32),
-    ]);
-    grp.add(new THREE.Mesh(stoveGeo, M.darkIron));
-    const emberDisc = new THREE.Mesh(G.tx(G.cylinder(0.31, 0.31, 0.06, 12), 1.95, 0.90, Dc * 0.5 + 0.32), M.hdrEmber);
-    grp.add(emberDisc);
-    const [emX, emY, emZ] = toWorld(1.95, 0.95, Dc * 0.5 + 0.32);
-    fairy.addLight(emX, emY, emZ, [5.0, 1.55, 0.32], 0.48, variant * 2.1, 4.5);
-
-    // (e) Hand-Chalked Wooden Menu Blackboard (A-frame standing outside left + hanging fascia menu!)
-    const menuMat = new THREE.MeshStandardMaterial({
-      map: T.chalkMenu(variant), roughness: 0.75, metalness: 0.0,
-      emissive: "#ffe2b0", emissiveMap: T.chalkMenu(variant), emissiveIntensity: 0.28,
-    });
-    const menuBoard = new THREE.Mesh(G.box(0.84, 1.08, 0.06), menuMat);
-    menuBoard.position.set(-Wc * 0.5 - 0.55, 0.64, Dc * 0.5 + 0.62);
-    menuBoard.rotation.set(-0.16, 0.24, 0);
-    grp.add(menuBoard);
-    const aBack = new THREE.Mesh(G.tx(G.box(0.82, 1.06, 0.05), -Wc * 0.5 - 0.55, 0.62, Dc * 0.5 + 0.26, 0.16, 0.24, 0), M.darkWalnut);
-    grp.add(aBack);
-    grp.add(new THREE.Mesh(G.tx(G.snowBlob(0.44, 0.07, 0.12, 510 + variant, 7, 5), -Wc * 0.5 - 0.55, 1.18, Dc * 0.5 + 0.44, 0, 0.24, 0), M.snow));
-
-    // (f) Optional Snow-Topped Vintage Crimson Christmas Postbox (邮筒)!
-    if (hasPostbox) {
-      const pbX = -Wc * 0.5 - 1.35, pbZ = Dc * 0.5 + 0.15;
-      const pbBody = G.merge([
-        G.tx(G.cylinder(0.28, 0.32, 1.28, 14), pbX, 0.64, pbZ),
-        G.tx(G.sphere(0.30, 12, 8), pbX, 1.28, pbZ, 0, 0, 0, 1, 0.55, 1),
-        G.tx(G.cylinder(0.34, 0.34, 0.07, 14), pbX, 1.24, pbZ),
-      ]);
-      grp.add(new THREE.Mesh(pbBody, M.postboxRed));
-      grp.add(new THREE.Mesh(G.tx(G.box(0.24, 0.05, 0.06), pbX, 1.04, pbZ + 0.28), M.darkIron));
-      grp.add(new THREE.Mesh(G.tx(G.snowBlob(0.32, 0.13, 0.32, 550 + variant, 8, 6), pbX, 1.46, pbZ), M.snow));
-    }
-
-    // (g) Glowing Patio Fire-Brazier / Warm Standing Heater beside chalet!
-    if (hasBrazier) {
-      const brX = Wc * 0.5 + 1.15, brZ = Dc * 0.5 + 0.78;
-      const brBody = G.merge([
-        G.tx(G.cylinder(0.36, 0.16, 0.42, 10), brX, 0.78, brZ),
-        G.tx(G.cylinder(0.06, 0.08, 0.68, 8), brX, 0.34, brZ),
-        G.tx(G.cylinder(0.28, 0.32, 0.08, 10), brX, 0.04, brZ),
-      ]);
-      grp.add(new THREE.Mesh(brBody, M.darkIron));
-      grp.add(new THREE.Mesh(G.tx(G.sphere(0.28, 8, 6), brX, 0.96, brZ, 0, 0, 0, 1, 0.55, 1), M.hdrEmber));
-      const [bx, by, bz] = toWorld(brX, 1.08, brZ);
-      fairy.addLight(bx, by, bz, [5.2, 1.75, 0.38], 0.58, variant * 3.3, 5.2);
-      // Rising heat mist from the brazier
-      steam.addEmitter(bx, by + 0.10, bz, { count: 16, scale: 0.58, height: 2.6, speed: 0.42, warmth: 1.0 });
-    }
-
-    // 7. SIGNATURE KILLER ANCHOR: Thick Billowing Milky-Amber Hot-Drink & Chestnut-Stove Steam Plumes
-    //    rising generously out from under the wooden eaves and bending sharply downwind into the blizzard!
-    const [ketX, ketY, ketZ] = toWorld(-1.15, counterY + 0.74, counterZ);
-    steam.addEmitter(ketX, ketY, ketZ, { count: 42, scale: 1.08, height: 3.6, speed: 0.34, warmth: 1.0 });
-    const [stX, stY, stZ] = toWorld(1.95, 1.02, Dc * 0.5 + 0.32);
-    steam.addEmitter(stX, stY, stZ, { count: 48, scale: 1.24, height: 4.3, speed: 0.36, warmth: 0.96 });
+    treeGrp.add(frame);
   }
 
   function buildChristmasMarkets(ctx) {
-    // 1. Sports Field Christmas Wonderland Market Row (4 steaming wooden chalets curving warmly toward the 24m Tree!)
-    const sportsChalets = [
-      { x: -16.5, y: 0.17, z: -55.5, rotY:  2.66, variant: 0, hasPostbox: true,  hasBrazier: true },
-      { x: -24.5, y: 0.17, z: -59.2, rotY:  2.36, variant: 1, hasPostbox: false, hasBrazier: true },
-      { x:  23.5, y: 0.17, z: -55.5, rotY: -2.66, variant: 2, hasPostbox: true,  hasBrazier: true },
-      { x:  31.5, y: 0.17, z: -59.2, rotY: -2.36, variant: 3, hasPostbox: false, hasBrazier: true },
-    ];
-    // 2. Dongpo Lake Scenic Waterfront Market (aligned cleanly along Library NE promenade & North Plaza, zero tree/rail overlap!)
-    const lakeChalets = [
-      { x: -175.8, y: 0.12, z: -38.2, rotY:  0.18, variant: 1, hasPostbox: true,  hasBrazier: true },
-      { x: -144.2, y: 0.12, z: -37.2, rotY: -0.39, variant: 3, hasPostbox: false, hasBrazier: true },
-    ];
-    // 3. Central Campus Heart Chalet (facing ENE directly into the Office Plaza & glowing reindeer!)
-    const centralChalets = [
-      { x: -8.5, y: 0.12, z: 13.5, rotY: 1.25, variant: 0, hasPostbox: true, hasBrazier: true },
-    ];
-    // 4. Campus-Wide Sub-District Cozy Hot-Drink & Bakery Chalets (oriented cleanly toward main visitor sightlines!)
-    const districtChalets = [
-      { x: -42.5, y: 0.12, z:  33.0, rotY:  1.15, variant: 2, hasPostbox: true,  hasBrazier: true }, // Teaching 1/2 Courtyard facing East Arch!
-      { x:  72.5, y: 0.10, z:  38.8, rotY: -1.55, variant: 0, hasPostbox: true,  hasBrazier: true }, // Dorms 1-2 Courtyard!
-      { x: -26.0, y: 0.12, z: 122.2, rotY:  0.05, variant: 1, hasPostbox: true,  hasBrazier: true }, // Comprehensive North Plaza!
-      { x: -209.5, y: 0.12, z: 66.5, rotY:  2.35, variant: 3, hasPostbox: false, hasBrazier: true }, // West Canteen & Pergola facing NW approach!
-      { x:  98.5, y: 0.12, z: -108.0, rotY: -0.65, variant: 2, hasPostbox: true, hasBrazier: true }, // Training & Art Plaza facing SW plaza!
-    ];
-    for (const c of [...sportsChalets, ...lakeChalets, ...centralChalets, ...districtChalets]) {
-      buildChalet(ctx, c);
-    }
+    // Deliberately empty: market chalets are replaced by the lightweight
+    // campus vignettes in winter-revamp.js. Kept as a named extension point.
   }
 
   // =========================================================================
@@ -627,15 +384,12 @@
   function buildCampusPlazasAndCanopies(ctx) {
     const { THREE, root, G, M, kit, fairy, steam } = ctx;
 
-    // 1. Six Lush Multi-Tier Community Christmas Trees in EVERY Major Sub-Plaza!
+    // 1. Three generous community trees, kept at the side of existing plazas.
+    //    The teaching courtyard's former centre-line tree moved to the north lawn.
     const plazaTrees = [
-      { x:  -58.0, y: 0.12, z:   32.0, height: 6.8, radius: 2.35, gifts: 14, seed: 6101 }, // Teaching 1 & 2 Courtyard Heart!
-      { x:    2.2, y: 0.12, z:  123.5, height: 7.0, radius: 2.40, gifts: 14, seed: 6102 }, // Comprehensive Rotunda Plaza!
-      { x:   51.5, y: 0.10, z:   38.8, height: 6.2, radius: 2.15, gifts: 12, seed: 6103 }, // Dorms 1-2 Community Courtyard!
-      { x: -226.5, y: 0.12, z:   68.5, height: 6.0, radius: 2.10, gifts: 12, seed: 6104 }, // West Canteen Courtyard!
-      { x:   96.5, y: 0.12, z: -122.0, height: 6.6, radius: 2.25, gifts: 14, seed: 6105 }, // Training & Art Plaza!
-      { x:  140.5, y: 0.14, z:  -70.5, height: 4.4, radius: 1.50, gifts:  6, seed: 6106 }, // East Gate Welcome South Tree!
-      { x:  140.5, y: 0.14, z:  -84.5, height: 4.4, radius: 1.50, gifts:  6, seed: 6107 }, // East Gate Welcome North Tree!
+      { x:   87.0, y: 0.12, z:   -6.0, height: 6.4, radius: 2.20, gifts: 12, seed: 6105 },
+      { x:  140.5, y: 0.14, z:  -66.5, height: 4.2, radius: 1.45, gifts:  6, seed: 6106 },
+      { x:  140.5, y: 0.14, z:  -88.5, height: 4.2, radius: 1.45, gifts:  6, seed: 6107 },
     ];
     for (const pt of plazaTrees) {
       kit.addSpruce(pt.x, pt.y, pt.z, { height: pt.height, radius: pt.radius, gifts: pt.gifts, star: true, seed: pt.seed });
@@ -679,8 +433,7 @@
 
     // 3. Seven Glowing Pine-Wrapped Festive Walkway Portal Arches!
     const arches = [
-      { x:    4.7, y: 0.17, z:  -44.2, rotY: 0.0,            w: 6.4, h: 4.8 }, // Sports Stage -> 24m Tree Grand Entry Arch!
-      { x:   49.5, y: 0.17, z:  -84.0, rotY: Math.PI * 0.5,  w: 5.8, h: 4.5 }, // East Gate -> 24m Tree Entry Arch!
+      { x:   45.5, y: 0.17, z:  -84.0, rotY: Math.PI * 0.5,  w: 5.8, h: 4.5 }, // East Gate -> 24m Tree Entry Arch!
       { x:  -26.5, y: 0.12, z:   32.5, rotY: Math.PI * 0.5,  w: 5.4, h: 4.2 }, // Teaching 1/2 Courtyard East Arch!
       { x:  -52.8, y: 0.12, z:   77.6, rotY: Math.PI * 0.5,  w: 4.4, h: 3.8 }, // Children's Playground Gate Arch!
       { x:  -15.5, y: 0.12, z:  120.0, rotY: 0.0,            w: 5.4, h: 4.2 }, // Comprehensive Courtyard North Arch!
@@ -691,23 +444,7 @@
       kit.addFestiveArch(a.x, a.y, a.z, a.rotY, { width: a.w, height: a.h, seed: 6300 + i * 17 });
     });
 
-    // 4. Sports Field Perimeter Cozy Lantern-Brazier & Mini-Tree Corner Islands (fills the open snowy pitch tastefully!)
-    const fieldCorners = [
-      [-26.0, -98.0], [33.0, -98.0], [-26.0, -70.0], [33.0, -70.0],
-      [-4.0, -104.0], [11.0, -104.0],
-    ];
-    const brIron = [], brEmber = [];
-    fieldCorners.forEach(([fx, fz], i) => {
-      kit.addSpruce(fx, 0.17, fz, { height: 2.85, radius: 1.05, potted: true, gifts: 3, seed: 6400 + i });
-      const bx = fx + (fx < 3.5 ? 1.85 : -1.85);
-      brIron.push(G.tx(G.cylinder(0.32, 0.14, 0.38, 10), bx, 0.17 + 0.72, fz));
-      brIron.push(G.tx(G.cylinder(0.05, 0.07, 0.62, 8), bx, 0.17 + 0.31, fz));
-      brEmber.push(G.tx(G.sphere(0.24, 8, 6), bx, 0.17 + 0.90, fz, 0, 0, 0, 1, 0.55, 1));
-      fairy.addLight(bx, 0.17 + 1.02, fz, [5.0, 1.8, 0.42], 0.52, i * 1.9, 4.4);
-      steam.addEmitter(bx, 0.17 + 1.08, fz, { count: 12, scale: 0.48, height: 2.1, speed: 0.40, warmth: 1.0 });
-    });
-    root.add(new THREE.Mesh(G.merge(brIron), M.darkIron));
-    root.add(new THREE.Mesh(G.merge(brEmber), M.hdrEmber));
+    // 4. No pitch-corner islands: the sports field stays open cold negative space.
   }
 
   W.registerBuilder((ctx) => {

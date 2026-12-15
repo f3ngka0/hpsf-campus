@@ -252,12 +252,15 @@
   }
 
   // =========================================================================
-  // 3. Culture Walls, Glowing Campus Bulletin Posters, Snow-Topped Bicycles,
-  //    Basketball Backboard Snow & Candy-Stripe Guideposts
+  // 3. Culture Wall Garlands, Snow-Topped Bicycles & Playing-Field Snow Detail
   // =========================================================================
   function buildCampusFurnitureAndPosters(ctx) {
     const { THREE, root, G, T, M, fairy, makeRng } = ctx;
     const rng = makeRng(8303);
+    const tireTrackMat = new THREE.MeshStandardMaterial({
+      color: "#4b5a53", roughness: 0.92, metalness: 0.0,
+      transparent: true, opacity: 0.58, depthWrite: false,
+    });
 
     // A. Culture Wall & Motto Stone Pine-Berry Base Garlands + Warm Uplights!
     const wallGarlands = [
@@ -288,53 +291,7 @@
     root.add(new THREE.Mesh(G.merge(wgPine), M.pineDeep));
     root.add(new THREE.Mesh(G.merge(wgBerry), M.berryRed));
 
-    // B. 13 Warm Glowing Campus Bulletin Board Lightboxes spread across ALL campus districts!
-    const boards = [
-      { x: -110.2, y: 0.16, z:   92.6, rotY:  0.11,           variant: 1 }, // Dongpo North Promenade
-      { x:  101.6, y: 0.14, z:  -22.0, rotY: -Math.PI * 0.5,  variant: 0 }, // East Avenue Bulletin Gallery
-      { x:  101.6, y: 0.14, z:   18.0, rotY: -Math.PI * 0.5,  variant: 2 }, // East Avenue Bulletin Gallery South
-      { x:   18.8, y: 0.12, z:  -38.5, rotY:  Math.PI,        variant: 0 }, // Sports Stage East Approach
-      { x:  -36.0, y: 0.12, z:   25.5, rotY:  0.0,            variant: 2 }, // Teaching 1/2 Central Courtyard East
-      { x:  -76.5, y: 0.12, z:   33.5, rotY:  Math.PI * 0.5,  variant: 0 }, // Teaching 1/2 Central Courtyard West
-      { x:  -52.0, y: 0.12, z:   -6.8, rotY:  Math.PI,        variant: 1 }, // Teaching 2 North Avenue
-      { x:   39.0, y: 0.10, z:   34.5, rotY:  0.35,           variant: 2 }, // Dorms 1-2 Courtyard
-      { x:   66.0, y: 0.12, z:   96.8, rotY:  Math.PI,        variant: 1 }, // Dorm 5 Shop Promenade
-      { x:   -9.5, y: 0.12, z:  121.0, rotY:  0.0,            variant: 0 }, // Comprehensive Rotunda Plaza
-      { x:  104.0, y: 0.12, z: -114.0, rotY: -Math.PI * 0.5,  variant: 0 }, // Training & Art Plaza
-      { x: -218.5, y: 0.12, z:   60.5, rotY:  0.15,           variant: 1 }, // West Canteen Courtyard
-      { x:  -56.0, y: 0.12, z:   76.0, rotY:  Math.PI * 0.5,  variant: 2 }, // Children's Playground Entry
-    ];
-    const bFrame = [], bSnow = [], bIce = [];
-    for (let i = 0; i < boards.length; i++) {
-      const b = boards[i];
-      const cosR = Math.cos(b.rotY), sinR = Math.sin(b.rotY);
-      const toW = (lx, ly, lz) => [b.x + lx * cosR + lz * sinR, b.y + ly, b.z - lx * sinR + lz * cosR];
-
-      // Dark wood showcase housing + overhanging snow-topped roof + icicles!
-      bFrame.push(G.tx(G.box(2.75, 1.72, 0.24), ...toW(0, 1.62, 0), 0, b.rotY, 0));
-      bFrame.push(G.tx(G.box(0.12, 2.55, 0.14), ...toW(-1.32, 1.28, 0), 0, b.rotY, 0));
-      bFrame.push(G.tx(G.box(0.12, 2.55, 0.14), ...toW( 1.32, 1.28, 0), 0, b.rotY, 0));
-      bFrame.push(G.tx(G.box(3.15, 0.16, 0.92), ...toW(0, 2.56, 0), 0, b.rotY, 0));
-      bSnow.push(G.tx(G.snowBlob(1.56, 0.18, 0.48, 8400 + i, 9, 6), ...toW(0, 2.74, 0), 0, b.rotY, 0));
-      for (let k = 0; k < 7; k++) {
-        const ix = -1.25 + (k / 6) * 2.50;
-        const il = 0.18 + rng() * 0.26;
-        bIce.push(G.tx(G.cone(0.025, il, 5), ...toW(ix, 2.48 - il * 0.5, 0.42), Math.PI, b.rotY, 0));
-      }
-      // Illuminated HDR poster pane casting warm glow onto the snow!
-      const pTex = T.bulletinPoster(b.variant);
-      const pMat = new THREE.MeshBasicMaterial({ map: pTex, color: new THREE.Color(1.42, 1.28, 1.12) });
-      const pMesh = new THREE.Mesh(G.box(2.48, 1.48, 0.04), pMat);
-      pMesh.position.set(...toW(0, 1.62, 0.13));
-      pMesh.rotation.y = b.rotY;
-      root.add(pMesh);
-      fairy.addLight(...toW(0, 1.72, 0.45), [4.2, 2.25, 0.75], 0.85, i * 1.4, 1.6);
-    }
-    root.add(new THREE.Mesh(G.merge(bFrame), M.darkWalnut));
-    root.add(new THREE.Mesh(G.merge(bSnow), M.snow));
-    root.add(new THREE.Mesh(G.merge(bIce), M.iceCrystal));
-
-    // C. 26 Parked Snow-Topped Bicycles across ALL academic, dorm, canteen & training areas!
+    // B. 26 parked snow-topped bicycles at existing rack edges.
     const bikeClusters = [
       // Dorm 3 / Office Bike Area
       { x: 22.5, y: 0.12, z: 16.5, rot: 1.55, gift: false },
@@ -405,9 +362,9 @@
     root.add(new THREE.Mesh(G.merge(bkSnow), M.snow));
     if (bkGifts.length) root.add(new THREE.Mesh(G.merge(bkGifts), M.giftMats[3])); // candy-stripe wrap!
     if (bkRibbon.length) root.add(new THREE.Mesh(G.merge(bkRibbon), M.brassGold));
-    root.add(new THREE.Mesh(G.merge(tireTrack), M.grassScuff));
+    root.add(new THREE.Mesh(G.merge(tireTrack), tireTrackMat));
 
-    // D. Football Goalposts & Basketball Backboards Snow Strips + Net Icicles!
+    // C. Football goalposts and basketball backboards get snow strips and icicles.
     const sportSnow = [], sportIce = [];
     // Football goals at x = -40.3 & +47.3, z = -84.0, crossbar y = 2.59, width 7.32
     for (const gx of [-40.3, 47.3]) {
@@ -432,27 +389,6 @@
     root.add(new THREE.Mesh(G.merge(sportSnow), M.snow));
     root.add(new THREE.Mesh(G.merge(sportIce), M.iceCrystal));
 
-    // E. 14 Candy-Stripe Ribbon & Brass Bell Campus Guideposts across ALL crossroads!
-    const signposts = [
-      [100.5, 0.14, -73.0], [12.0, 0.12, 2.5], [-96.5, 0.12, 89.5], [-171.5, 0.14, -22.8], [16.5, 0.12, -40.2],
-      [-28.0, 0.12, 32.0], [-74.0, 0.12, -7.2], [35.5, 0.10, 39.0], [10.0, 0.12, 95.0],
-      [-12.0, 0.12, 120.5], [103.0, 0.12, -104.0], [72.0, 0.12, -131.0], [-206.0, 0.12, 60.5], [-52.0, 0.12, 74.0],
-    ];
-    const spPole = [], spWrap = [], spBell = [], spSnow = [];
-    for (let i = 0; i < signposts.length; i++) {
-      const [sx, sy, sz] = signposts[i];
-      spPole.push(G.tx(G.cylinder(0.045, 0.055, 2.65, 8), sx, sy + 1.32, sz));
-      spPole.push(G.tx(G.box(0.85, 0.22, 0.04), sx + 0.35, sy + 2.30, sz));
-      spPole.push(G.tx(G.box(0.75, 0.22, 0.04), sx - 0.28, sy + 2.02, sz, 0, 0.5, 0));
-      // Red-white candy-stripe ribbon wrap + gleaming tiny brass bell + top snow cap!
-      spWrap.push(G.tx(G.cylinder(0.056, 0.056, 1.45, 8), sx, sy + 1.15, sz));
-      spBell.push(G.tx(G.cone(0.065, 0.11, 8), sx + 0.72, sy + 2.12, sz));
-      spSnow.push(G.tx(G.snowBlob(0.42, 0.06, 0.06, 8900 + i, 6, 4), sx + 0.35, sy + 2.44, sz));
-    }
-    root.add(new THREE.Mesh(G.merge(spPole), M.darkIron));
-    root.add(new THREE.Mesh(G.merge(spWrap), M.giftMats[3]));
-    root.add(new THREE.Mesh(G.merge(spBell), M.brassGold));
-    root.add(new THREE.Mesh(G.merge(spSnow), M.snow));
   }
 
   // =========================================================================
@@ -464,6 +400,10 @@
   function buildSnowmen(ctx) {
     const { THREE, root, G, M, makeRng } = ctx;
     const rng = makeRng(9101);
+    const snowScuffMat = new THREE.MeshStandardMaterial({
+      color: "#46554d", roughness: 0.92, metalness: 0.0,
+      transparent: true, opacity: 0.62, depthWrite: false,
+    });
 
     const spots = [
       { x:   -8.2, y: 0.17, z:  -64.5, rot:  0.45, hat: "beanie", scale: 1.15 }, // Sports Field West!
@@ -561,7 +501,7 @@
     root.add(new THREE.Mesh(G.merge(twigGeos), M.logTimber));
     root.add(new THREE.Mesh(G.merge(carrotGeos), M.carrotOrange));
     root.add(new THREE.Mesh(G.merge(coalGeos), M.coalBlack));
-    root.add(new THREE.Mesh(G.merge(scuffGeos), M.grassScuff));
+    root.add(new THREE.Mesh(G.merge(scuffGeos), snowScuffMat));
   }
 
   function buildGlowingReindeerAndSleighs(ctx) {
@@ -638,26 +578,7 @@
     // Cluster 2: Dongpo Lakeside Scenic Lawn (Stag & Doe reflecting over Dongpo Lake!)
     addReindeer(-132.0, 0.10, -34.2, -0.65, 1.12, true);
     addReindeer(-129.8, 0.10, -35.8, -0.90, 0.96, false);
-
-    // Cluster 3: Office Front Lawn (Greeting central campus crossroads!)
-    addReindeer(-2.2, 0.10, 17.6, 0.32, 1.14, true);
-    addSleigh(-3.2, 0.10, 14.8, 0.32, 1.08);
-
-    // Cluster 4: Teaching 1 & 2 Central Courtyard (beside the 6.8m Community Tree!)
-    addReindeer(-64.2, 0.12, 31.8, 1.15, 1.08, true);
-    addSleigh(-66.8, 0.12, 30.8, 1.15, 1.02);
-
-    // Cluster 5: Comprehensive Building Rotunda Plaza!
-    addReindeer(-5.8, 0.12, 123.5, 0.65, 1.12, true);
-    addReindeer(-3.8, 0.12, 125.0, 0.45, 0.96, false);
-
-    // Cluster 6: Training & Art Northeast Plaza!
-    addReindeer(90.5, 0.12, -118.5, 0.42, 1.12, true);
-    addSleigh(89.2, 0.12, -121.2, 0.42, 1.04);
-
-    // Cluster 7: West Canteen & Lakeside Pergola Garden!
-    addReindeer(-219.0, 0.12, 68.0, 1.35, 1.06, true);
-    addReindeer(-218.2, 0.12, 70.4, 1.10, 0.94, false);
+    addSleigh(-135.2, 0.10, -33.4, -0.78, 1.02);
 
     root.add(new THREE.Mesh(G.merge(wireGeos), M.hdrReindeer));
     root.add(new THREE.Mesh(G.merge(sleighVelvet), M.burgundyVelvet));

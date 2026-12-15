@@ -4671,7 +4671,8 @@ function __getBump(kind){
 function __attachRealismShader(mat,mode){
   if(mat.userData.__hepuShader)return;
   mat.userData.__hepuShader=mode;
-  mat.customProgramCacheKey=()=>"hepu-real-w2-"+mode;
+  const glassHasMap=mode==="glass"&&mat.map?1:0;
+  mat.customProgramCacheKey=()=>"hepu-real-w2-"+mode+(mode==="glass"?(glassHasMap?"-mapped":"-plain"):"");
   mat.onBeforeCompile=(sh)=>{
     sh.uniforms.uRTime=__rU.uRTime;
     sh.uniforms.uRSunDir=__rU.uRSunDir;
@@ -4868,7 +4869,7 @@ function __attachRealismShader(mat,mode){
         .replace("#include <color_fragment>",`#include <color_fragment>
           if(uRWinter > 0.01){
             float rLumW = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-            float rWPane = 1.0 - smoothstep(0.45, 0.76, rLumW);
+            float rWPane = mix(1.0, 1.0 - smoothstep(0.45, 0.76, rLumW), ${glassHasMap.toFixed(1)});
             vec3 coldMullion = mix(diffuseColor.rgb * vec3(0.75, 0.80, 0.86), vec3(0.84, 0.89, 0.95), smoothstep(0.3, 0.75, vRWorldNorm.y));
             vec3 coldGlass = vec3(0.11, 0.16, 0.23);
             diffuseColor.rgb = mix(diffuseColor.rgb, mix(coldMullion, coldGlass, rWPane), uRWinter);
@@ -4877,7 +4878,7 @@ function __attachRealismShader(mat,mode){
         .replace("#include <emissivemap_fragment>",`#include <emissivemap_fragment>
           if(uRWinter > 0.01){
             float rLumE = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-            float rWPane = (1.0 - smoothstep(0.45, 0.76, rLumE)) * (1.0 - smoothstep(0.45, 0.75, abs(vRWorldNorm.y)));
+            float rWPane = mix(1.0, 1.0 - smoothstep(0.45, 0.76, rLumE), ${glassHasMap.toFixed(1)}) * (1.0 - smoothstep(0.45, 0.75, abs(vRWorldNorm.y)));
             vec3 wn = normalize(vRWorldNorm);
             vec2 wallT = normalize(vec2(-wn.z, wn.x) + vec2(1e-4, 0.0));
             float uWall = dot(vRWorldPos.xz, wallT);
@@ -4984,8 +4985,8 @@ function __attachRealismShader(mat,mode){
             float lumE = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
             float isPane = (1.0 - smoothstep(0.22, 0.36, lumE)) * (1.0 - smoothstep(0.4, 0.7, abs(vRWorldNorm.y)));
             vec2 cell = floor(vec2((vRWorldPos.x + vRWorldPos.z) * 0.28, vRWorldPos.y * 0.32));
-            float sparse = step(0.84, rHash2(cell));
-            totalEmissiveRadiance += vec3(0.42, 0.30, 0.16) * isPane * sparse * uRWinter;
+            float sparse = step(0.965, rHash2(cell));
+            totalEmissiveRadiance += vec3(0.11, 0.08, 0.048) * isPane * sparse * uRWinter;
           }
         `);
     }else if(mode==="field"){

@@ -57,6 +57,45 @@
     }
   }
 
+  // A real dimensional pine wreath: layered foliage, berries, velvet bow,
+  // snow cap and a warm LED halo. Unlike a printed wall banner it reads from
+  // both sides and casts its own small pool of light.
+  function addEntranceWreath(ctx, x, y, z, rotY = 0, radius = 0.62, seed = 900) {
+    const { THREE, root, G, M, fairy } = ctx;
+    const grp = new THREE.Group();
+    grp.position.set(x, y, z);
+    grp.rotation.y = rotY;
+    grp.name = "three-dimensional-foyer-wreath";
+
+    grp.add(new THREE.Mesh(G.pineWreath(radius, radius * 0.30, seed), M.pineDeep));
+    const berryGeos = [];
+    const bulbGeos = [];
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      const r = radius * (i % 3 === 0 ? 0.67 : 0.86);
+      berryGeos.push(G.tx(G.sphere(0.052, 6, 5), Math.cos(a) * r, Math.sin(a) * r, radius * 0.12));
+      bulbGeos.push(G.tx(G.sphere(0.025, 5, 4), Math.cos(a + 0.12) * radius * 0.62, Math.sin(a + 0.12) * radius * 0.62, radius * 0.17));
+    }
+    grp.add(new THREE.Mesh(G.merge(berryGeos), M.berryRed));
+    grp.add(new THREE.Mesh(G.merge(bulbGeos), M.hdrBrightGold));
+    grp.add(new THREE.Mesh(G.tx(G.velvetBow(radius * 0.92, radius * 0.17), 0, radius * 0.70, radius * 0.20), M.burgundyVelvet));
+    grp.add(new THREE.Mesh(G.tx(G.snowBlob(radius * 0.46, radius * 0.10, radius * 0.17, seed + 1, 7, 5), 0, radius * 0.92, radius * 0.08), M.snow));
+
+    const cosR = Math.cos(rotY), sinR = Math.sin(rotY);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const lx = Math.cos(a) * radius * 0.93;
+      const ly = Math.sin(a) * radius * 0.93;
+      fairy.addLight(
+        x + lx * cosR + radius * 0.18 * sinR,
+        y + ly,
+        z - lx * sinR + radius * 0.18 * cosR,
+        [4.5, 2.65, 0.95], 0.18, seed + i * 0.7, 2.4
+      );
+    }
+    root.add(grp);
+  }
+
   // -------------------------------------------------------------------------
   // 1. Teaching Building 1, Teaching Building 2 & Office Building (Central Academic)
   // -------------------------------------------------------------------------
@@ -83,9 +122,8 @@
     kit.addCrystalIcicles(-92.9, 18.12, 44.08, -68.0, 44.08, { spacing: 0.85, seed: 1027 });
     // East Gable (「第一教学楼」) + West Gable Festive Banners + Flanking Potted Spruces
     kit.addBalconyGarland(-24.05, 44.4, -24.05, 51.6, 3.85, [1, 0], { bays: 2, bows: true, curtain: true, seed: 1028 });
-    kit.addHolidayBanner(-57.2, 7.6, 43.92, Math.PI, { w: 1.15, h: 3.1, variant: 0 });
-    kit.addHolidayBanner(-37.8, 7.6, 43.92, Math.PI, { w: 1.15, h: 3.1, variant: 1 });
-    kit.addHolidayBanner(-93.15, 8.2, 49.3, -Math.PI * 0.5, { w: 1.25, h: 3.4, variant: 2 });
+    addEntranceWreath(ctx, -57.2, 7.6, 43.92, Math.PI, 0.62, 1011);
+    addEntranceWreath(ctx, -37.8, 7.6, 43.92, Math.PI, 0.62, 1012);
     addPottedPair(kit, -58.5, 0.14, 55.6, 5.2, 0, 2.35);
     addPottedPair(kit, -57.2, 0.14, 43.0, 4.6, Math.PI, 2.25);
     addPottedPair(kit, -37.8, 0.14, 43.0, 4.6, Math.PI, 2.25);
@@ -123,10 +161,9 @@
     kit.addIcicleCurtain(-91.6, 18.38, -2.32, -24.4, 18.38, -2.32, { spacing: 0.95, dropMin: 0.34, dropMax: 1.0, seed: 1052 });
     kit.addCrystalIcicles(-91.6, 18.32, -2.32, -24.4, -2.32, { spacing: 0.85, seed: 1053 });
     // Teaching 2 Festive Vertical Banners + Flanking Potted Spruces
-    kit.addHolidayBanner(-82.0, 8.2, 20.55, 0, { w: 1.20, h: 3.2, variant: 0 });
-    kit.addHolidayBanner(-28.3, 8.2, 15.95, 0, { w: 1.15, h: 3.2, variant: 3 });
-    kit.addHolidayBanner(-78.0, 8.2, -2.48, Math.PI, { w: 1.20, h: 3.2, variant: 2 });
-    kit.addHolidayBanner(-38.0, 8.2, -2.48, Math.PI, { w: 1.20, h: 3.2, variant: 1 });
+    addEntranceWreath(ctx, -82.0, 8.2, 20.55, 0, 0.64, 1021);
+    addEntranceWreath(ctx, -78.0, 8.2, -2.48, Math.PI, 0.66, 1022);
+    addEntranceWreath(ctx, -38.0, 8.2, -2.48, Math.PI, 0.66, 1023);
     addPottedPair(kit, -64.5, 0.14, 11.4, 5.2, 0, 2.45);
     addPottedPair(kit, -58.0, 0.14, -3.2, 5.0, Math.PI, 2.40);
     addPottedPair(kit, -82.0, 0.14, 21.4, 6.2, 0, 2.35);
@@ -146,8 +183,7 @@
     for (const sx of [-1.2, 3.5, 8.2]) {
       kit.addStarPendant(sx, 3.45, 28.8, { radius: 0.28, cordLen: 0.55 });
     }
-    kit.addHolidayBanner(-4.2, 7.8, 28.05, Math.PI, { w: 1.15, h: 3.1, variant: 0 });
-    kit.addHolidayBanner(11.2, 7.8, 28.05, Math.PI, { w: 1.15, h: 3.1, variant: 1 });
+    addEntranceWreath(ctx, 3.5, 7.8, 28.05, Math.PI, 0.68, 1031);
     addPottedPair(kit, 3.5, 0.14, 27.1, 6.6, Math.PI, 2.70);
     // South Facade facing Courts (z=47.5)
     kit.addBalconyGarland(-17.0, 47.54, 24.0, 47.54, 4.45, [0, 1], { bays: 9, bows: true, curtain: true, lanterns: true, seed: 1071 });
@@ -198,8 +234,8 @@
     kit.addBalconyGarland(-3.16, 136.5, -3.16, 172.2, 11.45, [1, 0], { bays: 7, bows: false, curtain: true, seed: 2022 });
     kit.addIcicleCurtain(-3.12, 19.58, 136.0, -3.12, 19.58, 172.5, { spacing: 0.95, dropMin: 0.35, dropMax: 1.0, seed: 2023 });
     kit.addCrystalIcicles(-3.12, 19.50, 136.0, -3.12, 172.5, { spacing: 0.85, seed: 2024 });
-    kit.addHolidayBanner(-2.95, 8.4, 146.5, Math.PI * 0.5, { w: 1.25, h: 3.4, variant: 0 });
-    kit.addHolidayBanner(-2.95, 8.4, 162.5, Math.PI * 0.5, { w: 1.25, h: 3.4, variant: 2 });
+    addEntranceWreath(ctx, -2.95, 8.4, 146.5, Math.PI * 0.5, 0.66, 2011);
+    addEntranceWreath(ctx, -2.95, 8.4, 162.5, Math.PI * 0.5, 0.66, 2012);
     addPottedPair(kit, -1.6, 0.14, 138.6, 4.6, Math.PI * 0.5, 2.25);
 
     // North Wing (x∈[-45.5,-13.5], z∈[129.0,141.0], H=19.6)
@@ -207,7 +243,7 @@
     kit.addBalconyGarland(-45.0, 128.96, -14.2, 128.96, 11.45, [0, -1], { bays: 7, bows: false, curtain: true, seed: 2026 });
     kit.addIcicleCurtain(-45.5, 19.58, 128.92, -13.5, 19.58, 128.92, { spacing: 0.95, dropMin: 0.35, dropMax: 1.0, seed: 2027 });
     kit.addCrystalIcicles(-45.5, 19.50, 128.92, -13.5, 128.92, { spacing: 0.85, seed: 2028 });
-    kit.addHolidayBanner(-36.0, 8.4, 128.72, Math.PI, { w: 1.25, h: 3.4, variant: 1 });
+    addEntranceWreath(ctx, -36.0, 8.4, 128.72, Math.PI, 0.66, 2013);
 
     // === B. Fuzhong Teaching Building (x∈[-55.5,-4.2], z∈[102.4,116.4], H=11.2) ===
     kit.addBalconyGarland(-55.0, 102.36, -4.6, 102.36, 4.35, [0, -1], { bays: 10, bows: true, curtain: true, lanterns: true, seed: 2031 });
@@ -215,7 +251,7 @@
     kit.addCrystalIcicles(-55.5, 11.16, 102.32, -4.2, 102.32, { spacing: 0.82, seed: 2033 });
     kit.addBalconyGarland(-55.0, 116.44, -4.6, 116.44, 4.35, [0, 1], { bays: 10, bows: true, curtain: true, stars: true, seed: 2034 });
     kit.addIcicleCurtain(-55.5, 11.22, 116.48, -4.2, 11.22, 116.48, { spacing: 0.95, dropMin: 0.32, dropMax: 0.92, seed: 2035 });
-    kit.addHolidayBanner(-28.0, 7.4, 102.12, Math.PI, { w: 1.15, h: 2.9, variant: 3 });
+    addEntranceWreath(ctx, -28.0, 7.4, 102.12, Math.PI, 0.62, 2021);
     addPottedPair(kit, -15.5, 0.14, 101.2, 5.6, Math.PI, 2.35);
     addPottedPair(kit, -15.5, 0.14, 117.6, 5.6, 0, 2.35);
 
@@ -281,8 +317,8 @@
     const { kit, fairy } = ctx;
 
     // === A. Outdoor Stage (x∈[-5.3,14.7], zN=-37.6, H=9.70, opening y=1.05..7.15) ===
-    // Grand Wide Festival Header Banner facing North toward the 24m Christmas Tree!
-    kit.addHolidayBanner(4.7, 8.42, -37.76, Math.PI, { w: 14.2, h: 2.05, variant: 4 });
+    // A single large dimensional wreath replaces the former printed header.
+    addEntranceWreath(ctx, 4.7, 8.1, -37.76, Math.PI, 1.08, 4010);
     // Lush Pine-Berry & Warm Bulb Proscenium Arch Garland across the 15.7m stage opening!
     kit.addBalconyGarland(-3.2, -37.68, 12.6, -37.68, 7.12, [0, -1], { bays: 5, sag: 0.42, pineRadius: 0.19, bows: true, curtain: true, stars: true, seed: 4011 });
     kit.addIcicleCurtain(-5.4, 9.72, -37.70, 14.8, 9.72, -37.70, { spacing: 0.78, dropMin: 0.34, dropMax: 0.98, seed: 4012 });
@@ -304,8 +340,7 @@
     kit.addBalconyGarland(-17.0, -1.56, 26.4, -1.56, 4.65, [0, 1], { bays: 9, bows: true, curtain: true, stars: true, seed: 4023 });
     kit.addIcicleCurtain(-17.4, 10.62, -1.52, 26.8, 10.62, -1.52, { spacing: 0.95, dropMin: 0.34, dropMax: 0.98, seed: 4024 });
     kit.addCrystalIcicles(-17.4, 10.56, -1.52, 26.8, -1.52, { spacing: 0.85, seed: 4025 });
-    kit.addHolidayBanner(-9.2, 7.6, -1.35, 0, { w: 1.25, h: 3.3, variant: 2 });
-    kit.addHolidayBanner(18.6, 7.6, -1.35, 0, { w: 1.25, h: 3.3, variant: 0 });
+    addEntranceWreath(ctx, 4.7, 7.6, -1.35, 0, 0.68, 4021);
     addPottedPair(kit, 4.7, 0.14, -0.4, 7.6, 0, 2.50);
   }
 
@@ -321,8 +356,7 @@
     kit.addBalconyGarland(109.8, -97.86, 135.8, -97.86, 13.05, [0, 1], { bays: 6, bows: false, curtain: true, seed: 5012 });
     kit.addIcicleCurtain(109.3, 21.04, -97.82, 136.3, 21.04, -97.82, { spacing: 0.95, dropMin: 0.36, dropMax: 1.0, seed: 5013 });
     kit.addCrystalIcicles(109.3, 20.96, -97.82, 136.3, -97.82, { spacing: 0.85, seed: 5014 });
-    kit.addHolidayBanner(114.5, 9.2, -97.62, 0, { w: 1.30, h: 3.6, variant: 0 });
-    kit.addHolidayBanner(131.0, 9.2, -97.62, 0, { w: 1.30, h: 3.6, variant: 1 });
+    addEntranceWreath(ctx, 122.8, 9.2, -97.62, 0, 0.72, 5011);
     addPottedPair(kit, 122.8, 0.14, -96.2, 8.0, 0, 2.65);
 
     // West Facade (x=109.3) facing Sports Field & Plaza!
@@ -343,8 +377,7 @@
       { y: 4.5, garland: true, bows: true, stars: true },
       { y: 12.6, garland: false, icicles: true },
     ], { side: 1, seed: 5028 });
-    kit.addHolidayBanner(72.0, 8.2, -138.65, 0, { w: 1.15, h: 3.1, variant: 2 });
-    kit.addHolidayBanner(79.6, 8.2, -138.65, 0, { w: 1.15, h: 3.1, variant: 3 });
+    addEntranceWreath(ctx, 75.8, 8.2, -138.65, 0, 0.64, 5021);
     addPottedPair(kit, 76.0, 0.14, -135.8, 6.4, 0, 2.55);
     // Art Building East Hall iconic golden 「艺术楼」 gable wall warm pine base & potted spruces!
     addPottedPair(kit, 85.2, 0.14, -139.6, 5.4, 0.268, 2.35);
@@ -383,8 +416,7 @@
     // Canteen East Facade facing Dongpo Lake!
     kit.addBalconyGarland(-213.96, 39.5, -213.96, 56.0, 4.05, [1, 0], { bays: 4, bows: true, curtain: true, lanterns: true, seed: 6015 });
     kit.addIcicleCurtain(-213.92, 10.64, 39.0, -213.92, 10.64, 56.5, { spacing: 0.95, dropMin: 0.34, dropMax: 0.96, seed: 6016 });
-    kit.addHolidayBanner(-242.0, 6.2, 56.78, 0, { w: 1.15, h: 2.9, variant: 0 });
-    kit.addHolidayBanner(-226.0, 6.2, 56.78, 0, { w: 1.15, h: 2.9, variant: 3 });
+    addEntranceWreath(ctx, -234.0, 6.2, 56.78, 0, 0.62, 6011);
     addPottedPair(kit, -234.0, 0.14, 57.8, 6.2, 0, 2.35);
 
     // === B. SHOWSTOPPER: 44m Lakeside Blue-White Vine Pergola ([-200.4,60.8] -> [-199.6,104.2], 13 bays, H=3.34) ===
