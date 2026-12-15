@@ -4869,6 +4869,66 @@ function __attachRealismShader(mat,mode){
         `);
     }else if(mode==="glass"){
       // Story-filled living warm windows in winter: varied room temps, interior depth, curtains, corner frost, condensation, snowflake papercuts & mini indoor Christmas trees!
+      const glassInteriorCoords=glassHasMap?`
+            vec3 wn = normalize(vRWorldNorm);
+            vec2 wallT = normalize(vec2(-wn.z, wn.x) + vec2(1e-4, 0.0));
+            float uWall = dot(vRWorldPos.xz, wallT);
+            float dWall = dot(vRWorldPos.xz, wn.xz);
+            vec3 rDnx = dFdx(wn), rDny = dFdy(wn);
+            float rNG = sqrt(dot(rDnx, rDnx) + dot(rDny, rDny));
+            vec2 gUvX = vec2(dFdx(vMapUv.x), dFdy(vMapUv.x));
+            vec2 gUvY = vec2(dFdx(vMapUv.y), dFdy(vMapUv.y));
+            vec2 gWall = vec2(dFdx(uWall), dFdy(uWall));
+            vec2 gY = vec2(dFdx(vRWorldPos.y), dFdy(vRWorldPos.y));
+            float rUvXG = length(gUvX);
+            float rUvYG = length(gUvY);
+            // Normal rotation per UV unit is ~0 on flat facades and ~2*PI on the round glass hall.
+            float rCurved = smoothstep(1.8, 4.0, rNG / max(rUvXG, 1e-6));
+            float rSgnU = dot(gUvX, gWall) < 0.0 ? -1.0 : 1.0;
+            float rTileW = rUvXG > 1e-5 ? (length(gWall) / rUvXG) * rSgnU : 1.0;
+            float rCenterU = rUvXG > 1e-5 ? uWall + (0.5 - fract(vMapUv.x)) * rTileW : uWall;
+            float rSgnV = dot(gUvY, gY) < 0.0 ? -1.0 : 1.0;
+            float rTileH = rUvYG > 1e-5 ? (length(gY) / rUvYG) * rSgnV : 1.0;
+            float rFallbackFloor = floor((vRWorldPos.y - 0.35) / 3.45);
+            float rCenterY = rUvYG > 1e-5 ? vRWorldPos.y + (0.5 - fract(vMapUv.y)) * rTileH : rFallbackFloor * 3.45 + 2.075;
+            float rFloorF = (vRWorldPos.y - 0.35) / 3.45;
+            float rArc = (atan(wn.z, wn.x) + 3.14159265) / 6.2831853 * 12.0;
+            float rPxFlat = rUvXG > 1e-5 ? fract(vMapUv.x) : fract(uWall / 1.6);
+            float rPyFlat = rUvYG > 1e-5 ? clamp(0.5 + (vRWorldPos.y - rCenterY) / max(abs(rTileH), 1e-4), 0.0, 1.0) : fract(rFloorF);
+            float px = mix(rPxFlat, fract(rArc), rCurved);
+            float py = mix(rPyFlat, fract(rFloorF), rCurved);
+            vec2 rSeed = mix(
+              rUvXG > 1e-5
+                ? vec2(floor(rCenterU + 0.5), floor(rCenterY + 0.5))
+                : vec2(floor(uWall / 1.6) + floor(dWall / 4.5) * 19.3, rFallbackFloor),
+              vec2(floor(rArc) * 3.0 + 13.0, floor(rFloorF) * 5.0 + 7.0),
+              rCurved
+            );
+            float rRand = rHash2(rSeed);
+            float rRand2 = rHash2(rSeed + vec2(37.1, 11.7));
+            float rRand3 = rHash2(rSeed + vec2(91.4, 53.2));
+      `:`
+            vec3 wn = normalize(vRWorldNorm);
+            bool rZFace = abs(wn.z) >= abs(wn.x);
+            float uWall = rZFace ? vRWorldPos.x : vRWorldPos.z;
+            float dWall = rZFace ? vRWorldPos.z : vRWorldPos.x;
+            vec3 rDnx = dFdx(wn), rDny = dFdy(wn);
+            float rNG = sqrt(dot(rDnx, rDnx) + dot(rDny, rDny));
+            float rUG = sqrt(dFdx(uWall) * dFdx(uWall) + dFdy(uWall) * dFdy(uWall));
+            float rCurved = smoothstep(0.06, 0.18, rNG / max(rUG, 1e-6));
+            float rFloorF = (vRWorldPos.y - 0.35) / 3.45;
+            float rArc = (atan(wn.z, wn.x) + 3.14159265) / 6.2831853 * 12.0;
+            float px = mix(fract(uWall / 1.6), fract(rArc), rCurved);
+            float py = fract(rFloorF);
+            vec2 rSeed = mix(
+              vec2(floor(uWall / 1.6) + floor(dWall / 4.5) * 19.3, floor(rFloorF)),
+              vec2(floor(rArc) * 3.0 + 13.0, floor(rFloorF) * 5.0 + 7.0),
+              rCurved
+            );
+            float rRand = rHash2(rSeed);
+            float rRand2 = rHash2(rSeed + vec2(37.1, 11.7));
+            float rRand3 = rHash2(rSeed + vec2(91.4, 53.2));
+      `;
       sh.fragmentShader=sh.fragmentShader
         .replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
           float rLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
@@ -4888,18 +4948,7 @@ function __attachRealismShader(mat,mode){
           if(uRWinter > 0.01){
             float rLumE = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
             float rWPane = mix(1.0, 1.0 - smoothstep(0.45, 0.76, rLumE), ${glassHasMap.toFixed(1)}) * (1.0 - smoothstep(0.45, 0.75, abs(vRWorldNorm.y)));
-            vec3 wn = normalize(vRWorldNorm);
-            vec2 wallT = normalize(vec2(-wn.z, wn.x) + vec2(1e-4, 0.0));
-            float uWall = dot(vRWorldPos.xz, wallT);
-            float dWall = dot(vRWorldPos.xz, wn.xz);
-            // Room grid (~3.2m wide x 3.45m floor height matching real campus story heights!)
-            vec2 roomId = vec2(floor(uWall / 3.2) + floor(dWall / 4.5) * 19.3, floor((vRWorldPos.y - 0.35) / 3.45));
-            float rRand = rHash2(roomId);
-            float rRand2 = rHash2(roomId + vec2(37.1, 11.7));
-            float rRand3 = rHash2(roomId + vec2(91.4, 53.2));
-            // Local pane coords (0..1)
-            float px = fract(uWall / 1.6);
-            float py = fract((vRWorldPos.y - 0.35) / 3.45);
+            ${glassInteriorCoords}
             // ~74% campus windows warmly lit with rich organic variation!
             float isLit = step(0.24, rRand);
             // Varied cozy indoor color temperatures: warm-amber study / glowing candle-orange dorm / golden lounge
@@ -4911,7 +4960,7 @@ function __attachRealismShader(mat,mode){
             float ceilGlow = smoothstep(0.16, 0.86, py) * 0.45 + 0.55;
             float curtW = 0.12 + rRand3 * 0.14;
             float curtain = 1.0 - 0.58 * (1.0 - smoothstep(curtW, curtW + 0.07, min(px, 1.0 - px)));
-            float shelfSil = 1.0 - 0.52 * (1.0 - smoothstep(0.14, 0.24, py)) * step(0.35, rNoise2(vec2(px * 7.0 + rRand * 10.0, roomId.y)));
+            float shelfSil = 1.0 - 0.52 * (1.0 - smoothstep(0.14, 0.24, py)) * step(0.35, rNoise2(vec2(px * 7.0 + rRand * 10.0, rSeed.y)));
             float depthShade = ceilGlow * curtain * shelfSil;
             vec3 winGlow = roomCol * depthShade * (0.72 + 0.42 * rRand3) * isLit;
             // Mini twinkling indoor desktop Christmas tree silhouette in ~22% of lit windows!
@@ -4948,7 +4997,7 @@ function __attachRealismShader(mat,mode){
               winGlow += vec3(3.1, 2.25, 1.05) * dotL * twk;
             }
             // Delicate lacy icy frost ferns creeping in from the 4 pane corners + warm condensation along bottom sill!
-            float frostN = rFbm(vec2(uWall * 6.5, vRWorldPos.y * 6.5));
+            float frostN = rFbm(vec2(px * 3.2 + rRand * 4.0, py * 3.2 + rRand2 * 2.0));
             float cornerDist = length(vec2(px - 0.5, py - 0.5) * vec2(1.15, 1.0));
             float frostMask = smoothstep(0.46, 0.69, cornerDist + frostN * 0.22);
             float condFog = (1.0 - smoothstep(0.0, 0.16, py)) * (0.38 + 0.42 * frostN) * isLit;
