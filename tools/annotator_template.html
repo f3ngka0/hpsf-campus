@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>校园图片标注台 · 合浦师范</title>
+<style>
+  :root {
+    --bg: #f4f1e8; --panel: #fffdf7; --line: #d8d2c2; --ink: #2e3a31;
+    --accent: #284c3e; --accent2: #b4693f; --warn: #c0392b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: var(--bg); color: var(--ink); height: 100vh;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  /* ===== 顶部导航 ===== */
+  nav {
+    position: sticky; top: 0; z-index: 20;
+    background: var(--accent); color: #f2efe4;
+    display: flex; align-items: center; gap: 14px;
+    padding: 8px 16px; flex-wrap: wrap;
+  }
+  nav h1 { font-size: 17px; font-weight: 600; white-space: nowrap; }
+  nav .stats { display: flex; gap: 12px; font-size: 12.5px; opacity: .92; }
+  nav .stats b { font-size: 14px; }
+  nav .spacer { flex: 1; }
+  nav button {
+    background: #f2efe4; color: var(--accent); border: none;
+    border-radius: 6px; padding: 6px 12px; font-size: 12.5px;
+    cursor: pointer; font-weight: 600; white-space: nowrap;
+  }
+  nav button:hover { background: #fff; }
+  nav button.ghost { background: transparent; color: #f2efe4; border: 1px solid #7fa08f; }
+  nav label.btn { background: #f2efe4; color: var(--accent); border-radius: 6px; padding: 6px 12px; font-size: 12.5px; cursor: pointer; font-weight: 600; }
+  nav input[type=file] { display: none; }
+
+  /* ===== 三栏布局 ===== */
+  .layout {
+    flex: 1; display: grid;
+    grid-template-columns: minmax(250px, 310px) minmax(0, 1fr) minmax(260px, 310px);
+    gap: 10px; padding: 10px; min-height: 0;
+  }
+  .layout > * { min-width: 0; }
+  .panel {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 10px; display: flex; flex-direction: column;
+    min-height: 0; overflow: hidden;
+  }
+  .panel h2 {
+    font-size: 12.5px; padding: 8px 12px; border-bottom: 1px solid var(--line);
+    color: var(--accent); display: flex; align-items: center; gap: 8px;
+  }
+  .panel h2 .badge {
+    margin-left: auto; background: var(--accent); color: #fff;
+    border-radius: 10px; padding: 1px 9px; font-size: 11px; font-weight: 500;
+  }
+
+  /* ===== 左栏：图片 ===== */
+  .preview-wrap {
+    flex: 0 0 auto; background: #1d2420; display: flex;
+    align-items: center; justify-content: center; min-height: 220px;
+  }
+  .preview-wrap img { max-width: 100%; max-height: 24vh; display: block; }
+  .imgmeta { padding: 8px 12px; font-size: 11.5px; line-height: 1.7; border-bottom: 1px solid var(--line); }
+  .imgmeta .fn { font-weight: 600; word-break: break-all; }
+  .imgmeta .exif { color: #6b7a6e; }
+  .navrow { display: flex; gap: 8px; padding: 8px 12px; }
+  .navrow button {
+    flex: 1; padding: 7px 0; border: 1px solid var(--line);
+    background: #fff; border-radius: 6px; cursor: pointer; font-size: 12.5px;
+  }
+  .navrow button:hover { background: #f0ece0; }
+  .thumbs {
+    flex: 1; overflow-y: auto; display: grid;
+    grid-template-columns: repeat(2, 1fr); gap: 6px; padding: 8px;
+    align-content: start;
+  }
+  .thumbs .t {
+    position: relative; aspect-ratio: 4/3; border-radius: 5px;
+    overflow: hidden; cursor: pointer; border: 2px solid transparent;
+    background: #e4e0d3;
+  }
+  .thumbs .t img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumbs .t.cur { border-color: var(--accent2); }
+  .thumbs .t .ok {
+    position: absolute; top: 3px; right: 3px; width: 14px; height: 14px;
+    border-radius: 50%; background: #2e7d5b;
+  }
+  .thumbs .t .cat {
+    position: absolute; left: 0; bottom: 0; right: 0;
+    font-size: 9px; color: #fff; background: rgba(0,0,0,.55);
+    padding: 1px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* ===== 中栏：地图 ===== */
+  .map-tools { display: flex; gap: 6px; padding: 6px 10px; border-bottom: 1px solid var(--line); flex-wrap: wrap; align-items: center; }
+  .map-tools .mode {
+    padding: 4px 11px; border-radius: 14px; border: 1px solid var(--line);
+    background: #fff; cursor: pointer; font-size: 11.5px;
+  }
+  .map-tools .mode.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .map-tools .coord { margin-left: auto; font-size: 11.5px; color: #6b7a6e; }
+  .map-tools .coord b { color: var(--accent2); font-size: 12.5px; }
+  #mapWrap { flex: 1; position: relative; min-height: 0; overflow: hidden; background: #faf7ed; }
+  #plan { width: 100%; height: 100%; display: block; cursor: crosshair; user-select: none; }
+  #plan text { pointer-events: none; }
+  .map-hint {
+    position: absolute; left: 10px; bottom: 10px; font-size: 10.5px;
+    background: rgba(255,253,247,.92); border: 1px solid var(--line);
+    border-radius: 6px; padding: 5px 9px; line-height: 1.7; color: #5c6b5f;
+  }
+
+  /* ===== 右栏：表单 ===== */
+  .form { flex: 1; overflow-y: auto; padding: 10px 12px; }
+  .field { margin-bottom: 11px; }
+  .field > label {
+    display: block; font-size: 11.5px; font-weight: 600;
+    color: var(--accent); margin-bottom: 4px;
+  }
+  .field select, .field input[type=text], .field textarea {
+    width: 100%; border: 1px solid var(--line); border-radius: 6px;
+    padding: 6px 8px; font-size: 12.5px; background: #fff; color: var(--ink);
+    font-family: inherit;
+  }
+  .field textarea { resize: vertical; min-height: 52px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chips .chip {
+    padding: 3px 10px; border-radius: 12px; border: 1px solid var(--line);
+    background: #fff; font-size: 11px; cursor: pointer; user-select: none;
+  }
+  .chips .chip.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .done-row {
+    display: flex; align-items: center; gap: 8px; margin: 14px 0 4px;
+    padding: 9px 12px; background: #eef3ec; border-radius: 8px; cursor: pointer;
+  }
+  .done-row input { width: 16px; height: 16px; accent-color: var(--accent); }
+  .done-row span { font-size: 13px; font-weight: 600; }
+  .form .hint { font-size: 10.5px; color: #8a957f; line-height: 1.6; margin-top: 10px; }
+  .empty {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    color: #94a09a; font-size: 13px; padding: 30px; text-align: center; line-height: 2;
+  }
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+    background: var(--ink); color: #fff; padding: 8px 18px; border-radius: 18px;
+    font-size: 12.5px; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 99;
+  }
+  .toast.show { opacity: .95; }
+</style>
+</head>
+<body>
+
+<nav>
+  <h1>校园图片标注台 · 合浦师范</h1>
+  <div class="stats">
+    <span>图片 <b id="stTotal">0</b></span>
+    <span>已标注 <b id="stDone">0</b></span>
+    <span>当前 <b id="stCur">—</b></span>
+  </div>
+  <div class="spacer"></div>
+  <label class="btn">导入图片文件夹<input type="file" id="folderInput" webkitdirectory multiple></label>
+  <button class="ghost" id="btnImportAnn">导入标注JSON</button>
+  <button id="btnExportJson">导出 JSON</button>
+  <button id="btnExportMd">导出 Markdown</button>
+</nav>
+
+<div class="layout">
+  <!-- ===== 左栏：图片预览与缩略图 ===== -->
+  <div class="panel" id="leftPanel">
+    <h2>图片<span class="badge" id="folderBadge">未导入</span></h2>
+    <div class="preview-wrap"><div id="imgHolder" style="display:flex;align-items:center;justify-content:center;width:100%"></div></div>
+    <div class="imgmeta">
+      <div class="fn" id="metaName">—</div>
+      <div class="exif" id="metaExif">导入图片文件夹后开始标注。标注自动保存在浏览器本地。</div>
+    </div>
+    <div class="navrow">
+      <button id="btnPrev">← 上一张</button>
+      <button id="btnNext">下一张 →</button>
+    </div>
+    <div class="thumbs" id="thumbs"></div>
+  </div>
+
+  <!-- ===== 中栏：校园平面图 ===== -->
+  <div class="panel">
+    <h2>校园平面图 · 点击标注机位与朝向<span class="badge" id="mapBadge">米制坐标</span></h2>
+    <div class="map-tools">
+      <button class="mode on" data-mode="cam">① 设机位</button>
+      <button class="mode" data-mode="dir">② 设朝向</button>
+      <button class="mode" data-mode="bld">③ 选建筑</button>
+      <button class="mode" id="btnZoomIn">放大</button>
+      <button class="mode" id="btnZoomOut">缩小</button>
+      <button class="mode" id="btnZoomReset">全图</button>
+      <span class="coord">机位 <b id="camCoord">未设置</b> ｜ 朝向 <b id="camDir">未设置</b></span>
+    </div>
+    <div id="mapWrap">
+      <!--__SVG_PLAN__-->
+      <div class="map-hint">
+        左键点击：按当前模式放置 ｜ 拖拽 / 滚轮：平移缩放 ｜ Shift+点击：强制设机位<br>
+        坐标系：平面图米制坐标（与 three.js 场景一致），0° 朝向 = 正北（图面正上方），顺时针增大
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 右栏：标注表单 ===== -->
+  <div class="panel">
+    <h2>标注信息<span class="badge" id="annBadge">—</span></h2>
+    <div class="form" id="formArea">
+      <div class="field">
+        <label>分类（对应素材文件夹）</label>
+        <select id="fCat"></select>
+      </div>
+      <div class="field">
+        <label>拍的是哪栋建筑 / 具体对象</label>
+        <input type="text" id="fSubject" placeholder="如：第一教学楼南立面 / 东坡亭 / 东校门">
+      </div>
+      <div class="field">
+        <label>画面里还看得到哪些建筑（多选，帮 AI 拼空间关系）</label>
+        <div class="chips" id="fVisible"></div>
+      </div>
+      <div class="field">
+        <label>拍摄部位</label>
+        <select id="fPart"></select>
+      </div>
+      <div class="field">
+        <label>图片用途</label>
+        <select id="fPurpose"></select>
+      </div>
+      <div class="field">
+        <label>相机俯仰</label>
+        <select id="fPitch"></select>
+      </div>
+      <div class="field">
+        <label>拍摄高度</label>
+        <select id="fHeight"></select>
+      </div>
+      <div class="field">
+        <label>光照 / 时间</label>
+        <select id="fLight"></select>
+      </div>
+      <div class="field">
+        <label>镜头感</label>
+        <select id="fLens"></select>
+      </div>
+      <div class="field">
+        <label>备注（给 AI 的补充说明）</label>
+        <textarea id="fNote" placeholder="如：屋顶有太阳能板；右侧被树挡了一半"></textarea>
+      </div>
+      <label class="done-row">
+        <input type="checkbox" id="fDone">
+        <span>此图已标注完成</span>
+      </label>
+      <div class="hint">
+        快捷键：← / → 切换图片，D 键快速标记完成。<br>
+        EXIF 可自动识别大疆照片的云台朝向 / 飞行高度 / GPS（自动预填，可修改）；视频截帧无 EXIF，请手动点机位。
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<input type="file" id="annInput" accept=".json" style="display:none">
+
+<script>
+/* ================================================================
+   校园图片标注台 —— 单文件，无依赖
+   坐标系：plan-overlay.svg 米制平面坐标（与 three.js 校园场景一致）
+   ================================================================ */
+
+/* ---------- 常量：分类与选项（对应素材文件夹结构） ---------- */
+const CATEGORIES = [
+  '第一教学楼', '第二教学楼', '办公楼', '中山图书馆', '综合楼',
+  '实训大楼', '校门', '艺术楼', '宿舍', '教师公寓', '食堂周围',
+  '体育馆', '舞台', '操场', '小树林', '东坡塘', '亭子',
+  '东坡亭', '东坡井', '其他'
+];
+const PARTS = ['整体鸟瞰', '主入口/正立面', '南立面', '北立面', '东立面', '西立面', '屋顶', '局部细节', '周边环境', '内部空间'];
+const PURPOSES = ['体块参考', '立面贴图', '屋顶结构', '材质纹理', '细节特写', '空间关系参考'];
+const PITCHES = ['俯拍(45°以上)', '俯拍(缓角)', '平视', '仰拍'];
+const HEIGHTS = ['地面', '低空(约1-3层楼高)', '中空(约4-8层楼高)', '高空鸟瞰'];
+const LIGHTS = ['白天顺光', '白天侧光', '阴天', '傍晚', '夜景'];
+const LENSES = ['广角全景', '标准视角', '长焦特写'];
+
+/* 平面图建筑名 → 分类 自动映射 */
+function mapBldToCat(name) {
+  const n = name || '';
+  if (!n) return null;
+  if (n.includes('题字石') || n.includes('报刊亭')) return '其他';
+  if (n.includes('教工') || n.includes('教师公寓')) return '教师公寓';
+  if (n.includes('第一教学楼')) return '第一教学楼';
+  if (n.includes('第二教学楼')) return '第二教学楼';
+  if (n.includes('办公楼')) return '办公楼';
+  if (n.includes('中山图书馆')) return '中山图书馆';
+  if (n.includes('综合楼') || n.includes('实验楼')) return '综合楼';
+  if (n.includes('艺术楼')) return '艺术楼';
+  if (n.includes('实训')) return '实训大楼';
+  if (n.includes('校门') || n.includes('保安亭') || n.includes('题字墙') || n.includes('黑板报') || n.includes('东门转角')) return '校门';
+  if (n.includes('宿舍') || n.includes('车库')) return '宿舍';
+  if (n.includes('食堂') || n.includes('礼堂') || n.includes('小卖部') || n.includes('活动楼')) return '食堂周围';
+  if (n.includes('体育馆')) return '体育馆';
+  if (n.includes('舞台')) return '舞台';
+  if (n.includes('球场') || n.includes('器械') || n.includes('羽毛') || n.includes('操场') || n.includes('跑道')) return '操场';
+  if (n.includes('东坡井')) return '东坡井';
+  if (n.includes('东坡塘')) return '东坡塘';
+  if (n.includes('东坡亭')) return '东坡亭';
+  if (n.includes('亭')) return '亭子';
+  if (n.includes('小树林')) return '小树林';
+  if (n.includes('塘') || n.includes('湖')) return '东坡塘';
+  return null;
+}
+
+/* ---------- 全局状态 ---------- */
+const state = {
+  files: [],          // {id, name, relPath, folder, url, exif}
+  ann: {},            // id -> annotation
+  cur: 0,
+  mode: 'cam',        // cam | dir | bld
+  cam: null,          // {x, z, yaw} 当前图片的机位
+};
+const LS_KEY = 'campus-annotator-v1';
+
+function annOf(id) {
+  if (!state.ann[id]) state.ann[id] = {
+    cat: '', subject: '', visible: [], part: '', purpose: '',
+    pitch: '', height: '', light: '', lens: '', note: '', done: false,
+    cam: null
+  };
+  return state.ann[id];
+}
+
+function save() {
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify({ ann: state.ann, cur: state.cur }));
+  } catch (e) { /* 空间不足时忽略 */ }
+}
+function loadSaved() {
+  try {
+    const d = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+    if (d.ann) state.ann = d.ann;
+    if (typeof d.cur === 'number') state.cur = d.cur;
+  } catch (e) {}
+}
+
+/* ---------- 工具 ---------- */
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => t.classList.remove('show'), 1800);
+}
+function dirName(deg) {
+  const names = ['北', '东北', '东', '东南', '南', '西南', '西', '西北'];
+  const i = Math.round(((deg % 360) + 360) % 360 / 45) % 8;
+  return names[i];
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/* ================================================================
+   1. 导入图片文件夹
+   ================================================================ */
+document.getElementById('folderInput').addEventListener('change', (e) => {
+  const list = Array.from(e.target.files).filter(f => /\.(jpe?g|png|webp|avif)$/i.test(f.name));
+  if (!list.length) { toast('文件夹里没有图片'); return; }
+  // 释放旧资源
+  state.files.forEach(f => { if (f.url) URL.revokeObjectURL(f.url); });
+  state.files = list.map(f => {
+    const rel = f.webkitRelativePath || f.name;
+    const parts = rel.split('/');
+    return {
+      id: rel,
+      name: f.name,
+      relPath: rel,
+      folder: parts.length > 1 ? parts[1] || parts[0] : '（根目录）',
+      file: f,
+      url: null,       // 大图 BlobURL 懒创建，避免一次性开 300 个
+      thumb: null,     // 小缩略图 dataURL，后台生成
+      exif: null
+    };
+  });
+  // 按文件夹名和文件名排序，稳定顺序
+  state.files.sort((a, b) => a.relPath.localeCompare(b.relPath, 'zh'));
+  const rootName = (list[0].webkitRelativePath || '').split('/')[0] || '导入的文件夹';
+  document.getElementById('folderBadge').textContent = rootName + ' · ' + state.files.length + ' 张';
+  if (state.cur >= state.files.length) state.cur = 0;
+  renderThumbs();
+  showCurrent();
+  startThumbQueue();   // 后台生成缩略图 + 解析 EXIF
+  toast('已导入 ' + state.files.length + ' 张图片，缩略图后台生成中');
+});
+
+/* ---------- 缩略图生成 + EXIF 解析：串行队列，防卡死 ---------- */
+function getFullUrl(f) {
+  if (!f.url) f.url = URL.createObjectURL(f.file);
+  return f.url;
+}
+function startThumbQueue() {
+  if (state._thumbRunning) return;
+  state._thumbRunning = true;
+  let i = 0;
+  const worker = async () => {
+    while (i < state.files.length) {
+      const f = state.files[i++];
+      // 1) 小缩略图（解码后立刻缩到 240px，内存可控）
+      try {
+        const bmp = await createImageBitmap(f.file, { resizeWidth: 240, resizeQuality: 'low' });
+        const c = document.createElement('canvas');
+        c.width = bmp.width; c.height = bmp.height;
+        c.getContext('2d').drawImage(bmp, 0, 0);
+        if (bmp.close) bmp.close();
+        f.thumb = c.toDataURL('image/jpeg', 0.55);
+      } catch (err) {
+        try { f.thumb = URL.createObjectURL(f.file); } catch (e2) {}
+      }
+      refreshCell(f);
+      // 2) EXIF（只读前 128KB）
+      try { await parseExif(f); } catch (err) {}
+    }
+  };
+  Promise.all([worker(), worker(), worker()]).finally(() => { state._thumbRunning = false; });
+}
+
+/* ---------- EXIF / XMP 解析（大疆无人机常用字段，尽力而为） ---------- */
+function parseExif(f) {
+  return f.file.slice(0, 131072).arrayBuffer().then(buf => {
+    const s = new TextDecoder('latin1').decode(new Uint8Array(buf));
+    const grab = (re) => { const m = s.match(re); return m ? parseFloat(m[1]) : null; };
+    const exif = {
+      gimbalYaw: grab(/GimbalYawDegree="(-?[\d.]+)"/i),
+      flightYaw: grab(/FlightYawDegree="(-?[\d.]+)"/i),
+      relAlt: grab(/RelativeAltitude="(-?[\d.]+)\s*m?"/i),
+      absAlt: grab(/AbsoluteAltitude="(-?[\d.]+)\s*m?"/i),
+      gpsLat: grab(/GpsLatitude="(-?[\d.]+)"/i),
+      gpsLon: grab(/GpsLongitude="(-?[\d.]+)"/i),
+    };
+    if (exif.gimbalYaw == null && exif.flightYaw == null && exif.relAlt == null && exif.gpsLat == null) return;
+    f.exif = exif;
+    const a = annOf(f.id);
+    // 仅在用户尚未手动设置时自动预填
+    if (a.cam == null && exif.gimbalYaw != null) {
+      a.cam = { x: null, z: null, yaw: ((exif.gimbalYaw % 360) + 360) % 360, source: 'exif' };
+    }
+    if (state.files[state.cur] && state.files[state.cur].id === f.id) showCurrent();
+    save();
+  });
+}
+
+/* ================================================================
+   2. 缩略图与当前图展示
+   ================================================================ */
+function renderThumbs() {
+  const box = document.getElementById('thumbs');
+  box.innerHTML = '';
+  state._thumbEls = new Map();
+  const frag = document.createDocumentFragment();
+  state.files.forEach((f, i) => {
+    const a = state.ann[f.id];
+    const div = document.createElement('div');
+    div.className = 't' + (i === state.cur ? ' cur' : '');
+    div.innerHTML = '<img alt="" ' + (f.thumb ? 'src="' + f.thumb + '"' : '') + '>' +
+      (a && a.done ? '<div class="ok"></div>' : '') +
+      '<div class="cat">' + esc(a && a.cat ? a.cat : f.folder) + '</div>';
+    div.addEventListener('click', () => { goto(i); });
+    frag.appendChild(div);
+    state._thumbEls.set(f.id, div);
+  });
+  box.appendChild(frag);
+}
+
+function refreshCell(f) {
+  const div = state._thumbEls ? state._thumbEls.get(f.id) : null;
+  if (!div) return;
+  const img = div.querySelector('img');
+  if (img && f.thumb && img.getAttribute('src') !== f.thumb) img.src = f.thumb;
+  const a = state.ann[f.id];
+  let ok = div.querySelector('.ok');
+  if (a && a.done && !ok) {
+    ok = document.createElement('div');
+    ok.className = 'ok';
+    div.appendChild(ok);
+  } else if ((!a || !a.done) && ok) ok.remove();
+  const cat = div.querySelector('.cat');
+  const label = a && a.cat ? a.cat : f.folder;
+  if (cat && cat.textContent !== label) cat.textContent = label;
+}
+
+function updateCurHighlight() {
+  if (!state._thumbEls) return;
+  state.files.forEach((f, i) => {
+    const div = state._thumbEls.get(f.id);
+    if (div) div.classList.toggle('cur', i === state.cur);
+  });
+  const cur = state._thumbEls.get(state.files[state.cur] ? state.files[state.cur].id : '');
+  if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest' });
+}
+
+function showCurrent() {
+  const f = state.files[state.cur];
+  const holder = document.getElementById('imgHolder');
+  if (!f) {
+    holder.innerHTML = '';
+    document.getElementById('metaName').textContent = '—';
+    document.getElementById('stCur').textContent = '—';
+    return;
+  }
+  let big = holder.querySelector('img');
+  if (!big) {
+    big = document.createElement('img');
+    big.alt = '预览';
+    big.style.maxWidth = '100%';
+    big.style.maxHeight = '24vh';
+    big.style.display = 'block';
+    big.decoding = 'async';
+    holder.appendChild(big);
+  }
+  big.src = getFullUrl(f);
+  document.getElementById('metaName').textContent = f.relPath;
+  const a = annOf(f.id);
+  state.cam = a.cam ? { ...a.cam } : null;
+  // EXIF 信息行
+  let ex = 'EXIF：无（截帧/截图请手动标机位）';
+  if (f.exif) {
+    const e = f.exif;
+    const bits = [];
+    if (e.gimbalYaw != null) bits.push('云台朝向 ' + e.gimbalYaw.toFixed(1) + '°');
+    if (e.relAlt != null) bits.push('相对高度 ' + e.relAlt.toFixed(1) + ' m');
+    if (e.gpsLat != null) bits.push('GPS ' + e.gpsLat.toFixed(6) + ', ' + e.gpsLon.toFixed(6));
+    if (bits.length) ex = 'EXIF：' + bits.join(' ｜ ');
+  }
+  document.getElementById('metaExif').textContent = ex;
+  document.getElementById('stCur').textContent = (state.cur + 1) + ' / ' + state.files.length;
+  // 表单回填
+  fillSelect('fCat', CATEGORIES, a.cat, '（未选择）');
+  document.getElementById('fSubject').value = a.subject || '';
+  renderVisibleChips(a.visible || []);
+  fillSelect('fPart', PARTS, a.part, '（未选择）');
+  fillSelect('fPurpose', PURPOSES, a.purpose, '（未选择）');
+  fillSelect('fPitch', PITCHES, a.pitch, '（未选择）');
+  fillSelect('fHeight', HEIGHTS, a.height, '（未选择）');
+  fillSelect('fLight', LIGHTS, a.light, '（未选择）');
+  fillSelect('fLens', LENSES, a.lens, '（未选择）');
+  document.getElementById('fNote').value = a.note || '';
+  document.getElementById('fDone').checked = !!a.done;
+  document.getElementById('annBadge').textContent = a.done ? '已标注' : '未标注';
+  updateCoordReadout();
+  drawAnnoLayer();
+  document.getElementById('stTotal').textContent = state.files.length;
+  document.getElementById('stDone').textContent = Object.values(state.ann).filter(x => x.done).length;
+}
+
+function fillSelect(id, options, value, placeholder) {
+  const sel = document.getElementById(id);
+  sel.innerHTML = '';
+  const o0 = document.createElement('option');
+  o0.value = ''; o0.textContent = placeholder;
+  sel.appendChild(o0);
+  options.forEach(o => {
+    const op = document.createElement('option');
+    op.value = o; op.textContent = o;
+    if (o === value) op.selected = true;
+    sel.appendChild(op);
+  });
+  if (value && !options.includes(value)) {
+    const op = document.createElement('option');
+    op.value = value; op.textContent = value + '（自定义）';
+    op.selected = true;
+    sel.appendChild(op);
+  }
+}
+
+function renderVisibleChips(selected) {
+  const box = document.getElementById('fVisible');
+  box.innerHTML = '';
+  CATEGORIES.filter(c => c !== '其他').forEach(c => {
+    const chip = document.createElement('span');
+    chip.className = 'chip' + (selected.includes(c) ? ' on' : '');
+    chip.textContent = c;
+    chip.addEventListener('click', () => {
+      const cf = state.files[state.cur];
+      if (!cf) { toast('请先导入图片'); return; }
+      chip.classList.toggle('on');
+      const a = annOf(cf.id);
+      a.visible = Array.from(box.querySelectorAll('.chip.on')).map(x => x.textContent);
+      save();
+    });
+    box.appendChild(chip);
+  });
+}
+
+/* ---------- 表单变更 → 状态 ---------- */
+function bindField(id, key, isCheck) {
+  document.getElementById(id).addEventListener('change', (e) => {
+    const f = state.files[state.cur];
+    if (!f) return;
+    const a = annOf(f.id);
+    a[key] = isCheck ? e.target.checked : e.target.value;
+    if (key === 'done') {
+      document.getElementById('annBadge').textContent = a.done ? '已标注' : '未标注';
+      refreshCell(f);
+      document.getElementById('stDone').textContent = Object.values(state.ann).filter(x => x.done).length;
+    }
+    if (key === 'cat') refreshCell(f);
+    save();
+  });
+}
+['fCat:cat', 'fSubject:subject', 'fPart:part', 'fPurpose:purpose', 'fPitch:pitch',
+ 'fHeight:height', 'fLight:light', 'fLens:lens', 'fNote:note'].forEach(pair => {
+  const [id, key] = pair.split(':');
+  bindField(id, key, false);
+});
+bindField('fDone', 'done', true);
+
+/* ================================================================
+   3. 平面图交互（机位 / 朝向 / 选建筑）
+   ================================================================ */
+const svg = document.getElementById('plan');
+let viewBox = null;   // {x, y, w, h} 当前视口
+const BASE_VB = svg ? svg.getAttribute('viewBox').split(/\s+/).map(Number) : null;
+
+function initMap() {
+  if (!svg || !BASE_VB) return;
+  viewBox = { x: BASE_VB[0], y: BASE_VB[1], w: BASE_VB[2], h: BASE_VB[3] };
+  applyVB();
+
+  // 标注图层（叠加在平面图之上）
+  const layer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  layer.setAttribute('id', 'annoLayer');
+  svg.appendChild(layer);
+
+  svg.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const p = toPlan(e);
+    const f = e.deltaY > 0 ? 1.18 : 1 / 1.18;
+    zoomAt(p.x, p.z, f);
+  }, { passive: false });
+
+  let drag = null;
+  svg.addEventListener('mousedown', (e) => {
+    if (e.button === 2 || e.button === 1 || e.shiftKey === false && e.target.closest('#plan') && dragMode(e)) {
+      drag = { x: e.clientX, y: e.clientY, vx: viewBox.x, vy: viewBox.y, moved: false };
+    }
+  });
+  svg.addEventListener('mousemove', (e) => {
+    if (drag) {
+      const r = svg.getBoundingClientRect();
+      const sx = viewBox.w / r.width, sy = viewBox.h / r.height;
+      const dx = (e.clientX - drag.x) * sx, dy = (e.clientY - drag.y) * sy;
+      if (Math.abs(dx) + Math.abs(dy) > 0.4) drag.moved = true;
+      viewBox.x = drag.vx - dx;
+      viewBox.y = drag.vy - dy;
+      applyVB();
+    } else if (state.mode === 'dir' && state.cam && state.cam.x != null) {
+      previewDir(toPlan(e));
+    }
+  });
+  window.addEventListener('mouseup', () => {
+    if (drag && drag.moved) suppressClick = true;
+    drag = null;
+    setTimeout(() => { suppressClick = false; }, 50);
+  });
+  svg.addEventListener('contextmenu', e => e.preventDefault());
+
+  let suppressClick = false;
+  svg.addEventListener('click', (e) => {
+    if (suppressClick) return;
+    const p = toPlan(e);
+    if (e.shiftKey) { setCam(p); return; }
+    if (state.mode === 'cam') setCam(p);
+    else if (state.mode === 'dir') setDir(p);
+    else if (state.mode === 'bld') pickBuilding(e);
+  });
+
+  function dragMode(e) {
+    // 左键拖拽也平移：仅当点击目标不是交互模式所需元素时由 mouseup 判定
+    return e.button === 0 && state.mode !== 'bld';
+  }
+}
+
+function applyVB() {
+  svg.setAttribute('viewBox', viewBox.x + ' ' + viewBox.y + ' ' + viewBox.w + ' ' + viewBox.h);
+}
+function zoomAt(px, py, f) {
+  const nw = Math.min(Math.max(viewBox.w * f, 40), BASE_VB[2] * 2.2);
+  const nh = nw * (BASE_VB[3] / BASE_VB[2]);
+  viewBox.x = px - (px - viewBox.x) * (nw / viewBox.w);
+  viewBox.y = py - (py - viewBox.y) * (nh / viewBox.h);
+  viewBox.w = nw; viewBox.h = nh;
+  applyVB();
+}
+function toPlan(e) {
+  const pt = svg.createSVGPoint();
+  pt.x = e.clientX; pt.y = e.clientY;
+  const ctm = svg.getScreenCTM();
+  if (!ctm) return { x: 0, z: 0 };
+  const p = pt.matrixTransform(ctm.inverse());
+  return { x: +p.x.toFixed(2), z: +p.y.toFixed(2) };
+}
+
+function setCam(p) {
+  if (!state.files[state.cur]) { toast('请先导入图片'); return; }
+  const a = annOf(state.files[state.cur].id);
+  const yaw = (a.cam && a.cam.yaw != null) ? a.cam.yaw : 0;
+  a.cam = { x: p.x, z: p.z, yaw: yaw, source: 'manual' };
+  state.cam = { ...a.cam };
+  save();
+  updateCoordReadout();
+  drawAnnoLayer();
+  setMode('dir');
+  toast('机位已设置，再点一下图面定朝向');
+}
+function setDir(p) {
+  if (!state.files[state.cur]) return;
+  const a = annOf(state.files[state.cur].id);
+  if (!a.cam || a.cam.x == null) { toast('请先设置机位'); setMode('cam'); return; }
+  // 图面 y 向下为正 → 数学角度换算；0° = 正北（图面上方）
+  const dx = p.x - a.cam.x, dy = p.z - a.cam.z;
+  let deg = Math.atan2(dx, -dy) * 180 / Math.PI;
+  deg = ((deg % 360) + 360) % 360;
+  a.cam.yaw = +deg.toFixed(1);
+  state.cam = { ...a.cam };
+  save();
+  updateCoordReadout();
+  drawAnnoLayer();
+  toast('朝向已设置：' + a.cam.yaw + '°（' + dirName(a.cam.yaw) + '）');
+}
+function previewDir(p) {
+  const layer = document.getElementById('annoLayer');
+  if (!layer || !state.cam || state.cam.x == null) return;
+  let ph = layer.querySelector('#previewArrow');
+  const dx = p.x - state.cam.x, dy = p.z - state.cam.z;
+  const len = Math.max(Math.hypot(dx, dy), 1);
+  const ux = dx / len, uy = dy / len;
+  const tipX = state.cam.x + ux * 30, tipY = state.cam.z + uy * 30;
+  if (!ph) {
+    ph = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    ph.setAttribute('id', 'previewArrow');
+    ph.setAttribute('stroke', '#b4693f');
+    ph.setAttribute('stroke-width', '1.2');
+    ph.setAttribute('stroke-dasharray', '3 2');
+    ph.setAttribute('opacity', '0.7');
+    layer.appendChild(ph);
+  }
+  ph.setAttribute('x1', state.cam.x); ph.setAttribute('y1', state.cam.z);
+  ph.setAttribute('x2', tipX); ph.setAttribute('y2', tipY);
+}
+function pickBuilding(e) {
+  const t = e.target;
+  const titleEl = t.querySelector ? t.querySelector('title') : null;
+  let name = titleEl ? titleEl.textContent.split(/[：:·]/)[0].trim() : '';
+  if (!name || /^plant-|^avenue-|^图|^来源/.test(name)) {
+    toast('这里不是建筑轮廓，点米色建筑色块试试');
+    return;
+  }
+  const f = state.files[state.cur];
+  if (!f) return;
+  const a = annOf(f.id);
+  a.subject = name;
+  const cat = mapBldToCat(name);
+  if (cat) a.cat = cat;
+  save();
+  showCurrent();
+  toast('已填入建筑：' + name + (cat ? '（分类：' + cat + '）' : ''));
+}
+
+function updateCoordReadout() {
+  const cd = document.getElementById('camCoord');
+  const dd = document.getElementById('camDir');
+  const cam = state.cam;
+  if (!cam || cam.x == null) {
+    cd.textContent = '未设置';
+    dd.textContent = cam && cam.yaw != null ? cam.yaw + '°（' + dirName(cam.yaw) + '）' : '未设置';
+    return;
+  }
+  cd.textContent = '(' + cam.x + ', ' + cam.z + ')' + (cam.source === 'exif' ? '※仅朝向来自EXIF' : '');
+  dd.textContent = cam.yaw != null ? cam.yaw + '°（' + dirName(cam.yaw) + '）' : '未设置';
+}
+
+function drawAnnoLayer() {
+  const layer = document.getElementById('annoLayer');
+  if (!layer) return;
+  layer.innerHTML = '';
+  // 所有已标机位的图
+  state.files.forEach((f, i) => {
+    const a = state.ann[f.id];
+    if (!a || !a.cam || a.cam.x == null) return;
+    const isCur = i === state.cur;
+    const col = isCur ? '#c0392b' : (a.done ? '#2e7d5b' : '#8a9a8d');
+    const r = isCur ? 2.6 : 1.6;
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c.setAttribute('cx', a.cam.x); c.setAttribute('cy', a.cam.z);
+    c.setAttribute('r', r); c.setAttribute('fill', col);
+    c.setAttribute('opacity', isCur ? 1 : 0.75);
+    layer.appendChild(c);
+    if (a.cam.yaw != null && (isCur || a.done)) {
+      const rad = a.cam.yaw * Math.PI / 180;
+      const L = isCur ? 30 : 14;
+      const tipX = a.cam.x + Math.sin(rad) * L, tipY = a.cam.z - Math.cos(rad) * L;
+      const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      ln.setAttribute('x1', a.cam.x); ln.setAttribute('y1', a.cam.z);
+      ln.setAttribute('x2', tipX); ln.setAttribute('y2', tipY);
+      ln.setAttribute('stroke', col);
+      ln.setAttribute('stroke-width', isCur ? 1.6 : 0.9);
+      layer.appendChild(ln);
+      // 箭头头部
+      const hl = isCur ? 5 : 2.6;
+      const a1x = tipX - Math.sin(rad - 0.45) * hl, a1y = tipY + Math.cos(rad - 0.45) * hl;
+      const a2x = tipX - Math.sin(rad + 0.45) * hl, a2y = tipY + Math.cos(rad + 0.45) * hl;
+      const head = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+      head.setAttribute('points', tipX + ',' + tipY + ' ' + a1x + ',' + a1y + ' ' + a2x + ',' + a2y);
+      head.setAttribute('fill', col);
+      layer.appendChild(head);
+    }
+    if (isCur) {
+      const tx = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      tx.setAttribute('x', a.cam.x + 4); tx.setAttribute('y', a.cam.z - 4);
+      tx.setAttribute('font-size', '6'); tx.setAttribute('fill', '#c0392b');
+      tx.textContent = f.name.replace(/\.[^.]+$/, '');
+      layer.appendChild(tx);
+    }
+  });
+}
+
+/* ---------- 模式按钮 ---------- */
+function setMode(m) {
+  state.mode = m;
+  document.querySelectorAll('.map-tools .mode[data-mode]').forEach(b => {
+    b.classList.toggle('on', b.dataset.mode === m);
+  });
+}
+document.querySelectorAll('.map-tools .mode[data-mode]').forEach(b => {
+  b.addEventListener('click', () => setMode(b.dataset.mode));
+});
+document.getElementById('btnZoomIn').addEventListener('click', () => zoomAt(viewBox.x + viewBox.w / 2, viewBox.y + viewBox.h / 2, 1 / 1.4));
+document.getElementById('btnZoomOut').addEventListener('click', () => zoomAt(viewBox.x + viewBox.w / 2, viewBox.y + viewBox.h / 2, 1.4));
+document.getElementById('btnZoomReset').addEventListener('click', () => {
+  viewBox = { x: BASE_VB[0], y: BASE_VB[1], w: BASE_VB[2], h: BASE_VB[3] };
+  applyVB();
+});
+
+/* ================================================================
+   4. 导航与快捷键
+   ================================================================ */
+function goto(idx) {
+  if (!state.files.length) return;
+  state.cur = Math.max(0, Math.min(idx, state.files.length - 1));
+  save();
+  showCurrent();
+  updateCurHighlight();
+}
+document.getElementById('btnPrev').addEventListener('click', () => goto(state.cur - 1));
+document.getElementById('btnNext').addEventListener('click', () => goto(state.cur + 1));
+window.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+  if (e.key === 'ArrowLeft') { e.preventDefault(); goto(state.cur - 1); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); goto(state.cur + 1); }
+  else if (e.key === 'd' || e.key === 'D') {
+    const f = state.files[state.cur];
+    if (f) {
+      const a = annOf(f.id);
+      a.done = true;
+      save();
+      showCurrent();
+      refreshCell(f);
+      toast('已标记完成');
+    }
+  }
+});
+
+/* ================================================================
+   5. 导出 JSON / Markdown，导入标注
+   ================================================================ */
+function collectExport() {
+  return state.files.map((f, i) => {
+    const a = annOf(f.id);
+    return {
+      序号: i + 1,
+      文件名: f.name,
+      相对路径: f.relPath,
+      素材分类: f.folder,
+      标注分类: a.cat || '',
+      拍摄对象: a.subject || '',
+      画面可见建筑: a.visible || [],
+      拍摄部位: a.part || '',
+      图片用途: a.purpose || '',
+      相机俯仰: a.pitch || '',
+      拍摄高度: a.height || '',
+      光照时间: a.light || '',
+      镜头感: a.lens || '',
+      机位坐标: a.cam && a.cam.x != null ? { x: a.cam.x, z: a.cam.z } : null,
+      朝向角度: a.cam && a.cam.yaw != null ? a.cam.yaw : null,
+      朝向方位: a.cam && a.cam.yaw != null ? dirName(a.cam.yaw) : null,
+      EXIF: f.exif || null,
+      备注: a.note || '',
+      已完成: !!a.done
+    };
+  });
+}
+
+document.getElementById('btnExportJson').addEventListener('click', () => {
+  if (!state.files.length) { toast('还没有图片'); return; }
+  download('图片标注.json', JSON.stringify(collectExport(), null, 2), 'application/json');
+  toast('JSON 已导出');
+});
+
+document.getElementById('btnExportMd').addEventListener('click', () => {
+  if (!state.files.length) { toast('还没有图片'); return; }
+  const rows = collectExport();
+  let md = '# 校园图片参考索引（合浦师范校园模型用）\n\n';
+  md += '> 本文档由图片标注台生成。坐标系为校园平面图米制坐标（与 three.js 场景一致）；朝向 0°=正北，顺时针增大。\n';
+  md += '> 使用方式：按建筑分组查找参考图；「画面可见建筑」用于推断建筑相邻关系；机位坐标与朝向可用于还原拍摄视角。\n\n';
+  const groups = {};
+  rows.forEach(r => {
+    const g = r.标注分类 || r.素材分类 || '未分类';
+    (groups[g] = groups[g] || []).push(r);
+  });
+  Object.keys(groups).sort().forEach(g => {
+    md += '## ' + g + '（' + groups[g].length + ' 张）\n\n';
+    groups[g].forEach(r => {
+      const cam = r.机位坐标 ? ('机位(' + r.机位坐标.x + ', ' + r.机位坐标.z + ')') : '机位未标';
+      const yaw = r.朝向角度 != null ? ('朝向 ' + r.朝向角度 + '°(' + r.朝向方位 + ')') : '朝向未标';
+      md += '- **' + r.文件名 + '** ｜ ' + r.相对路径 + '\n';
+      md += '  - 对象：' + (r.拍摄对象 || '—') + ' ｜ 部位：' + (r.拍摄部位 || '—') + ' ｜ 用途：' + (r.图片用途 || '—') + '\n';
+      md += '  - ' + cam + ' ｜ ' + yaw + ' ｜ ' + (r.相机俯仰 || '—') + ' ｜ ' + (r.拍摄高度 || '—') + ' ｜ ' + (r.光照时间 || '—') + '\n';
+      if (r.画面可见建筑.length) md += '  - 画面还可见：' + r.画面可见建筑.join('、') + '\n';
+      if (r.备注) md += '  - 备注：' + r.备注 + '\n';
+    });
+    md += '\n';
+  });
+  const nDone = rows.filter(r => r.已完成).length;
+  md += '---\n共 ' + rows.length + ' 张，已标注 ' + nDone + ' 张。\n';
+  download('图片标注索引.md', md, 'text/markdown');
+  toast('Markdown 已导出');
+});
+
+function download(name, content, mime) {
+  const blob = new Blob(['﻿' + content], { type: mime + ';charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+
+document.getElementById('btnImportAnn').addEventListener('click', () => document.getElementById('annInput').click());
+document.getElementById('annInput').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  file.text().then(txt => {
+    let data;
+    try { data = JSON.parse(txt); } catch (err) { toast('JSON 解析失败'); return; }
+    if (!Array.isArray(data)) { toast('格式不对：应为标注导出的数组'); return; }
+    let n = 0;
+    data.forEach(r => {
+      const f = state.files.find(x => x.relPath === r.相对路径 || x.name === r.文件名);
+      if (!f) return;
+      annOf(f.id);
+      const a = state.ann[f.id];
+      a.cat = r.标注分类 || '';
+      a.subject = r.拍摄对象 || '';
+      a.visible = r.画面可见建筑 || [];
+      a.part = r.拍摄部位 || '';
+      a.purpose = r.图片用途 || '';
+      a.pitch = r.相机俯仰 || '';
+      a.height = r.拍摄高度 || '';
+      a.light = r.光照时间 || '';
+      a.lens = r.镜头感 || '';
+      a.note = r.备注 || '';
+      a.done = !!r.已完成;
+      if (r.机位坐标) {
+        a.cam = {
+          x: r.机位坐标.x, z: r.机位坐标.z,
+          yaw: r.朝向角度 != null ? r.朝向角度 : null,
+          source: 'manual'
+        };
+      }
+      n++;
+    });
+    save();
+    showCurrent();
+    renderThumbs();
+    toast('已恢复 ' + n + ' 条标注（先导入同一批图片再恢复最稳）');
+  });
+});
+
+/* ================================================================
+   6. 启动
+   ================================================================ */
+function initStaticForm() {
+  fillSelect('fCat', CATEGORIES, '', '（未选择）');
+  fillSelect('fPart', PARTS, '', '（未选择）');
+  fillSelect('fPurpose', PURPOSES, '', '（未选择）');
+  fillSelect('fPitch', PITCHES, '', '（未选择）');
+  fillSelect('fHeight', HEIGHTS, '', '（未选择）');
+  fillSelect('fLight', LIGHTS, '', '（未选择）');
+  fillSelect('fLens', LENSES, '', '（未选择）');
+  renderVisibleChips([]);
+}
+loadSaved();
+initStaticForm();
+initMap();
+showCurrent();
+</script>
+</body>
+</html>

@@ -1,0 +1,162 @@
+[
+ {
+  "name": "marble_grey",
+  "source": "标注整理\\校门\\NR8AVjViQ1FBNE1EWTROREV5TWpBZU90cGp1Li5tQ0EhIQUAcXVuZ3o!.jpeg",
+  "quad": null,
+  "note": "门楼内侧大理石横条（无牌匾/窗）",
+  "size": [
+   1000,
+   220
+  ]
+ },
+ {
+  "name": "plinth_black",
+  "source": "标注整理\\校门\\NR8AVjViQ1FBNE1EWTROREV5TWpBZU90cGp1Li5tQ0EhIQUAcXVuZ3o!.jpeg",
+  "quad": null,
+  "note": "黑色石材基座",
+  "size": [
+   1080,
+   170
+  ]
+ },
+ {
+  "name": "marble_white",
+  "source": "标注整理\\校门\\NR8AVjViQ1FBNE1EWTROREV5TWpBTk90cGp3SEtPQ1EhIQUAcXVuZ3o!.jpeg",
+  "quad": null,
+  "note": "左墩白石大理石（纹路清楚）",
+  "size": [
+   310,
+   1100
+  ]
+ },
+ {
+  "name": "asphalt_road",
+  "source": "标注整理\\校门\\NR8AVjViQ1FBNE1EWTROREV5TWpBTk90cGp3SEtPQ1EhIQUAcXVuZ3o!.jpeg",
+  "quad": null,
+  "note": "门外沥青路面",
+  "size": [
+   600,
+   420
+  ]
+ },
+ {
+  "name": "speed_bump",
+  "source": "标注整理\\校门\\NR8AVjViQ1FBNE1EWTROREV5TWpBTk90cGp3SEtPQ1EhIQUAcXVuZ3o!.jpeg",
+  "quad": null,
+  "note": "黄黑橡胶减速带",
+  "size": [
+   760,
+   166
+  ]
+ },
+ {
+  "name": "ceramic_white",
+  "source": "标注整理\\校门\\NR8AVjViQ1FBNE1EWTROREV5TWpBV090cGp4eW9NQ1EhIQUAcXVuZ3o!.jpeg",
+  "quad": null,
+  "note": "红瓦楼白色小瓷砖墙（砖缝清楚）",
+  "size": [
+   1600,
+   600
+  ]
+ },
+ {
+  "name": "roof_red_tile",
+  "source": "标注整理\\校门\\NR8AVjViQ1FBNE1EWTROREV5TWpBV090cGp4eW9NQ1EhIQUAcXVuZ3o!.jpeg",
+  "quad": null,
+  "note": "红色琉璃瓦屋面",
+  "size": [
+   1000,
+   310
+  ]
+ },
+ {
+  "name": "pavers_brick",
+  "source": "标注整理\\校门\\NR8AVjViQ1FBNE1EWTROREV5TWpBV090cGp4eW9NQ1EhIQUAcXVuZ3o!.jpeg",
+  "quad": null,
+  "note": "红灰拼砖地面",
+  "size": [
+   1020,
+   720
+  ]
+ },
+ {
+  "name": "palm_bark",
+  "source": "标注整理\\校门\\NR8AVjViQ1FBNE1EWTROREV5TWpBV090cGp4eW9NQ1EhIQUAcXVuZ3o!.jpeg",
+  "quad": null,
+  "note": "棕榈树干皮纹（近距）",
+  "size": [
+   370,
+   1960
+  ]
+ },
+ {
+  "name": "poster_wall",
+  "source": "标注整理\\校门\\NR8AVjViQ1FBNE1EWTROREV5TWpBV090cGp4eW9NQ1EhIQUAcXVuZ3o!.jpeg",
+  "quad": null,
+  "note": "红瓦楼底层黑色宣传画墙",
+  "size": [
+   660,
+   700
+  ]
+ },
+ {
+  "name": "pilaster_tile",
+  "source": "标注整理\\校门\\NR8AVjViQ1FBNE1EWTROREV5TWpBV090cGp4eW9NQ1EhIQUAcXVuZ3o!.jpeg",
+  "quad": null,
+  "note": "红瓦楼白瓷砖壁柱",
+  "size": [
+   300,
+   1000
+  ]
+ },
+ {
+  "name": "concrete_plaza",
+  "source": "标注整理\\校门\\NR8AVjViQ1FBNE1EWTROREV5TWpBYU90cGpnbUhUQ0EhIQUAcXVuZ3o!.jpeg",
+  "quad": null,
+  "note": "门内广场混凝土（伸缩缝/污渍/裂缝）",
+  "size": [
+   2000,
+   620
+  ]
+ },
+ {
+  "name": "hedge_leaf",
+  "source": "标注整理\\校门\\NR8AVjViQ1FBNE1EWTROREV5TWpBYU90cGpnbUhUQ0EhIQUAcXVuZ3o!.jpeg",
+  "quad": null,
+  "note": "绿篱叶面",
+  "size": [
+   320,
+   240
+  ]
+ },
+ {
+  "name": "planter_brick",
+  "source": "标注整理\\校门\\NR8AVjViQ1FBNE1EWTROREV5TWpBYU90cGpnbUhUQ0EhIQUAcXVuZ3o!.jpeg",
+  "quad": null,
+  "note": "圆形棕榈花池红砖边",
+  "size": [
+   460,
+   170
+  ]
+ },
+ {
+  "name": "old_grey_wall",
+  "source": "标注整理\\校门\\NR8AVjViQ1FBNE1EWTROREV5TWpBZU90cGp1Li5tQ0EhIQUAcXVuZ3o!.jpeg",
+  "quad": null,
+  "note": "门后旧灰楼墙面（水泥/旧窗）",
+  "size": [
+   620,
+   760
+  ]
+ },
+ {
+  "name": "kiosk_blue",
+  "source": "标注整理\\校门\\NR8AVjViQ1FBNE1EWTROREV5TWpBZU90cGp1Li5tQ0EhIQUAcXVuZ3o!.jpeg",
+  "quad": null,
+  "note": "蓝白岗亭",
+  "size": [
+   760,
+   580
+  ]
+ }
+]

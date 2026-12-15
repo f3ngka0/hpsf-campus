@@ -12,3 +12,24 @@ _site/
 .DS_Store
 Thumbs.db
 *.swp
+*.bak
+
+# Local reference photos, reconstruction scratch, and QA artifacts.
+.zcode/
+标注整理/
+recon/
+annotator-service/
+图片标注台.html
+图片标注台-离线版.html
+cam*.json
+extract_frames.ps1
+extract_log.txt
+tools/_campus*
+tools/_overview_small.png
+tools/analysis/
+tools/contact_sheets/
+tools/qa/
+tools/sheets/
+tools/scene/out/
+tools/scene/node_modules/
+tools/scene/test_tiny.*

@@ -1,0 +1,11 @@
+import fs from "node:fs";
+import vm from "node:vm";
+const code = fs.readFileSync("D:/code/sfhp/data/prop-assets.js", "utf8");
+const ctx = { console, DecompressionStream, TextDecoder, Blob, performance, fetch: globalThis.fetch, atob, btoa, setTimeout, clearTimeout };
+ctx.window = ctx; ctx.globalThis = ctx;
+vm.createContext(ctx);
+vm.runInContext(code, ctx);
+const p = ctx.__HEPU_PROP_ASSETS__ || ctx.window.__HEPU_PROP_ASSETS__;
+const r = await p.__ready;
+const kinds = r.kinds;
+console.log(Object.keys(kinds).sort().join("\n"));
