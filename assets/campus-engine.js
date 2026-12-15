@@ -4216,7 +4216,7 @@ function no(i,e,t){
   try{return await Oi(u,e)}finally{URL.revokeObjectURL(u)}
 }async function hv(i){let d=window.__HEPU_CAMPUS_DATA__;if(d&&d.__ready)d=await d.__ready;if(d&&d.buildings)return d;i==null||i("正在读取校园数据文件");try{d=await Oi(ht("/data/campus.js"),"__HEPU_CAMPUS_DATA__");if(d&&d.__ready)d=await d.__ready;return d}catch(e){const t=await fetch(ht("/data/campus.json"));if(!t.ok)throw new Error("校园数据载入失败");return t.json()}}function __decB91(s){const A="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$%&()*+,./:;<=>?@[]^_`{|}~'",L=new Int16Array(128).fill(-1);for(let k=0;k<91;k++)L[A.charCodeAt(k)]=k;const o=new Uint8Array(Math.ceil(s.length*.82)+4);let p=0,v=-1,b=0,n=0;for(let k=0;k<s.length;k++){const c=L[s.charCodeAt(k)];if(c<0)continue;if(v<0)v=c;else{v+=c*91;b|=v<<n;n+=(v&8191)>88?13:14;do{o[p++]=b&255;b>>=8;n-=8}while(n>7);v=-1}}if(v>=0)o[p++]=(b|(v<<n))&255;return o.subarray(0,p)}
 async function dv(i,e){var _;const t=new V_;if(globalThis.__HEPU_MESHOPT_DECODER__){await globalThis.__HEPU_MESHOPT_DECODER__.ready;t.setMeshoptDecoder(globalThis.__HEPU_MESHOPT_DECODER__)}const n=i.replace(/\.glb$/,""),s="__HEPU_GLB__"+i.split("/").pop().replace(/\.glb$/,"").replace(/[^A-Za-z0-9]/g,"_"),r=performance.now();
-if(window[s]===void 0&&location.protocol!=="file:"){try{e("下载模型",0,4,"",{stage:"download",pct:0,loaded:0,total:6800000});const res=await fetch(ht(i),{cache:"no-cache"});if(res.ok){const tot=Number(res.headers.get("content-length"))||0;let buf;if(res.body&&tot){const rd=res.body.getReader(),ch=[];let ld=0,lt=0;for(;;){const{value:v,done:dn}=await rd.read();if(dn)break;ch.push(v);ld+=v.length;const now=performance.now();if(now-lt>80){lt=now;e("下载模型",sr*Math.min(1,ld/tot),4,Fl(ld,tot,now-r),{stage:"download",pct:Math.min(1,ld/tot),loaded:ld,total:tot,elapsed:now-r});}}const out=new Uint8Array(ld);let off=0;for(const v of ch)out.set(v,off),off+=v.length;buf=out.buffer;}else{buf=await res.arrayBuffer();}e("解析场景网格",1,6,"",{stage:"build",pct:.12});return await new Promise((g,p)=>t.parse(buf,"",g,p));}}catch(err){}}
+/* canonical model package is loaded from .glb.gz.js; direct .glb probe removed */
 if(window[s]===void 0)for(const g of[".glb.gz.js",".glb.js"]){const p=n+g,b=p.split("/").pop(),y=g===".glb.gz.js"?"压缩包":"兼容包";e(`正在载入校园模型包（${b} · ${y}）`,0,4);let x=0;try{await Ph(ht(p),s,(w,C,I)=>{x=w,e("下载模型",sr*(C?Math.min(1,w/C):0),4,Fl(w,C,I),{stage:"download",pct:C?Math.min(1,w/C):0,loaded:w,total:C,elapsed:I})})===null&&(e("读取本地模型",sr,4,"",{stage:"download",pct:.5,loaded:0,total:32406000}),await Oi(ht(p),s)),e("模型下载完成",sr,4,"",{stage:"download",pct:1,loaded:x||32406000,total:x||32406000});break}catch(A){}}const o=(_=window[Nl])==null?void 0:_.parts;if(o!=null&&o.length&&Array.isArray(window[s])){const g=[],p=o.reduce((y,x)=>y+x.bytes,0);let b=0;for(let y=0;y<o.length;y++){const x=o[y],A=n.slice(0,n.lastIndexOf("/")+1)+x.file;delete window.__HEPU_GLB_PART__;const w=location.protocol==="file:",C=S=>e(`正在${w?"读取":"下载"}校园模型（${y+1}/${o.length}）`,sr*(b+S)/p,4,w?"此环境无法统计传输进度":Fl(b+S,p,performance.now()-r));C(0),await Ph(ht(A),"__HEPU_GLB_PART__",C)===null&&await Oi(ht(A),"__HEPU_GLB_PART__");const E=window.__HEPU_GLB_PART__;if(typeof E!="string"||E.length!==x.characters)throw new Error("校园模型分段不完整");g.push(E),b+=x.bytes,C(0),delete window.__HEPU_GLB_PART__}window[s]=g.join("")}const a=window[s];if(a===void 0)return await t.loadAsync(ht(i),g=>{const p=g.total||0;e("正在下载校园模型（campus.glb）",p?sr*g.loaded/p:0,4,p?Fl(g.loaded,p,performance.now()-r):"")});const l=window[Nl],c=(l==null?void 0:l.encoding)||(typeof a=="string"?"base64":Array.isArray(a)?"bytes":"gzip"),u=Number(l==null?void 0:l.bytes)||0,h=l!=null&&l.packed?l.packed>=1048576?`${(l.packed/1048576).toFixed(1)} MB`:`${l.packed} B`:null,f=u?`${(u/1048576).toFixed(1)} MB`:null,d=c.startsWith("gzip")?`正在解压校园模型（gzip${h?` ${h}`:""}${f?` → ${f}`:""}）`:c==="base64"?`正在解码校园模型（base64${h?` ${h} 字符`:""}${f?` → ${f}`:""}）`:"正在转换校园模型数据";e(d,Ch,5);const m=await fv(a,l,c,(g,p)=>e("解压模型",Ch+av*g,5,"",{stage:"decompress",pct:Math.min(1,g),restored:p,total:u||39700000}));e("解压完成",Ch+av,5,"",{stage:"decompress",pct:1,restored:u||39700000,total:u||39700000});return e("解析场景网格",1,6,"",{stage:"build",pct:.12}),delete window[s],delete window[Nl],await new Promise((g,p)=>t.parse(m,"",g,p))}async function fv(i,e,t,n){const s=t==="gzip-b91"?await Lh(__decB91(i),Number(e==null?void 0:e.bytes)||0,n):t==="gzip-base64"?await Lh(Ol(i,{bytes:e==null?void 0:e.packed},r=>n==null?void 0:n(r*.12,0)),Number(e==null?void 0:e.bytes)||0,n):t==="gzip"?await Lh(pv(i,n),Number(e==null?void 0:e.bytes)||0,n):Ol(i,e,n);return s.buffer.slice(s.byteOffset,s.byteOffset+s.byteLength)}function pv(i,e){const t=new Uint8Array(i.length),n=Math.max(1,Math.ceil(i.length/10));for(let s=0;s<i.length;s++)t[s]=i.charCodeAt(s)&255,e&&s%n===0&&e(s/i.length*.12,0);return t}function mv(i){const e=i.trim();return e.length>1&&e[0]==='"'&&e[e.length-1]==='"'?e.slice(1,-1):e}function Ol(i,e,t){if(Array.isArray(i)&&(e==null?void 0:e.kind)==="base64-chunks"){const f=new Uint8Array(Number(e.bytes)),d=f.length;let m=0;for(const _ of i){const g=Ol(_,null,(p,b)=>t==null?void 0:t((m+b)/d,m+b));f.set(g,m),m+=g.length}if(m!==d)throw new Error("Model pack byte count mismatch");return f}if(Array.isArray(i))return new Uint8Array(i);const n=(e==null?void 0:e.kind)==="json"?i:mv(i),s=Number(e==null?void 0:e.bytes)||0,r=typeof Uint8Array.fromBase64=="function",o=Math.ceil(3*1024*1024/3)*4,a=[];let l=0,c=0;for(let f=0;f<n.length;f+=o){const d=r?Uint8Array.fromBase64(n.slice(f,f+o)):gv(n.slice(f,f+o));a.push(d),l+=d.length;const m=performance.now();t&&(m-c>120||f+o>=n.length)&&(c=m,t(s?Math.min(1,l/s):f/n.length*.12,l))}const u=new Uint8Array(l);let h=0;for(const f of a)u.set(f,h),h+=f.length;return u}function gv(i){const e=atob(i),t=new Uint8Array(e.length);for(let n=0;n<e.length;n++)t[n]=e.charCodeAt(n);return t}async function Lh(i,e,t){if(typeof DecompressionStream!="function")throw new Error("当前浏览器不支持解压校园模型，请使用较新的浏览器打开。");const n=new Blob([i]).stream().pipeThrough(new DecompressionStream("gzip")).getReader(),s=[];let r=0,o=0;for(;;){const{value:c,done:u}=await n.read();if(u)break;s.push(c),r+=c.length;const h=performance.now();t&&h-o>35&&(o=h,t(.12+.88*(e?Math.min(1,r/e):0),r))}t==null||t(1,r);const a=new Uint8Array(r);let l=0;for(const c of s)a.set(c,l),l+=c.length;return a}const _v=["planting","gate-approach","dongpo-surroundings"];async function xv(){const i=e=>e&&typeof e=="object"&&typeof e.items=="object"?e:Dl();if(window.__HEPU_PLANTING_EDITS__)return i(window.__HEPU_PLANTING_EDITS__);if(location.protocol!=="file:")try{const e=await fetch(ht("/data/planting-edits.json"),{cache:"no-store"});if(e.ok)return i(await e.json())}catch(e){}try{return i(await Oi(ht("/data/planting-edits.js"),"__HEPU_PLANTING_EDITS__"))}catch(e){return Dl()}}async function vv(i,e,t,n={}){function s(){return new Promise(F=>{let z=!1;const ee=()=>{z||(z=!0,F())};requestAnimationFrame(ee),setTimeout(ee,50)})}const r=new gf;
 let o;try{o=new A_({antialias:!0,alpha:!1,logarithmicDepthBuffer:!1,preserveDrawingBuffer:!1,powerPreference:"high-performance"})}catch(F){throw new Error("当前浏览器无法启动 WebGL，请启用硬件加速后重新打开。")}o.setPixelRatio(Math.min(devicePixelRatio||1,window.innerWidth>1920?1.25:1.35)),o.shadowMap.enabled=!0,o.shadowMap.autoUpdate=!1,o.shadowMap.needsUpdate=!0,o.shadowMap.type=$l,o.outputColorSpace=bt,o.toneMapping=Zl,o.toneMappingExposure=.94,i.appendChild(o.domElement),o.domElement.id="campus-canvas",o.domElement.setAttribute("aria-label","校园三维场景，拖动旋转，滚轮缩放");
 // === HEPU PHOTOREALISM ENGINE: SKY + PMREM IBL + 4096 SHADOWS + WATER + PBR + FOLIAGE ===
@@ -4370,30 +4370,30 @@ r.environment=__envDayRT.texture;
 r.fog=new Na("#c4dcf0",520,1650);
 const __rWindDir=new L(-0.82,0,0.57).normalize();
 const __rWarmAnchors=[
-  new ot(3.5, 9.0, -84.0, 36.0),     // 0: Sports Field Giant Christmas Tree
-  new ot(4.7, 5.5, -35.0, 26.0),     // 1: Outdoor Stage & Sports South Plaza
-  new ot(-20.0, 4.2, -57.0, 24.0),   // 2: West Sports Market Chalets
-  new ot(27.0, 4.2, -57.0, 24.0),    // 3: East Sports Market Chalets
-  new ot(148.0, 6.0, -77.5, 26.0),   // 4: East Gate Arch & Palms
-  new ot(120.0, 5.0, -77.5, 26.0),   // 5: East Palm Avenue Canopy
-  new ot(97.0, 5.0, 12.0, 32.0),     // 6: East Avenue Palm Boulevard
-  new ot(102.0, 5.5, -118.0, 30.0),  // 7: Training & Art Plaza
-  new ot(64.0, 5.5, -142.0, 28.0),   // 8: Art Building Forecourt
-  new ot(-181.5, 5.5, -26.5, 26.0),  // 9: Zhongshan Library Waterfront
-  new ot(-155.0, 4.8, 83.2, 26.0),   // 10: Dongpo Pavilion
-  new ot(-145.0, 4.2, 31.0, 22.0),   // 11: Hefeng Island Pavilion
-  new ot(-118.0, 3.8, -12.0, 26.0),  // 12: East Shore & Pavilions Grove
-  new ot(-200.0, 4.0, 82.0, 28.0),   // 13: 44m Lakeside Pergola Promenade
-  new ot(-232.0, 4.8, 66.0, 30.0),   // 14: West Canteen Courtyard
-  new ot(-245.0, 4.5, 122.0, 24.0),  // 15: West Gate Paifang & Old Hall
-  new ot(-58.0, 5.5, 32.0, 34.0),    // 16: Teaching 1 & 2 Central Courtyard
-  new ot(-58.0, 5.0, -6.0, 28.0),    // 17: Teaching 2 North Avenue
-  new ot(3.5, 5.5, 18.0, 28.0),      // 18: Office Front Lawn & Chalet
-  new ot(-70.0, 4.5, 76.0, 28.0),    // 19: Children's Playground & Main Road
-  new ot(4.0, 4.8, 72.0, 28.0),      // 20: Central Promenade & Courts
-  new ot(60.0, 5.2, 39.0, 32.0),     // 21: Dorms 1-2-3 Courtyard
-  new ot(-14.0, 5.5, 128.0, 34.0),   // 22: Comprehensive Rotunda & Fuzhong Plaza
-  new ot(58.0, 5.0, 100.0, 32.0),    // 23: Dorm 5 Shops & South Avenue
+  new ot(3.5, 9.0, -84.0, 28.0),     // 0: Sports Field Giant Christmas Tree
+  new ot(4.7, 5.5, -35.0, 22.0),     // 1: Outdoor Stage
+  new ot(14.5, 1.2, -91.5, 6.0),     // 2: Club table beside the main tree
+  new ot(0.0, 0.0, 0.0, 0.01),       // 3: unused (was removed market chalet)
+  new ot(148.0, 5.2, -77.5, 12.0),   // 4: East Gate Arch (restrained spill)
+  new ot(120.0, 5.0, -77.5, 18.0),   // 5: East Palm Avenue
+  new ot(97.0, 5.0, 12.0, 26.0),     // 6: East Avenue Palm Boulevard
+  new ot(102.0, 5.5, -118.0, 22.0),  // 7: Training & Art Plaza
+  new ot(64.0, 5.5, -142.0, 20.0),   // 8: Art Building Forecourt
+  new ot(-181.5, 5.5, -26.5, 22.0),  // 9: Zhongshan Library Waterfront
+  new ot(-155.0, 4.8, 83.2, 20.0),   // 10: Dongpo Pavilion
+  new ot(-145.0, 4.2, 31.0, 16.0),   // 11: Hefeng Island Pavilion
+  new ot(-118.0, 3.8, -12.0, 20.0),  // 12: East Shore & Pavilions Grove
+  new ot(-200.0, 4.0, 82.0, 20.0),   // 13: 44m Lakeside Pergola Promenade
+  new ot(-232.0, 4.8, 66.0, 22.0),   // 14: West Canteen Courtyard
+  new ot(-245.0, 4.5, 122.0, 16.0),  // 15: West Gate Paifang & Old Hall
+  new ot(-58.0, 5.5, 32.0, 26.0),    // 16: Teaching 1 & 2 Central Courtyard
+  new ot(-58.0, 5.0, -6.0, 20.0),    // 17: Teaching 2 North Avenue
+  new ot(3.5, 5.5, 18.0, 22.0),      // 18: Office Front Lawn
+  new ot(-70.0, 4.5, 76.0, 20.0),    // 19: Children's Playground & Main Road
+  new ot(4.0, 4.8, 72.0, 20.0),      // 20: Central Promenade & Courts
+  new ot(60.0, 5.2, 39.0, 24.0),     // 21: Dorms 1-2-3 Courtyard
+  new ot(-14.0, 5.5, 128.0, 26.0),   // 22: Comprehensive Rotunda & Fuzhong Plaza
+  new ot(58.0, 5.0, 100.0, 22.0),    // 23: Dorm 5 Shops & South Avenue
 ];
 const __rU={
   uRTime:{value:0},
@@ -4972,37 +4972,16 @@ function __attachRealismShader(mat,mode){
               vec3 treeDots = mix(vec3(2.9, 0.32, 0.22), vec3(2.9, 2.15, 0.55), step(0.5, fract(py * 11.0 + px * 7.0))) * step(0.76, rNoise2(vec2(px * 22.0, py * 24.0))) * (0.55 + 0.65 * tw);
               winGlow = mix(winGlow, vec3(0.06, 0.24, 0.12) + treeDots, inTree * 0.86);
             }
-            // Window Christmas wreath silhouette, snowflake papercut decal (窗花), or hanging star curtain lights on ~62% of lit panes!
-            if(isLit > 0.5 && rRand2 > 0.72){
-              // Festive green wreath with red bow hanging right inside the pane!
-              vec2 dW = vec2((px - 0.5) * 1.15, py - 0.54);
-              float rW = length(dW);
-              float ring = (1.0 - smoothstep(0.025, 0.055, abs(rW - 0.13)));
-              float bowSpot = (1.0 - smoothstep(0.03, 0.07, length(dW - vec2(0.0, -0.13))));
-              winGlow = mix(winGlow, vec3(0.10, 0.32, 0.15), ring * 0.82);
-              winGlow = mix(winGlow, vec3(1.85, 0.22, 0.24), bowSpot * 0.90);
-            } else if(isLit > 0.5 && rRand2 > 0.44){
-              vec2 dC = vec2(px - 0.5, py - 0.54);
-              float ang = atan(dC.y, dC.x);
-              float rad = length(dC);
-              float starShape = 0.072 + 0.042 * cos(ang * 6.0);
-              float flake = (1.0 - smoothstep(starShape - 0.012, starShape + 0.012, rad)) * step(0.018, rad);
-              winGlow = mix(winGlow, vec3(2.65, 2.38, 1.95), flake * 0.78);
-            } else if(isLit > 0.5 && rRand2 < 0.30) {
-              // Hanging warm star fairy curtain lights near top of pane!
-              float sx = abs(fract(px * 4.0) - 0.5);
-              float dropH = 0.62 + 0.16 * sin(floor(px * 4.0) * 2.1 + rRand * 6.0);
-              float dotL = (1.0 - smoothstep(0.04, 0.14, sx)) * (1.0 - smoothstep(0.02, 0.06, abs(py - dropH)));
-              float twk = 0.75 + 0.25 * sin(uRTime * 3.8 + floor(px * 4.0) * 1.9 + rRand * 12.0);
-              winGlow += vec3(3.1, 2.25, 1.05) * dotL * twk;
-            }
+            // Keep panes clean: no flat wreath/snowflake decals. Only the
+            // subtle interior tree silhouette remains on a few lit windows.
             // Delicate lacy icy frost ferns creeping in from the 4 pane corners + warm condensation along bottom sill!
             float frostN = rFbm(vec2(px * 3.2 + rRand * 4.0, py * 3.2 + rRand2 * 2.0));
             float cornerDist = length(vec2(px - 0.5, py - 0.5) * vec2(1.15, 1.0));
             float frostMask = smoothstep(0.46, 0.69, cornerDist + frostN * 0.22);
             float condFog = (1.0 - smoothstep(0.0, 0.16, py)) * (0.38 + 0.42 * frostN) * isLit;
             vec3 frostTint = mix(vec3(0.36, 0.47, 0.58), vec3(1.18, 0.92, 0.66), isLit * 0.75);
-            winGlow = mix(winGlow, frostTint, clamp(frostMask * 0.52 + condFog * 0.38, 0.0, 0.72));
+            float frostAmt = clamp(frostMask * 0.52 + condFog * 0.38, 0.0, 0.72) * isLit;
+            winGlow = mix(winGlow, frostTint, frostAmt);
             // Subtle warm cozy flicker
             float breathe = 0.96 + 0.04 * sin(uRTime * 1.3 + rRand * 31.4);
             totalEmissiveRadiance += winGlow * breathe * rWPane * uRWinter;
@@ -5025,6 +5004,50 @@ function __attachRealismShader(mat,mode){
             float rSpec = pow(max(dot(rN, rH), 0.0), 180.0) * 1.35 * (1.0 - uRWinter);
             reflectedLight.indirectSpecular += rSkyR * rFres * rPane * mix(0.45, 0.25, uRWinter);
             reflectedLight.directSpecular += uRSunCol * rSpec * rPane;
+          }
+        `);
+    }else if(mode==="curtain"){
+      sh.fragmentShader=sh.fragmentShader
+        .replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
+          roughnessFactor = mix(0.42, 0.12, smoothstep(0.16, 0.28, dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114))));
+        `)
+        .replace("#include <color_fragment>",`#include <color_fragment>
+          if(uRWinter > 0.01){
+            float cOrigLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+            float cPane = smoothstep(0.16, 0.28, cOrigLum);
+            diffuseColor.rgb = mix(vec3(0.13, 0.16, 0.20), vec3(0.055, 0.085, 0.125), cPane);
+          }
+        `)
+        .replace("#include <emissivemap_fragment>",`#include <emissivemap_fragment>
+          if(uRWinter > 0.01){
+            vec3 cTex = texture2D(map, vMapUv).rgb;
+            float cPaneM = smoothstep(0.16, 0.28, dot(cTex, vec3(0.299, 0.587, 0.114)));
+            vec2 cGrid = vMapUv * 4.0;
+            vec2 cPid = floor(cGrid);
+            vec2 cCell = fract(cGrid);
+            float cR1 = rHash2(cPid + vec2(3.17, 7.31));
+            float cR2 = rHash2(cPid + vec2(19.7, 43.1));
+            float cR3 = rHash2(cPid + vec2(71.3, 13.9));
+            float cLit = step(0.82, cR1);
+            vec3 cCol = cR2 < 0.42 ? vec3(1.36, 0.98, 0.54) : (cR2 < 0.78 ? vec3(1.64, 0.80, 0.31) : vec3(1.48, 0.92, 0.42));
+            float cCeil = 0.56 + 0.44 * smoothstep(0.12, 0.88, cCell.y);
+            float cCurtW = 0.10 + cR3 * 0.11;
+            float cCurtain = 1.0 - 0.55 * (1.0 - smoothstep(cCurtW, cCurtW + 0.07, min(cCell.x, 1.0 - cCell.x)));
+            float cDesk = 1.0 - 0.45 * (1.0 - smoothstep(0.14, 0.26, cCell.y));
+            vec3 cWin = cCol * cCeil * cCurtain * cDesk * cLit * (0.74 + 0.32 * cR3);
+            totalEmissiveRadiance += cWin * cPaneM * uRWinter;
+          }
+        `)
+        .replace("#include <lights_fragment_end>",`#include <lights_fragment_end>
+          {
+            float cPaneR = smoothstep(0.16, 0.28, dot(texture2D(map, vMapUv).rgb, vec3(0.299, 0.587, 0.114)));
+            vec3 cV = normalize(cameraPosition - vRWorldPos);
+            vec3 cN = normalize(vRWorldNorm);
+            float cFres = 0.08 + 0.72 * pow(1.0 - max(dot(cN, cV), 0.0), 3.2);
+            vec3 cRefl = reflect(-cV, cN);
+            float cUp = clamp(cRefl.y, 0.0, 1.0);
+            vec3 cSky = mix(uRSkyHor, uRSkyTop, pow(cUp, 0.65));
+            reflectedLight.indirectSpecular += cSky * cFres * cPaneR * 0.42;
           }
         `);
     }else if(mode==="edge"){
@@ -5307,6 +5330,7 @@ const S=new qt;S.name="campus-static-published";const D={};
 function H(F){if(D[F])return D[F];const z=document.createElement("canvas");z.width=z.height=128;const ee=z.getContext("2d");ee.fillStyle="#eeeeea",ee.fillRect(0,0,128,128);for(let Me=0;Me<6e3;Me++){const ue=Math.floor(170+_()*80);ee.fillStyle=`rgba(${ue},${ue},${ue},.16)`,ee.fillRect(_()*128,_()*128,_()*2+1,1)}if(F==="tile"){ee.strokeStyle="#b8b9ac",ee.lineWidth=.65;for(let Me=0;Me<=128;Me+=16)ee.beginPath(),ee.moveTo(0,Me),ee.lineTo(128,Me),ee.stroke();for(let Me=0;Me<=128;Me+=32)ee.beginPath(),ee.moveTo(Me,0),ee.lineTo(Me,128),ee.stroke()}if(F==="office-mosaic")for(let Me=0;Me<32;Me++)for(let ue=0;ue<32;ue++){const Ye=Math.floor(213+_()*30);ee.fillStyle=`rgb(${Ye-3},${Ye},${Ye-2})`,ee.fillRect(ue*4,Me*4,3.8,3.8)}const de=new au(z);return de.wrapS=de.wrapT=ni,de.colorSpace=bt,de.anisotropy=o.capabilities.getMaxAnisotropy(),D[F]=de,de}
 function X(F,z){
   const nm=z.name||"";
+  if(nm==="eg-cable")z.visible=!1;
   const isSmooth=__smoothRe.test(nm);
   if(isSmooth){
     if(!F.attributes.normal)F.computeVertexNormals();
@@ -5328,6 +5352,35 @@ function X(F,z){
     }
     if(tmpN&&!isSmooth){F.deleteAttribute("normal");}
     F.setAttribute("uv",new Ht(Me,2)),z.map=H(nm==="of-wall"?"office-mosaic":["tile","t1-tile"].includes(nm)?"tile":"plaster"),nm==="sport-wall"&&(z.bumpMap=z.map,z.bumpScale=.045),z.needsUpdate=!0;
+  }
+  if(nm==="spt-goal-net"){
+    if(!F.attributes.normal)F.computeVertexNormals();
+    let gtex=z.userData.__hepuGoalNetTex;
+    if(!gtex){
+      const gcv=document.createElement("canvas");gcv.width=gcv.height=64;
+      const gctx=gcv.getContext("2d");
+      gctx.fillStyle="#050505";gctx.fillRect(0,0,64,64);
+      gctx.strokeStyle="#f2f6fa";gctx.lineWidth=2.5;
+      for(let gk=0;gk<=64;gk+=8){
+        gctx.beginPath();gctx.moveTo(gk,0);gctx.lineTo(gk,64);gctx.stroke();
+        gctx.beginPath();gctx.moveTo(0,gk);gctx.lineTo(64,gk);gctx.stroke();
+      }
+      gtex=new au(gcv);
+      gtex.wrapS=gtex.wrapT=ni;gtex.colorSpace=bt;gtex.anisotropy=o.capabilities.getMaxAnisotropy();
+      z.userData.__hepuGoalNetTex=gtex;
+    }
+    const gp=F.attributes.position,gn=F.attributes.normal,guv=new Float32Array(gp.count*2);
+    for(let gi=0;gi<gp.count;gi++){
+      const nx=Math.abs(gn.getX(gi)),ny=Math.abs(gn.getY(gi)),nz=Math.abs(gn.getZ(gi));
+      let ga,gb;
+      if(ny>=nx&&ny>=nz){ga=gp.getX(gi);gb=gp.getZ(gi);}
+      else if(nx>=nz){ga=gp.getZ(gi);gb=gp.getY(gi);}
+      else{ga=gp.getX(gi);gb=gp.getY(gi);}
+      guv[gi*2]=ga/0.9;guv[gi*2+1]=gb/0.9;
+    }
+    F.setAttribute("uv",new Ht(guv,2));
+    z.map=gtex;z.alphaMap=gtex;z.transparent=!0;z.opacity=.96;z.alphaTest=.16;z.depthWrite=!1;
+    z.side=sn;z.roughness=.9;z.metalness=0;z.envMapIntensity=.06;z.color.set("#dce5ed");z.needsUpdate=!0;
   }
   // === Global Photorealism PBR + Procedural Micro-Relief + Winter-Ready Shader Enhancement ===
   if(z.isMeshStandardMaterial&&!z.userData.__hepuRealism){
@@ -5367,7 +5420,7 @@ function X(F,z){
       z.roughness=z.map?.12:.05;
       z.metalness=z.map?.20:.30;
       z.envMapIntensity=z.map?1.85:2.25;
-      __attachRealismShader(z,"glass");
+      __attachRealismShader(z,/tb-curtain-blue/i.test(nm)?"curtain":"glass");
     }else if(isField){
       z.roughness=.94;z.envMapIntensity=.08;
       __attachRealismShader(z,"field");

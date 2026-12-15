@@ -270,11 +270,7 @@
     kit.addIcicleCurtain(-21.0, 14.22, 175.32, 29.0, 14.22, 175.32, { spacing: 1.0, dropMin: 0.32, dropMax: 0.92, seed: 2053 });
     addPottedPair(kit, 7.1, 0.14, 174.1, 5.4, Math.PI, 2.25);
 
-    // South Unmarked Residences A & B facing north courtyard
-    kit.addBalconyGarland(10.0, 130.68, 49.0, 130.68, 4.2, [0, -1], { bays: 8, bows: false, curtain: true, lanterns: true, seed: 2054 });
-    kit.addIcicleCurtain(9.5, 19.6, 130.65, 49.3, 19.6, 130.65, { spacing: 1.1, dropMin: 0.32, dropMax: 0.90, seed: 2055 });
-    kit.addBalconyGarland(49.8, 130.68, 83.0, 130.68, 4.2, [0, -1], { bays: 7, bows: false, curtain: true, seed: 2056 });
-    kit.addIcicleCurtain(49.3, 25.4, 130.65, 83.4, 25.4, 130.65, { spacing: 1.1, dropMin: 0.32, dropMax: 0.90, seed: 2057 });
+    // Unknown rear blocks are left unadorned so no lights float in front of blank walls.
   }
 
   // -------------------------------------------------------------------------
@@ -368,20 +364,10 @@
     // === B. Art Building (cx=75.0, cz=-148.0, main porch canopy z=-137.4, west wing x≈48, east hall x≈88) ===
     kit.addBalconyGarland(71.4, -137.4, 80.6, -137.4, 4.35, [0, 1], { bays: 3, bows: true, curtain: true, stars: true, seed: 5021 });
     kit.addIcicleCurtain(68.6, 18.68, -138.8, 81.4, 18.68, -138.8, { spacing: 0.90, dropMin: 0.34, dropMax: 0.95, seed: 5022 });
-    // Art Building West & East Wings (along artRot=0.268)
-    dressRotatedFacade(kit, 53.5, -145.0, 32.0, 13.5, 0.268, [
-      { y: 4.5, garland: true, bows: true, lanterns: true },
-      { y: 14.8, garland: false, icicles: true },
-    ], { side: 1, seed: 5024 });
-    dressRotatedFacade(kit, 86.5, -149.0, 18.0, 15.0, 0.268, [
-      { y: 4.5, garland: true, bows: true, stars: true },
-      { y: 12.6, garland: false, icicles: true },
-    ], { side: 1, seed: 5028 });
     addEntranceWreath(ctx, 75.8, 8.2, -138.65, 0, 0.64, 5021);
     addPottedPair(kit, 76.0, 0.14, -135.8, 6.4, 0, 2.55);
     // Art Building East Hall iconic golden 「艺术楼」 gable wall warm pine base & potted spruces!
     addPottedPair(kit, 85.2, 0.14, -139.6, 5.4, 0.268, 2.35);
-    kit.addBalconyGarland(80.6, -139.0, 91.2, -141.9, 11.4, [0.265, 0.964], { bays: 3, sag: 0.25, bows: true, curtain: true, seed: 5029 });
 
     // === C. Sports North 9F Teacher Dorm (teacher-east: cx=13.6, cz=-138.2, len=32.8, dep=11.4, rot=0.305, H=27.05) ===
     // Dress its iconic ground-floor open colonnade & rooftop frame visible right behind the 24m Christmas Tree!

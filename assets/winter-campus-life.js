@@ -279,7 +279,7 @@
       lamps.push({ x: lx, y0, z: lz, h: 3.55, bowH: 2.25, sconceH: 2.65, coneR: 2.6, coneH: 3.3, capR: 0.26, glowH: 3.25, buildPole: false });
     }
     // D. Dongpo West Shore Antique Lakeside Lanterns (existing poles)
-    for (const [lx, lz] of [[-194.8, 56.5], [-194.4, 70.0], [-194.5, 83.5], [-194.8, 97.5], [-195.2, 108.8]]) {
+    for (const [lx, lz] of [[-199.0, 56.5], [-199.0, 70.0], [-199.0, 83.5], [-199.0, 97.5], [-199.0, 108.8]]) {
       lamps.push({ x: lx, y0: 0.10, z: lz, h: 3.60, bowH: 2.30, sconceH: 2.75, coneR: 2.6, coneH: 3.3, capR: 0.25, glowH: 3.36, buildPole: false });
     }
     // E. Sports Plaza & Stage Floodlight Poles (existing poles)
@@ -321,10 +321,8 @@
       sconceIron.push(G.tx(G.box(0.46, 0.05, 0.05), lp.x + Math.cos(yaw) * 0.24, sy, lp.z - Math.sin(yaw) * 0.24, 0, yaw, 0));
       sconceGlow.push(G.tx(G.star3D(0.36, 0.14, 0.05, 6), sx, sy, sz, 0, yaw, 0));
       // 4. HDR Fuzzy Glowing Halo around every lamp globe + sconce
-      fairy.addLight(lp.x, lp.y0 + lp.glowH, lp.z, [4.4, 2.55, 0.88], lp.h > 6 ? 1.08 : 0.65, i * 0.8, 1.8);
-      fairy.addLight(sx, sy, sz, [3.8, 2.55, 1.15], 0.32, i * 1.1 + 2.0, 2.8);
-      // 5. Soft Volumetric Amber Light Cone spilling down through falling snow!
-      coneGeos.push(G.tx(G.cylinder(0.22, lp.coneR, lp.coneH, 12, true), lp.x, lp.y0 + lp.coneH * 0.5 + 0.08, lp.z));
+      fairy.addLight(lp.x, lp.y0 + lp.glowH, lp.z, [4.4, 2.55, 0.88], lp.h > 6 ? 0.46 : 0.32, i * 0.8, 1.8);
+      fairy.addLight(sx, sy, sz, [3.8, 2.55, 1.15], 0.18, i * 1.1 + 2.0, 2.8);
     }
 
     if (poleIron.length) root.add(new THREE.Mesh(G.merge(poleIron), M.darkIron));
@@ -334,9 +332,6 @@
     root.add(new THREE.Mesh(G.merge(swagGeos), M.pineDeep));
     root.add(new THREE.Mesh(G.merge(sconceIron), M.darkIron));
     root.add(new THREE.Mesh(G.merge(sconceGlow), M.hdrBrightGold));
-    const volCones = new THREE.Mesh(G.merge(coneGeos), M.volConeMat);
-    volCones.renderOrder = 14;
-    root.add(volCones);
   }
 
   // =========================================================================
@@ -360,24 +355,15 @@
       { x: -114.2, y: 0.15, z:  93.5, rot: 0.14, back: false, story: "full" },
       { x:  -69.8, y: 0.10, z: -46.8, rot: -0.52, back: false, story: "full" },
       { x:  -73.2, y: 0.10, z: -50.6, rot: -0.68, back: false, story: "cup" },
-      { x:  -76.8, y: 0.10, z: -55.4, rot: -0.85, back: false, story: "scarf" },
-      { x:  -80.2, y: 0.10, z: -61.0, rot: -1.04, back: false, story: "full" },
     ];
 
     // Plus 32 charming dark-wood slatted winter park benches placed across EVERY campus courtyard, plaza & promenade!
     const newWoodBenches = [
-      // Sports Field Plaza
-      { x:  -6.5,  y: 0.17, z: -67.0, rot: 0.42,  story: "cup" },
-      { x:  13.5,  y: 0.17, z: -67.0, rot: -0.42, story: "scarf" },
-      { x:  -1.5,  y: 0.17, z: -98.5, rot: 3.14,  story: "full" },
-      { x: -24.0,  y: 0.17, z: -72.0, rot: 0.85,  story: "cup" },
-      { x:  31.0,  y: 0.17, z: -72.0, rot: -0.85, story: "scarf" },
       // Zhongshan Library & Office & East Gate
       { x: -166.5, y: 0.12, z: -30.5, rot: -0.35, story: "cup" },
       { x: -155.5, y: 0.12, z: -34.8, rot: -0.38, story: "scarf" },
       { x:  -1.0,  y: 0.10, z:  10.8, rot: 0.0,   story: "cup" },
       { x:  11.5,  y: 0.10, z:  10.8, rot: 0.0,   story: "scarf" },
-      { x: 118.0,  y: 0.14, z: -73.8, rot: 3.14,  story: "cup" },
       // Teaching 1 & 2 Courtyard (previously empty!)
       { x: -68.0,  y: 0.12, z:  28.0, rot: 0.22,  story: "cup" },
       { x: -51.5,  y: 0.12, z:  28.0, rot: -0.22, story: "scarf" },
@@ -393,15 +379,10 @@
       // Comprehensive Plaza, Fuzhong & South Dorm 4
       { x: -20.5,  y: 0.12, z: 124.8, rot: 0.30,  story: "cup" },
       { x:  -6.5,  y: 0.12, z: 120.5, rot: -0.35, story: "scarf" },
-      { x:   5.5,  y: 0.12, z: 148.0, rot: -1.57, story: "full" },
-      { x:   2.5,  y: 0.12, z: 171.2, rot: 0.0,   story: "cup" },
       // Training & Art Northeast Plaza
       { x:  92.0,  y: 0.12, z: -116.5, rot: 0.45, story: "cup" },
       { x: 101.5,  y: 0.12, z: -129.0, rot: -0.8, story: "scarf" },
-      { x:  68.5,  y: 0.12, z: -133.5, rot: 0.26, story: "full" },
       // West Canteen Courtyard & Pergola Promenade
-      { x: -234.0, y: 0.12, z:  64.5, rot: 0.15,  story: "cup" },
-      { x: -219.5, y: 0.12, z:  72.5, rot: -0.75, story: "scarf" },
       { x: -206.0, y: 0.12, z:  84.0, rot: 1.57,  story: "cup" },
       // Children's Playground & Central Courts
       { x: -66.0,  y: 0.12, z:  70.5, rot: 0.25,  story: "scarf" },
@@ -607,7 +588,6 @@
   W.registerBuilder((ctx) => {
     buildPalmFairyLights(ctx);
     buildBroadleafDecor(ctx);
-    buildShrubSnowAndNets(ctx);
     buildDressedLampposts(ctx);
     buildLivedInBenches(ctx);
     buildLakefrontAndShoreIce(ctx);

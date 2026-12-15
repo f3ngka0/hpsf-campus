@@ -1255,45 +1255,41 @@
   function buildWinterLights(THREE, root) {
     const lights = [];
     const specs = [
-      // Sports Field Giant Christmas Tree & Stage & Market Plaza
-      { pos: [3.5, 6.0, -84.0],     col: "#ff9b36", intensity: 72, dist: 50 },
-      { pos: [3.5, 16.5, -84.0],    col: "#ffbe5c", intensity: 66, dist: 44 },
-      { pos: [4.7, 5.2, -33.5],     col: "#ffa644", intensity: 64, dist: 38 },
-      { pos: [-20.0, 3.8, -57.0],   col: "#ff9b36", intensity: 56, dist: 34 },
-      { pos: [27.0, 3.8, -57.0],    col: "#ff9b36", intensity: 56, dist: 34 },
-      // East Gate Arch, Palm Avenue & East Boulevard
-      { pos: [148.0, 6.2, -77.5],   col: "#ffa242", intensity: 72, dist: 38 },
-      { pos: [122.0, 5.8, -77.5],   col: "#ffaa48", intensity: 60, dist: 38 },
-      { pos: [97.0, 5.6, -18.0],    col: "#ffa848", intensity: 54, dist: 36 },
-      { pos: [97.0, 5.6, 42.0],     col: "#ffa848", intensity: 54, dist: 36 },
-      // Training Building & Art Building & North Track Plaza
-      { pos: [98.0, 5.8, -118.0],   col: "#ffa644", intensity: 68, dist: 42 },
-      { pos: [66.0, 5.8, -138.0],   col: "#ffa444", intensity: 62, dist: 40 },
-      { pos: [14.0, 4.8, -130.0],   col: "#ffa648", intensity: 52, dist: 36 },
-      // Teaching 1 & Teaching 2 Courtyard + North Avenue + East End
-      { pos: [-58.0, 6.0, 32.5],    col: "#ffa848", intensity: 76, dist: 46 },
-      { pos: [-80.0, 5.6, 32.5],    col: "#ffa242", intensity: 58, dist: 38 },
-      { pos: [-34.0, 5.6, 32.5],    col: "#ffa242", intensity: 58, dist: 38 },
-      { pos: [-58.0, 5.4, -6.5],    col: "#ffa644", intensity: 56, dist: 38 },
-      // Office Lawn, Central Promenade, Children's Playground & Courts
-      { pos: [3.5, 5.2, 16.0],      col: "#ffa444", intensity: 66, dist: 40 },
-      { pos: [4.0, 5.2, 72.0],      col: "#ffa444", intensity: 56, dist: 38 },
-      { pos: [-70.0, 5.0, 76.0],    col: "#ffa444", intensity: 54, dist: 36 },
+      // Sports Field Giant Christmas Tree & Outdoor Stage
+      { pos: [3.5, 7.0, -84.0],     col: "#ff9b36", intensity: 24, dist: 30 },
+      { pos: [4.7, 5.2, -35.0],     col: "#ffa644", intensity: 18, dist: 24 },
+      // East Gate Arch (restrained spill to protect the gate corridor) & Palm Avenues
+      { pos: [148.0, 5.2, -77.5],   col: "#ffa242", intensity: 10, dist: 17 },
+      { pos: [122.0, 5.2, -77.5],   col: "#ffaa48", intensity: 12, dist: 20 },
+      { pos: [97.0, 5.4, -18.0],    col: "#ffa848", intensity: 14, dist: 24 },
+      { pos: [97.0, 5.4, 42.0],     col: "#ffa848", intensity: 14, dist: 24 },
+      // Training Building & Art Building
+      { pos: [98.0, 5.6, -118.0],   col: "#ffa644", intensity: 22, dist: 28 },
+      { pos: [66.0, 5.6, -138.0],   col: "#ffa444", intensity: 20, dist: 26 },
+      // Teaching 1 & Teaching 2 Courtyard + North Avenue
+      { pos: [-58.0, 6.0, 32.5],    col: "#ffa848", intensity: 26, dist: 34 },
+      { pos: [-80.0, 5.6, 32.5],    col: "#ffa242", intensity: 14, dist: 24 },
+      { pos: [-34.0, 5.6, 32.5],    col: "#ffa242", intensity: 14, dist: 24 },
+      { pos: [-58.0, 5.4, -6.5],    col: "#ffa644", intensity: 16, dist: 24 },
+      // Office Lawn, Central Promenade, Children's Playground
+      { pos: [3.5, 5.2, 16.0],      col: "#ffa444", intensity: 20, dist: 26 },
+      { pos: [4.0, 5.2, 72.0],      col: "#ffa444", intensity: 16, dist: 24 },
+      { pos: [-70.0, 5.0, 76.0],    col: "#ffa444", intensity: 16, dist: 24 },
       // Comprehensive Rotunda, Fuzhong Teaching & South Dorm 4/5/Shops
-      { pos: [-8.0, 5.8, 128.0],    col: "#ffa240", intensity: 74, dist: 46 },
-      { pos: [-30.0, 5.2, 122.0],   col: "#ffa444", intensity: 60, dist: 38 },
-      { pos: [4.0, 5.2, 168.0],     col: "#ffa644", intensity: 54, dist: 36 },
-      { pos: [66.0, 5.0, 99.0],     col: "#ffa442", intensity: 64, dist: 42 },
+      { pos: [-8.0, 5.8, 128.0],    col: "#ffa240", intensity: 22, dist: 30 },
+      { pos: [-30.0, 5.2, 122.0],   col: "#ffa444", intensity: 14, dist: 24 },
+      { pos: [4.0, 5.2, 168.0],     col: "#ffa644", intensity: 16, dist: 24 },
+      { pos: [66.0, 5.0, 99.0],     col: "#ffa442", intensity: 18, dist: 26 },
       // Dormitories 1, 2, 3 Courtyards
-      { pos: [54.0, 5.4, 39.2],     col: "#ffa444", intensity: 70, dist: 44 },
-      { pos: [60.0, 5.2, 18.2],     col: "#ffa646", intensity: 56, dist: 36 },
+      { pos: [54.0, 5.4, 39.2],     col: "#ffa444", intensity: 20, dist: 28 },
+      { pos: [60.0, 5.2, 18.2],     col: "#ffa646", intensity: 14, dist: 22 },
       // Dongpo Lake, Zhongshan Library, Pavilions, Pergola, Canteen & West Gate
-      { pos: [-181.0, 5.4, -22.0],  col: "#ffaa46", intensity: 68, dist: 40 },
-      { pos: [-155.0, 4.8, 83.2],   col: "#ff9e3c", intensity: 72, dist: 40 },
-      { pos: [-144.5, 3.2, 30.6],   col: "#ffa03e", intensity: 48, dist: 30 },
-      { pos: [-200.0, 4.2, 82.0],   col: "#ffa442", intensity: 64, dist: 42 },
-      { pos: [-228.0, 5.2, 66.0],   col: "#ffa240", intensity: 68, dist: 42 },
-      { pos: [-240.5, 4.0, 126.8],  col: "#ff9c38", intensity: 28, dist: 28 },
+      { pos: [-181.0, 5.4, -22.0],  col: "#ffaa46", intensity: 22, dist: 28 },
+      { pos: [-155.0, 4.8, 83.2],   col: "#ff9e3c", intensity: 20, dist: 26 },
+      { pos: [-144.5, 3.2, 30.6],   col: "#ffa03e", intensity: 12, dist: 22 },
+      { pos: [-200.0, 4.2, 82.0],   col: "#ffa442", intensity: 18, dist: 26 },
+      { pos: [-228.0, 5.2, 66.0],   col: "#ffa240", intensity: 20, dist: 28 },
+      { pos: [-240.5, 4.0, 126.8],  col: "#ff9c38", intensity: 10, dist: 20 },
     ];
     for (const s of specs) {
       const pt = new THREE.PointLight(s.col, s.intensity, s.dist, 1.55);
@@ -1478,7 +1474,7 @@
             vTwinkle = 0.72 + 0.28 * sin(uTime * aMeta.z + aMeta.y);
             vec4 mv = viewMatrix * modelMatrix * vec4(position, 1.0);
             vFogDepth = -mv.z;
-            gl_PointSize = clamp((aMeta.x * 520.0 * uPixelRatio) / max(1.2, -mv.z), 2.0, 38.0);
+            gl_PointSize = clamp((aMeta.x * 460.0 * uPixelRatio) / max(1.2, -mv.z), 1.8, 26.0);
             gl_Position = projectionMatrix * mv;
           }
         `,
@@ -1496,7 +1492,7 @@
             float core = exp(-r * r * 11.0);
             float halo = exp(-r * r * 2.8) * 0.42;
             float fogAtt = 1.0 - smoothstep(uFogNear, uFogFar, vFogDepth) * 0.82;
-            vec3 outC = vCol * (core * 1.45 + halo) * vTwinkle * fogAtt;
+            vec3 outC = vCol * (core * 1.18 + halo * 0.48) * vTwinkle * fogAtt;
             gl_FragColor = vec4(outC, clamp((core + halo) * fogAtt, 0.0, 1.0));
           }
         `,

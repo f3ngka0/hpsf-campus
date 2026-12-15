@@ -319,13 +319,15 @@
 
     // 7. Scattered fallen red berries & pine needles on the snow outside the fence!
     const fallenBerries = [], fallenNeedles = [];
-    for (let i = 0; i < 42; i++) {
+    for (let i = 0; i < 22; i++) {
       const a = rng() * Math.PI * 2;
       const d = 8.8 + rng() * 4.5;
-      fallenBerries.push(G.tx(G.sphere(0.045, 5, 4), Math.cos(a) * d, 0.04, Math.sin(a) * d));
-      if (i % 2 === 0) {
-        fallenNeedles.push(G.tx(G.box(0.28, 0.03, 0.06), Math.cos(a) * (d + 0.3), 0.03, Math.sin(a) * (d + 0.3), 0, rng() * 6.28, 0));
-      }
+      fallenBerries.push(G.tx(G.sphere(0.036, 5, 4), Math.cos(a) * d, 0.04, Math.sin(a) * d));
+    }
+    for (let i = 0; i < 7; i++) {
+      const a = rng() * Math.PI * 2;
+      const d = 8.8 + rng() * 4.5;
+      fallenNeedles.push(G.tx(G.box(0.20, 0.022, 0.045), Math.cos(a) * d, 0.025, Math.sin(a) * d, 0, rng() * 6.28, 0));
     }
     treeGrp.add(new THREE.Mesh(G.merge(fallenBerries), M.berryRed));
     treeGrp.add(new THREE.Mesh(G.merge(fallenNeedles), M.pineDeep));
@@ -395,56 +397,8 @@
       kit.addSpruce(pt.x, pt.y, pt.z, { height: pt.height, radius: pt.radius, gifts: pt.gifts, star: true, seed: pt.seed });
     }
 
-    // 2. Overhead Cross-Street & Courtyard Warm Edison Bistro & Star Canopies (every wire anchored flush to REAL walls/palms!)
-    // A. Teaching 1 & Teaching 2 Courtyard Overhead Starry Canopy — split cleanly to follow Teaching 2's exact U-shaped footprint!
-    kit.addOverheadCanopy([-90.0, 20.3], [-72.5, 20.3], [-90.0, 44.1], [-72.5, 44.1], 7.35, {
-      strands: 4, sag: 1.05, zigzag: true, stars: true, lanterns: true, seed: 6201,
-    });
-    kit.addOverheadCanopy([-71.0, 10.3], [-33.0, 10.3], [-71.0, 44.1], [-33.0, 44.1], 7.65, {
-      strands: 8, sag: 1.45, zigzag: true, stars: true, lanterns: true, seed: 6211,
-    });
-    kit.addOverheadCanopy([-31.8, 15.8], [-24.6, 15.8], [-31.8, 44.1], [-24.6, 44.1], 7.35, {
-      strands: 3, sag: 1.15, zigzag: true, stars: true, lanterns: false, seed: 6212,
-    });
-    // B. Dormitory 2 & 1 Courtyard Canopy!
-    kit.addOverheadCanopy([35.0, 31.0], [87.0, 31.0], [35.0, 45.5], [87.0, 45.5], 6.85, {
-      strands: 11, sag: 1.05, zigzag: true, stars: true, lanterns: true, seed: 6202,
-    });
-    // C. Dormitory 3 & 2 Cozy Alley Canopy!
-    kit.addOverheadCanopy([36.0, 16.0], [87.0, 16.0], [36.0, 20.4], [87.0, 20.4], 6.35, {
-      strands: 9, sag: 0.55, zigzag: true, stars: true, lanterns: false, seed: 6203,
-    });
-    // D. East Gate Grand Royal Palm Avenue Overhead Festival Canopy!
-    kit.addOverheadCanopy([105.0, -82.4], [141.5, -82.4], [105.0, -72.2], [141.5, -72.2], 7.05, {
-      strands: 9, sag: 0.85, zigzag: true, stars: true, lanterns: false, seed: 6204,
-    });
-    // E. East Boulevard 124m Twin Palm Avenue Overhead Canopy!
-    kit.addOverheadCanopy([92.4, -46.0], [92.4, 76.0], [102.0, -46.0], [102.0, 76.0], 6.75, {
-      strands: 18, sag: 0.78, zigzag: true, stars: true, lanterns: true, seed: 6205,
-    });
-    // F. Central North-South Main Promenade Canopy (Office South -> South Complex!)
-    kit.addOverheadCanopy([-2.8, 52.0], [-2.8, 86.0], [10.2, 52.0], [10.2, 86.0], 6.75, {
-      strands: 8, sag: 0.85, zigzag: true, stars: true, lanterns: false, seed: 6206,
-    });
-    // G. West Canteen Courtyard Cozy Bistro Canopy!
-    kit.addOverheadCanopy([-248.0, 56.8], [-215.0, 56.8], [-248.0, 79.4], [-215.0, 79.4], 6.65, {
-      strands: 8, sag: 1.15, zigzag: true, stars: true, lanterns: true, seed: 6207,
-    });
-
-    // 3. Seven Glowing Pine-Wrapped Festive Walkway Portal Arches!
-    const arches = [
-      { x:   45.5, y: 0.17, z:  -84.0, rotY: Math.PI * 0.5,  w: 5.8, h: 4.5 }, // East Gate -> 24m Tree Entry Arch!
-      { x:  -26.5, y: 0.12, z:   32.5, rotY: Math.PI * 0.5,  w: 5.4, h: 4.2 }, // Teaching 1/2 Courtyard East Arch!
-      { x:  -52.8, y: 0.12, z:   77.6, rotY: Math.PI * 0.5,  w: 4.4, h: 3.8 }, // Children's Playground Gate Arch!
-      { x:  -15.5, y: 0.12, z:  120.0, rotY: 0.0,            w: 5.4, h: 4.2 }, // Comprehensive Courtyard North Arch!
-      { x:   34.5, y: 0.10, z:   39.0, rotY: Math.PI * 0.5,  w: 5.0, h: 4.0 }, // Dormitory Courtyard West Entry Arch!
-      { x: -200.4, y: 0.12, z:   59.4, rotY: 0.0,            w: 4.6, h: 3.8 }, // 44m Lakeside Pergola North Entry Arch!
-    ];
-    arches.forEach((a, i) => {
-      kit.addFestiveArch(a.x, a.y, a.z, a.rotY, { width: a.w, height: a.h, seed: 6300 + i * 17 });
-    });
-
-    // 4. No pitch-corner islands: the sports field stays open cold negative space.
+    // Overhead wires and standalone portal arches were removed to keep the
+    // streets, passages and sports pitch free of floating cables and clutter.
   }
 
   W.registerBuilder((ctx) => {

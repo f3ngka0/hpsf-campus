@@ -8,7 +8,7 @@
   // corridor, facade garlands). This module only replaces the over-scaled market
   // architecture with lightweight, campus-native vignettes.
   function buildNativeCampusVignettes(ctx) {
-    const { THREE, root, G, M, fairy, steam, makeRng, kit, addAnim, groundY } = ctx;
+    const { THREE, root, G, M, fairy, steam, makeRng, kit, addAnim, LAKE_Y, lakeEastY } = ctx;
     const rng = makeRng(20261215);
     const footprintMat = new THREE.MeshStandardMaterial({
       color: "#64717e", roughness: 0.58, metalness: 0.0,
@@ -21,7 +21,7 @@
 
     const tableTop = [], tableLegs = [], tartan = [], cups = [],
       thermos = [], apples = [], lamps = [], chairFabric = [], chairIron = [],
-      stringCord = [], stringBulbs = [], guitarBody = [], guitarNeck = [],
+      chairCord = [], stringBulbs = [], guitarBody = [], guitarNeck = [],
       micIron = [], micHead = [], footprints = [], printSnow = [],
       scuff = [], snowballs = [], rolledBalls = [],
       ribbons = [], tags = [], railingLights = [];
@@ -88,38 +88,24 @@
       for (const sx of [-0.25, 0.25]) {
         for (const sz of [-0.22, 0.22]) chairIron.push(G.tx(G.cylinder(0.018, 0.024, 0.48, 5), ...pw(sx, 0.24, sz)));
       }
-      for (let k = 0; k < 3; k++) {
-        const a = k * Math.PI * 2 / 3;
-        stringBulbs.push(G.tx(G.sphere(0.028, 5, 4), ...pw(Math.cos(a) * 0.45, 0.8 + Math.sin(a) * 0.12, Math.sin(a) * 0.4)));
+      const cb = [];
+      for (let k = 0; k < 4; k++) {
+        const bx = -0.21 + k * 0.14;
+        stringBulbs.push(G.tx(G.sphere(0.027, 5, 4), ...pw(bx, 1.002, -0.266)));
+        cb.push(new THREE.Vector3(...pw(bx, 1.002, -0.279)));
       }
+      chairCord.push(G.tube(cb, 0.007, 4));
     }
 
-    guitarBody.push(G.tx(G.sphere(0.34, 10, 8), tableX + 3.2, tableY + 0.32, tableZ - 1.25, 0, 0, 0, 1.0, 1.35, 0.22));
-    guitarNeck.push(G.tx(G.box(0.10, 1.45, 0.08), tableX + 3.55, tableY + 1.05, tableZ - 1.25, 0, 0, -0.14));
+    guitarBody.push(G.tx(G.sphere(0.34, 10, 8), tableX + 3.25, tableY + 0.08, tableZ - 1.2, 0, 0, 0, 1.0, 0.22, 1.35));
+    guitarNeck.push(G.tx(G.box(0.10, 1.45, 0.08), tableX + 3.25, tableY + 0.08, tableZ - 2.25, Math.PI * 0.5, 0, 0));
     micIron.push(G.tx(G.cylinder(0.018, 0.025, 1.7, 6), tableX - 2.0, tableY + 0.85, tableZ + 1.2));
     micHead.push(G.tx(G.sphere(0.09, 8, 6), tableX - 2.0, tableY + 1.73, tableZ + 1.2, 0, 0, 0, 0.72, 1.3, 0.72));
-
-    // Strings from the table edge to the tree-side low fence: overhead, never
-    // across a corridor at walking height.
-    for (let s = 0; s < 3; s++) {
-      const y = tableY + 3.1 + s * 0.55;
-      const pts = [];
-      for (let i = 0; i <= 14; i++) {
-        const f = i / 14;
-        pts.push(new THREE.Vector3(11.5 + f * 11.5, y - Math.sin(f * Math.PI) * 0.75, -72.0 - f * 0.8));
-      }
-      stringCord.push(G.tube(pts, 0.012, 4));
-      for (let i = 2; i < 14; i += 2) {
-        const p = pts[i];
-        stringBulbs.push(G.tx(G.sphere(0.045, 6, 5), p.x, p.y - 0.1, p.z));
-      }
-    }
 
     // 2. Large, intentionally sparse footprints on the snow. They read as
     //    student doodles from the aerial view and never become floor clutter.
     const fieldY = 0.17;
-    footprintPath([[12, -102], [16, -98], [20, -102], [24, -98], [27, -102]], fieldY);
-    footprintPath([[-69, 89], [-66, 85], [-63, 90], [-59, 86], [-55, 90]], 0.14);
+    footprintPath([[5, -111], [9, -107], [13, -111], [17, -107], [20, -111]], fieldY);
 
     // Three giant footprints readable from the aerial orbit: a heart, a
     // branching snowflake and a Christmas tree.
@@ -130,11 +116,11 @@
       const t = i / 26 * Math.PI * 2;
       const hx = 16 * Math.pow(Math.sin(t), 3);
       const hy = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
-      heartPts.push([-2 + hx * 0.55, -108 + hy * 0.55]);
+      heartPts.push([2 + hx * 0.55, -102 + hy * 0.55]);
     }
     for (let arm = 0; arm < 6; arm++) {
       const a = arm * Math.PI / 3;
-      for (let r = 0.8; r < 6.2; r += 1.35) flakePts.push([26 + Math.cos(a) * r, -86 + Math.sin(a) * r]);
+      for (let r = 0.8; r < 5.2; r += 1.15) flakePts.push([22 + Math.cos(a) * r, -86 + Math.sin(a) * r]);
     }
     const treeOutline = [
       [0, -10], [2.8, -5.4], [1.65, -5.4], [4.0, -0.4], [2.35, -0.4],
@@ -151,7 +137,7 @@
 
     for (let i = 0; i < 7; i++) {
       const a = i * 1.9;
-      const x = 17 + Math.cos(a) * (3 + i * 0.3), z = -113 + Math.sin(a) * (2 + i * 0.2);
+      const x = 10 + Math.cos(a) * (2.4 + i * 0.22), z = -109 + Math.sin(a) * (1.6 + i * 0.18);
       for (let j = 0; j < 3; j++) snowballs.push(G.tx(G.sphere(0.18 + (i % 3) * 0.05, 7, 5), x + j * 0.34, fieldY + 0.24 + j * 0.2, z));
       for (let j = 0; j < 5; j++) {
         const f = j / 4;
@@ -164,40 +150,32 @@
         ));
       }
     }
-    rolledBalls.push(G.tx(G.snowBlob(0.82, 0.68, 0.8, 12002, 12, 7), 31, fieldY + 0.68, -76));
+    rolledBalls.push(G.tx(G.snowBlob(0.82, 0.68, 0.8, 12002, 12, 7), 21, fieldY + 0.68, -78));
     for (let j = 0; j < 7; j++) {
       const f = j / 6;
       scuff.push(G.tx(
         G.snowBlob(0.32 - f * 0.1, 0.026, 0.2 - f * 0.05, 15200 + j, 8, 4),
-        31.3 + f * 5.8 + Math.sin(f * Math.PI) * 0.4,
+        21.3 + f * 4.6 + Math.sin(f * Math.PI) * 0.35,
         fieldY + 0.038,
-        -76.2 + f * 3.2,
+        -78.2 + f * 2.6,
         0, -0.5, 0
       ));
     }
 
     // 3. Wish ribbons tied to the existing railing / low tree branches. The
     //    and tags are all attached to existing edges, not free-standing boards.
-    const railStart = [-128.0, -25.0], railEnd = [-119.0, 9.0];
+    const railStart = [-131.9, -25.0], railEnd = [-125.6, 4.3];
     for (let i = 0; i < 12; i++) {
       const f = i / 11;
       const rx = railStart[0] + (railEnd[0] - railStart[0]) * f;
       const rz = railStart[1] + (railEnd[1] - railStart[1]) * f;
-      const y = 0.84 + Math.sin(i * 1.2) * 0.06;
+      const y = lakeEastY(rz) + 0.82 + Math.sin(i * 1.2) * 0.03;
       ribbons.push(G.tube([new THREE.Vector3(rx, y, rz), new THREE.Vector3(rx + 0.1, y - 0.24, rz + 0.08), new THREE.Vector3(rx + 0.04, y - 0.46, rz + 0.12)], 0.024, 4));
       tags.push(G.tx(G.box(0.11, 0.16, 0.015), rx + 0.04, y - 0.48, rz + 0.12, 0, i * 0.4, 0.08));
       if (i % 2 === 0) railingLights.push(G.tx(G.sphere(0.025, 5, 4), rx, y + 0.08, rz));
     }
 
-    // 4. Cap a handful of curb bollards/hydrants with snow and knitwear.
-    const bollards = [[118.0, -73.4], [-81.8, 50.6], [-33.2, 50.6]];
-    const hats = [], scarves = [], caps = [];
-    for (let i = 0; i < bollards.length; i++) {
-      const [bx, bz] = bollards[i];
-      caps.push(G.tx(G.snowBlob(0.24, 0.09, 0.24, 13000 + i, 8, 5), bx, 0.72, bz));
-      hats.push(G.tx(G.sphere(0.19, 8, 6), bx, 0.88, bz, 0, 0, 0, 1, 0.75, 1));
-      scarves.push(G.tx(G.torus(0.21, 0.045, 6, 10), bx, 0.82, bz, Math.PI * 0.5, 0, 0));
-    }
+    // Floating bollard caps were removed; no knitwear is left unsupported.
 
     root.add(new THREE.Mesh(G.merge(tableTop), M.darkWalnut));
     root.add(new THREE.Mesh(G.merge(tableLegs), M.darkIron));
@@ -208,7 +186,7 @@
     root.add(new THREE.Mesh(G.merge(lamps), M.darkIron));
     root.add(new THREE.Mesh(G.merge(chairFabric), M.darkWalnut));
     root.add(new THREE.Mesh(G.merge(chairIron), M.darkIron));
-    root.add(new THREE.Mesh(G.merge(stringCord), M.darkIron));
+    root.add(new THREE.Mesh(G.merge(chairCord), M.darkIron));
     root.add(new THREE.Mesh(G.merge(stringBulbs), M.hdrBrightGold));
     root.add(new THREE.Mesh(G.merge(guitarBody), M.logTimber));
     root.add(new THREE.Mesh(G.merge(guitarNeck), M.darkWalnut));
@@ -222,9 +200,6 @@
     root.add(new THREE.Mesh(G.merge(ribbons), M.crimsonGloss));
     root.add(new THREE.Mesh(G.merge(tags), M.snow));
     root.add(new THREE.Mesh(G.merge(railingLights), M.hdrBrightGold));
-    root.add(new THREE.Mesh(G.merge(caps), M.snow));
-    root.add(new THREE.Mesh(G.merge(hats), M.burgundyVelvet));
-    root.add(new THREE.Mesh(G.merge(scarves), M.giftMats[3]));
 
     // 5. Warm water lanterns scattered over the cold open-water pocket in the
     //    lake. Sample the real water and lotus polygons so nothing lands on a
@@ -267,7 +242,7 @@
       const x = -231 + rng() * 96;
       const z = 5 + rng() * 111;
       if (!isOpenWater(x, z)) continue;
-      const waterY = (Number.isFinite(groundY(x, z)) ? groundY(x, z) : 0) + 0.012;
+      const waterY = LAKE_Y + 0.015;
       const g = new THREE.Group();
       g.name = "lake-water-lantern";
       g.position.set(x, waterY, z);
@@ -283,11 +258,10 @@
       g.add(glow);
       root.add(g);
       lanterns.push(g);
-      lanternGlow.push(G.tx(G.cylinder(0.62, 0.62, 0.008, 14), x, waterY + 0.006, z));
-      lanternReflections.push(G.tx(G.box(0.38, 0.006, 0.95 + rng() * 0.85), x, waterY + 0.018, z + 0.42, 0, rng() * Math.PI, 0));
+      lanternGlow.push(G.tx(G.cylinder(0.42, 0.42, 0.008, 14), x, waterY + 0.006, z));
+      lanternReflections.push(G.tx(G.box(0.26, 0.006, 0.60 + rng() * 0.55), x, waterY + 0.018, z + 0.30, 0, rng() * Math.PI, 0));
       const phase = (lanterns.length - 1) * 0.9;
-      fairy.addLight(x, waterY + 0.32, z, [4.6, 2.15, 0.52], 0.72, phase, 2.6);
-      fairy.addLight(x, waterY + 0.34, z, [2.6, 1.28, 0.34], 1.15, phase + 0.5, 2.2);
+      fairy.addLight(x, waterY + 0.24, z, [3.6, 1.85, 0.52], 0.30, phase, 2.6);
     }
     const glowMesh = G.merge(lanternGlow);
     const reflectionMesh = G.merge(lanternReflections);
@@ -303,15 +277,6 @@
     // 6. Four high-density anchors: main tree/table; lake pavilion; side lawn;
     //    east gate. The rest of the field stays a cold negative space.
     kit.addSpruce(-96.0, 0.12, 67.0, { height: 7.2, radius: 2.5, gifts: 15, star: true, seed: 7101 });
-    kit.addSpruce(8.6, 0.12, 126.0, { height: 7.0, radius: 2.4, gifts: 14, star: true, seed: 7102 });
-
-    // Boundary tree lights and a tiny "gift chair" pair around the hero tree.
-    kit.addOverheadCanopy([-69.0, 42.5], [-47.0, 42.5], [-69.0, 46.2], [-47.0, 46.2], 7.0, {
-      strands: 6, sag: 0.9, zigzag: true, stars: true, lanterns: true, seed: 7201,
-    });
-    kit.addOverheadCanopy([-126.5, 88.5], [-101.0, 88.5], [-126.5, 96.0], [-101.0, 96.0], 6.4, {
-      strands: 8, sag: 0.75, zigzag: true, stars: true, lanterns: true, seed: 7202,
-    });
   }
 
   W.registerBuilder(buildNativeCampusVignettes);

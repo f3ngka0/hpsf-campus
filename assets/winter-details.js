@@ -302,23 +302,10 @@
       { x: -30.5, y: 0.12, z: 24.0, rot: 0.25, gift: true },
       { x: -29.6, y: 0.12, z: 24.2, rot: 0.18, gift: false },
       { x: -28.7, y: 0.12, z: 24.1, rot: 0.30, gift: false },
-      { x: -78.5, y: 0.12, z: 42.2, rot: 0.12, gift: true },
-      { x: -77.6, y: 0.12, z: 42.3, rot: 0.20, gift: false },
-      { x: -76.7, y: 0.12, z: 42.1, rot: 0.08, gift: false },
       // Dorms 1-2 Courtyard Bikes
       { x: 42.5, y: 0.10, z: 44.2, rot: 0.10, gift: false },
       { x: 43.4, y: 0.10, z: 44.1, rot: 0.16, gift: true },
       { x: 44.3, y: 0.10, z: 44.3, rot: 0.05, gift: false },
-      // South Complex & Comprehensive Bike Row
-      { x: 16.5, y: 0.12, z: 112.0, rot: -1.55, gift: false },
-      { x: 16.5, y: 0.12, z: 113.0, rot: -1.48, gift: true },
-      { x: 16.5, y: 0.12, z: 114.0, rot: -1.60, gift: false },
-      { x: -34.0, y: 0.12, z: 127.0, rot: 0.12, gift: true },
-      { x: -33.1, y: 0.12, z: 127.1, rot: 0.22, gift: false },
-      // Canteen Courtyard Bikes
-      { x: -244.0, y: 0.12, z: 58.6, rot: 0.15, gift: false },
-      { x: -243.1, y: 0.12, z: 58.7, rot: 0.24, gift: true },
-      { x: -242.2, y: 0.12, z: 58.5, rot: 0.10, gift: false },
       // Training & Art Plaza Bikes
       { x: 106.5, y: 0.12, z: -102.0, rot: -1.50, gift: false },
       { x: 106.5, y: 0.12, z: -103.0, rot: -1.62, gift: true },
@@ -364,31 +351,6 @@
     if (bkRibbon.length) root.add(new THREE.Mesh(G.merge(bkRibbon), M.brassGold));
     root.add(new THREE.Mesh(G.merge(tireTrack), tireTrackMat));
 
-    // C. Football goalposts and basketball backboards get snow strips and icicles.
-    const sportSnow = [], sportIce = [];
-    // Football goals at x = -40.3 & +47.3, z = -84.0, crossbar y = 2.59, width 7.32
-    for (const gx of [-40.3, 47.3]) {
-      sportSnow.push(G.tx(G.snowBlob(0.11, 0.09, 3.72, 8700 + Math.abs(gx), 8, 5), gx, 2.66, -84.0));
-      for (let k = 0; k < 10; k++) {
-        const gz = -87.4 + (k / 9) * 6.8;
-        sportIce.push(G.tx(G.cone(0.024, 0.16 + rng() * 0.20, 5), gx, 2.48, gz, Math.PI, 0, 0));
-      }
-    }
-    // Basketball backboards along West & East courts (z ≈ -20.5, y ≈ 3.95)
-    const hoopCoords = [
-      [-69.0, -31.5], [-69.0, -10.5], [-52.0, -31.5], [-52.0, -10.5],
-      [-35.0, -31.5], [-35.0, -10.5], [38.0, -31.5], [38.0, -10.5],
-      [56.0, -31.5], [56.0, -10.5], [73.0, -31.5], [73.0, -10.5],
-    ];
-    for (let i = 0; i < hoopCoords.length; i++) {
-      const [hx, hz] = hoopCoords[i];
-      sportSnow.push(G.tx(G.snowBlob(0.92, 0.08, 0.11, 8800 + i, 7, 5), hx, 4.02, hz));
-      sportIce.push(G.tx(G.cone(0.025, 0.22, 5), hx - 0.18, 2.95, hz, Math.PI, 0, 0));
-      sportIce.push(G.tx(G.cone(0.025, 0.20, 5), hx + 0.18, 2.95, hz, Math.PI, 0, 0));
-    }
-    root.add(new THREE.Mesh(G.merge(sportSnow), M.snow));
-    root.add(new THREE.Mesh(G.merge(sportIce), M.iceCrystal));
-
   }
 
   // =========================================================================
@@ -416,11 +378,9 @@
       { x:   46.5, y: 0.10, z:   39.2, rot: -0.60, hat: "scarf",  scale: 1.04 }, // Dorms 1-2 Courtyard!
       { x:   68.0, y: 0.10, z:   18.2, rot:  0.20, hat: "beanie", scale: 0.92 }, // Dorms 2-3 Alley!
       { x:  -18.5, y: 0.12, z:  124.2, rot:  0.40, hat: "beanie", scale: 1.10 }, // Comprehensive Plaza!
-      { x:   11.5, y: 0.12, z:  170.5, rot: -0.35, hat: "scarf",  scale: 0.98 }, // South Dorm 4 Yard!
       { x:  -66.5, y: 0.12, z:   75.5, rot:  0.65, hat: "beanie", scale: 1.05 }, // Children's Playground!
       { x:  -22.0, y: 0.12, z:   74.0, rot: -0.45, hat: "scarf",  scale: 0.95 }, // Badminton / Volleyball Courts!
       { x:   91.5, y: 0.12, z: -124.0, rot:  0.85, hat: "beanie", scale: 1.12 }, // Training & Art Plaza!
-      { x: -232.0, y: 0.12, z:   70.5, rot:  0.30, hat: "beanie", scale: 1.06 }, // West Canteen Courtyard!
       { x:  128.0, y: 0.14, z:  -68.0, rot: -0.50, hat: "scarf",  scale: 1.02 }, // East Gate South Lawn!
     ];
 
@@ -575,11 +535,6 @@
     addReindeer(18.2, 0.17, -73.0, -2.50, 1.08, false);
     addSleigh(19.6, 0.17, -69.2, -2.55, 1.15);
 
-    // Cluster 2: Dongpo Lakeside Scenic Lawn (Stag & Doe reflecting over Dongpo Lake!)
-    addReindeer(-132.0, 0.10, -34.2, -0.65, 1.12, true);
-    addReindeer(-129.8, 0.10, -35.8, -0.90, 0.96, false);
-    addSleigh(-135.2, 0.10, -33.4, -0.78, 1.02);
-
     root.add(new THREE.Mesh(G.merge(wireGeos), M.hdrReindeer));
     root.add(new THREE.Mesh(G.merge(sleighVelvet), M.burgundyVelvet));
     root.add(new THREE.Mesh(G.merge(snowGeos), M.snow));
@@ -647,108 +602,8 @@
     const { THREE, root, G, T, M, steam, makeRng } = ctx;
     const rng = makeRng(9909);
 
-    // A. Physical Shoveled Snowbanks (扫雪雪埂 / 墙角堆雪) along curbs, step flanks & wall bases!
-    const banks = [
-      // East Gate Palm Avenue south & north curb snowbanks
-      [142.0, 0.14, -74.0, 3.8, 0.46, 1.15, 0.0], [130.0, 0.14, -74.0, 4.2, 0.52, 1.20, 0.04],
-      [118.0, 0.14, -74.0, 3.6, 0.44, 1.10, -0.05], [134.0, 0.14, -81.0, 3.9, 0.48, 1.15, 0.0],
-      // Teaching 1 & 2 Courtyard & Office Building wall-foot drifted snowbanks
-      [-68.0, 0.12, 22.8, 3.6, 0.48, 1.05, 0.0], [-50.0, 0.12, 22.8, 4.0, 0.52, 1.10, 0.0],
-      [-66.0, 0.12, 55.2, 3.8, 0.46, 1.05, 0.0], [10.0,  0.12, 27.6, 3.5, 0.50, 1.10, 0.0],
-      [-4.0,  0.12, 27.6, 3.4, 0.44, 1.05, 0.0],
-      // Sports Plaza & Market flanks shoveled snow piles
-      [-10.5, 0.17, -53.5, 2.4, 0.58, 1.45, 0.3], [17.5, 0.17, -53.5, 2.5, 0.62, 1.45, -0.3],
-      // Zhongshan Library & Dongpo Pavilion wall-foot snowdrifts
-      [-172.0, 0.14, -24.5, 2.6, 0.48, 1.10, 0.35], [-161.5, 0.12, 89.2, 2.8, 0.46, 1.15, 0.1],
-      [-148.5, 0.12, 89.2, 2.6, 0.44, 1.15, -0.1],
-      // Dorms, Comprehensive, Fuzhong, Canteen & Training/Art shoveled curb snowbanks!
-      [48.0, 0.10, 31.4, 3.6, 0.46, 1.05, 0.0], [74.0, 0.10, 45.0, 3.8, 0.48, 1.05, 0.0],
-      [-28.0, 0.12, 128.0, 3.8, 0.50, 1.10, 0.0], [-4.0, 0.12, 148.0, 1.15, 0.48, 3.8, 0.0],
-      [64.0, 0.12, 102.0, 3.6, 0.44, 1.00, 0.0], [-228.0, 0.12, 57.5, 3.8, 0.48, 1.10, 0.0],
-      [108.0, 0.12, -112.0, 1.15, 0.48, 3.8, 0.0], [72.0, 0.12, -137.0, 3.6, 0.46, 1.05, 0.26],
-    ];
-    const bankGeos = [];
-    for (let i = 0; i < banks.length; i++) {
-      const [bx, by, bz, sx, sy, sz, rot] = banks[i];
-      bankGeos.push(G.tx(G.snowBlob(sx * 0.5, sy, sz * 0.5, 9910 + i, 10, 6), bx, by + sy * 0.25, bz, 0, rot, 0));
-    }
-    root.add(new THREE.Mesh(G.merge(bankGeos), M.snow));
-
-    // B. Red/Wood Snow Shovels (扫雪锹) stuck into / leaning against shoveled snow piles!
-    const shovelSpots = [
-      [-10.2, 0.17, -53.5, 0.4], [10.8, 0.12, 27.4, -0.5], [141.6, 0.14, -74.0, 0.2], [-171.6, 0.14, -24.5, 0.8],
-    ];
-    const shWood = [], shBlade = [];
-    for (const [sx, sy, sz, rot] of shovelSpots) {
-      shBlade.push(G.tx(G.box(0.46, 0.34, 0.04), sx, sy + 0.32, sz, -0.26, rot, 0.12));
-      shWood.push(G.tx(G.cylinder(0.022, 0.024, 1.38, 6), sx, sy + 0.96, sz - 0.18, -0.26, rot, 0.12));
-      shWood.push(G.tx(G.box(0.18, 0.04, 0.04), sx + 0.08, sy + 1.62, sz - 0.36, 0, rot, 0.12));
-    }
-    root.add(new THREE.Mesh(G.merge(shWood), M.logTimber));
-    root.add(new THREE.Mesh(G.merge(shBlade), M.postboxRed));
-
-    // C. Yellow "小心地滑 · 注意积雪" A-Frame Wet-Floor Caution Signs outside building entrances!
-    const cautionMat = new THREE.MeshStandardMaterial({ map: T.cautionSignTex(), roughness: 0.45, metalness: 0.05 });
-    const cautionSpots = [
-      [-61.5, 0.14, 11.4, 0.25], [-55.5, 0.14, 55.8, -0.20], [6.4, 0.14, 29.2, 2.85],
-      [-179.6, 0.14, -21.2, 0.35], [-231.0, 0.14, 57.8, 0.15],
-      [63.5, 0.14, 32.0, -0.25], [-13.0, 0.14, 101.2, 3.0], [119.5, 0.14, -96.2, 0.20], [78.5, 0.14, -136.5, 0.25],
-    ];
-    for (const [cx, cy, cz, rot] of cautionSpots) {
-      const sg = new THREE.Group();
-      sg.position.set(cx, cy, cz);
-      sg.rotation.y = rot;
-      const front = new THREE.Mesh(G.tx(G.box(0.38, 0.64, 0.03), 0, 0.31, 0.10, -0.24, 0, 0), cautionMat);
-      const back = new THREE.Mesh(G.tx(G.box(0.38, 0.64, 0.03), 0, 0.31, -0.10, 0.24, 0, 0), cautionMat);
-      const cap = new THREE.Mesh(G.tx(G.snowBlob(0.19, 0.04, 0.06, Math.abs(Math.floor(cx * 7)), 6, 4), 0, 0.63, 0), M.snow);
-      sg.add(front, back, cap);
-      root.add(sg);
-    }
-
-    // D. Lakeside Red Wooden "冰面危险 · 切勿踏冰" Winter Safety Signs beside frozen Dongpo Lake!
-    const iceWarnMat = new THREE.MeshStandardMaterial({
-      map: T.iceWarnTex(), roughness: 0.55,
-      emissive: "#ffdfb0", emissiveMap: T.iceWarnTex(), emissiveIntensity: 0.22,
-    });
-    const iceSigns = [
-      [-177.2, 0.14, -6.4, 0.25],  // Zhongshan Library South Bridge entrance
-      [-120.0, -0.92, 23.4, -1.45], // East Shore entrance to Hefeng Island bridge
-      [-150.2, 0.12, 89.8, 0.12],  // Dongpo Pavilion lakeside overlook
-    ];
-    const iwPost = [], iwSnow = [];
-    for (let i = 0; i < iceSigns.length; i++) {
-      const [ix, iy, iz, rot] = iceSigns[i];
-      iwPost.push(G.tx(G.cylinder(0.035, 0.04, 1.38, 6), ix, iy + 0.69, iz));
-      const board = new THREE.Mesh(G.box(0.86, 0.58, 0.05), iceWarnMat);
-      board.position.set(ix, iy + 1.24, iz);
-      board.rotation.y = rot;
-      root.add(board);
-      iwSnow.push(G.tx(G.snowBlob(0.45, 0.065, 0.08, 9950 + i, 7, 5), ix, iy + 1.56, iz, 0, rot, 0));
-    }
-    root.add(new THREE.Mesh(G.merge(iwPost), M.darkIron));
-    root.add(new THREE.Mesh(G.merge(iwSnow), M.snow));
-
-    // E. Snow-Caked Overhead Utility Cables with Tiny Hanging Crystal Icicles at East Gate!
-    const cableSnow = [], cableIce = [];
-    const cableHeights = [4.95, 5.45, 5.95];
-    for (let c = 0; c < cableHeights.length; c++) {
-      const pts = [];
-      for (let s = 0; s <= 14; s++) {
-        const u = s / 14;
-        const cx = 150.0 + u * 18.0;
-        const cz = -84.5 + u * 14.0;
-        const sag = Math.sin(u * Math.PI) * 0.36;
-        const cy = cableHeights[c] - sag;
-        pts.push(new THREE.Vector3(cx, cy + 0.025, cz));
-        if (s > 1 && s < 13 && (s + c) % 2 === 0) {
-          const il = 0.12 + rng() * 0.22;
-          cableIce.push(G.tx(G.cone(0.014, il, 4), cx, cy - il * 0.5, cz, Math.PI, 0, 0));
-        }
-      }
-      cableSnow.push(G.tube(pts, 0.032, 5));
-    }
-    root.add(new THREE.Mesh(G.merge(cableSnow), M.snow));
-    root.add(new THREE.Mesh(G.merge(cableIce), M.iceCrystal));
+    // Shoveled snowbanks, loose shovels and standing A-frame/ice signs were
+    // removed so paths, plazas and lake edges stay unobstructed.
 
     // F. Sub-Zero Campus Heating & Canteen Kitchen Exhaust White Steam Plumes!
     //    (Screams freezing outdoor air vs. roaring warm indoor kitchens & dorm hot-water boilers!)
