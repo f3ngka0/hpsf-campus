@@ -4692,11 +4692,20 @@ function __attachRealismShader(mat,mode){
         float rWnL = length(rWn0);
         vRWorldNorm = rWnL > 1e-4 ? (rWn0 / rWnL) : vec3(0.0, 1.0, 0.0);
         ${isFoliageWind?`if (uRWinter > 0.01) {
-          float wSway = sin(uRTime * 2.3 + rWp0.x * 0.35 + rWp0.z * 0.28) * 0.055 + sin(uRTime * 4.1 + rWp0.x * 0.9) * 0.02;
-          float hFac = clamp((rWp0.y - 1.5) / 10.0, 0.0, 1.0);
-          transformed.xyz += uRWindDir * (wSway * hFac * uRWinter);
-          ${isPalmMode?`transformed.y -= uRWinter * 0.22 * hFac * (0.45 + 0.55 * clamp(vRWorldNorm.y, 0.0, 1.0));`:``}
-          rWp0 = modelMatrix * vec4(transformed, 1.0);
+          float wP1 = dot(rWp0.xz, vec2(0.075, 0.058));
+          float wP2 = dot(rWp0.xz, vec2(-0.128, 0.104));
+          float wGust = 0.72 + 0.28 * sin(uRTime * 0.42 + dot(rWp0.xz, vec2(0.018, 0.014)));
+          float wMain = sin(uRTime * 1.15 + wP1) * 0.052 + sin(uRTime * 2.05 + wP2) * 0.014;
+          float wSide = sin(uRTime * 0.86 + wP2 * 0.65 + 1.35) * 0.020;
+          vec2 wDir2 = normalize(uRWindDir.xz + vec2(1e-5));
+          float hFac = smoothstep(0.35, 11.0, rWp0.y);
+          vec3 wDisp = vec3(wDir2.x * wMain - wDir2.y * wSide, 0.0, wDir2.y * wMain + wDir2.x * wSide);
+          wDisp *= wGust * hFac * uRWinter;
+          ${isPalmMode?`wDisp.y -= 0.22 * hFac * (0.45 + 0.55 * clamp(vRWorldNorm.y, 0.0, 1.0)) * uRWinter;`:``}
+          mat3 wM3 = mat3(modelMatrix);
+          vec3 wS2 = max(vec3(dot(wM3[0], wM3[0]), dot(wM3[1], wM3[1]), dot(wM3[2], wM3[2])), vec3(1e-8));
+          transformed += (wDisp * wM3) / wS2;
+          rWp0.xyz += wDisp;
         }`:``}
         vRWorldPos = rWp0.xyz;
       `);
@@ -5194,7 +5203,7 @@ function __ensureTriplanarUV(F,scale=.35){
   F.setAttribute("uv",new Ht(Me,2));
 }
 const __foliageRe=/flora-card|leaf|canopy|frond|bush|hedge|willow|lotus|foliage|pine|banyan|crown|petal|flower|cycad|needle|areca|cycas|sage|olive|moss|croton|variegated|shrub/i;
-const __foliageExclRe=/bark|trunk|stem|wood|pot|soil|earth|bed|curb|wall|brick|stone|rail|sign|board|roof|tile|glass|metal|steel|iron|lamp|pole|water|road|concrete|paver|asphalt|track|court|line|grass|lawn|turf|plaster|terrazzo/i;
+const __foliageExclRe=/bark|trunk|stem|wood|pot|soil|earth|bed|curb|wall|brick|stone|rail|sign|board|roof|tile|glass|metal|steel|iron|lamp|pole|water|road(?!leaf)|concrete|paver|asphalt|track|court|line|grass|lawn|turf|plaster|terrazzo/i;
 const __glassRe=/glass|win|curtain/i;
 const __glassExclRe=/frame|mullion|wood|wing|wall|trim|sill|sign|board|poster|plaque|bar/i;
 const __metalRe=/metal|steel|iron|chrome|silver|gold|brass|alum|pole|hoop/i;
@@ -5203,7 +5212,7 @@ const __barkRe=/bark|trunk|wood|timber|bamboo-stem/i;
 const __glazedRoofRe=/glazed|clay-roof|music-roof|tianhan-roof|hefeng-roof|paifang-roof|old-tile-roof|roof-tilered/i;
 const __grassRe=/grass|lawn|turf|edge-transition-terrain|roadside-green/i;
 const __grassExclRe=/block|paver|stone|glass|metal|sign|wall|roof|tile|leaf|canopy|bush|hedge/i;
-const __groundRe=/concrete|asphalt|paver|paving|stone|brick|rubble|curb|sidewalk|track|court|plaza|walk|path|terrazzo|sand|soil|earth|forecourt|road/i;
+const __groundRe=/concrete|asphalt|paver|paving|stone|brick|rubble|curb|sidewalk|track|court|plaza|walk|path|terrazzo|sand|soil|earth|forecourt|road(?!leaf)/i;
 const __signExclRe=/sign|board|poster|plaque|banner|slogan|mural|led|emblem|title|notice|stele|intro|heritage|kiosk|honor|values|callig|mandarin|lattice|stop|warn|chalk|line|lamp|globe|bulb|flag|stripe|yellow/i;
 const y=.13,x=.49;t.progress("正在生成地形、湖面与绿地区块",.12,3);const A=await dv(ht("/models/campus.glb"),(F,z,ee,de,me)=>t.progress(F,y+x*z,ee,de,me));A.scene.updateMatrixWorld(!0);const w=new Map,C=new Set,I=new Set;for(const F of A.scene.children)_v.includes(F.name)&&F.traverse(z=>{z.isMesh&&C.add(z)});const E=new Set((e.roads||[]).filter(F=>!wh(F)).map(F=>F.id));for(const F of A.scene.children)E.has(F.name)&&F.traverse(z=>{z.isMesh&&I.add(z)});const __smoothRe=/leaf|palm|bark|root|lotus|op13|croton|bush|hedge|canopy|rachis|pine|banyan|frond|crown|trunk|stem|seed|petal|foliage|twig|willow|flower|dp-|cycad|needle|sheath|scar|areca|cycas|sage|olive|moss|variegated|tree/i;
 const __noCastRe=/^(?:water|lake|pond|ground-|line$|track$|asphalt$|paving$|green$|sport-rubber|sport-sand|sport-court|sport-pavers|sport-grass|sport-flag-stone|campus-edge|soil|lotus-leaf|opt-blend|opt-glass-blend)/i;
