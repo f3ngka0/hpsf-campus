@@ -14,6 +14,8 @@ export function findCoincidentFaces(root, nodeName) {
 
   let triangles = 0;
   const buckets = new Map();
+  const exact = new Set();
+  let repeatedFaces = 0;
   for (const prim of prims) {
     const posAcc = prim.getAttribute("POSITION");
     const idxAcc = prim.getIndices();
@@ -34,6 +36,11 @@ export function findCoincidentFaces(root, nodeName) {
       const d = un[0] * a[0] + un[1] * a[1] + un[2] * a[2];
       const centroid = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3];
       const key = `${mat}|${round(un[0])},${round(un[1])},${round(un[2])}|${round(d, 2)}|${round(centroid[0], 2)},${round(centroid[1], 2)},${round(centroid[2], 2)}`;
+      // 厘米级质心桶会把同一小叶片上的不同三角形计在一起。另以实际三个顶点
+      // 比较重复面，循环换序、反向、不同材质也要能查到。
+      const vertices = [a,b,c].map(v => v.join(",")).sort().join("|");
+      if (exact.has(vertices)) repeatedFaces++;
+      exact.add(vertices);
       triangles++;
       buckets.set(key, (buckets.get(key) ?? 0) + 1);
     }
@@ -53,6 +60,7 @@ export function findCoincidentFaces(root, nodeName) {
     triangles,
     planeCentroidBuckets: buckets.size,
     coincidentTriangles: dupTotal,
+    repeatedFaces,
     byMaterial,
   };
 }

@@ -1,6 +1,6 @@
 // tools/scene/regions/sports-complex.mjs
-// Round 6: 体育馆 + 露天舞台 + 东西两侧小房子 + 升旗台与标志性南洋杉 + 400m 标准田径操场 + 西侧第二处单杠沙坑 + 东西共 7 座室外标准篮球场
-// 全部严格按 100+ 张实拍图、红字尺寸标注图与无人机航拍 1:1 重建，按用户要求不做内饰、所有门保持关闭，颜色采用明亮自然日光肉眼校准。
+// 全校实拍复核 02，体育馆、舞台和运动场。估算依据见 docs/photo-rebuild.md。
+import { buildHall, buildAnnexOffice, buildStageRig } from "./sports-hall.mjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as THREE from "three";
@@ -24,6 +24,16 @@ export const REGION = {
     "sports",
   ],
   legacyEdits: [],
+  // 站点旧宿舍网格残留了一株穿入东山墙的乔木和一株紧挨第六棵大王椰的重复树。
+  // 东侧栏杆转角树由本区按 EYkw4 重建。这两株不在当前 east-dorms 源码里。
+  siteClips: [
+    ...["bark","leaf-l","leaf-m","leaf-d"].map(part => ({
+      node:"dorm-broadleaf-"+part, box:[23,35,-9,1.5,-0.2,13],
+    })),
+    ...["trunks","shafts","fronds-light","fronds-mid","fronds-dark"].map(part => ({
+      node:"dorm-palms-"+part, box:[17,26,-0.2,6.95,-0.2,15],
+    })),
+  ],
   legacyClips: [
     // 精确裁剪旧操场、南北球场与旧围栏，不触及南侧排球场(z>60)和东侧摇篮碑区(x>92.5)
     { node: "sports-surfaces", box: [-93.0, 93.5, -130.0, -5.0, -0.5, 25.0] },
@@ -187,10 +197,21 @@ function buildPipeFence(pts, { baseY = 0.08, height = 0.96, midY = 0.54, step = 
       if (i === pts.length - 2 && s === segs - 1) {
         geos.push(G.cylinder(r, r, height, { radialSegments: 7, x: x1, y: baseY, z: z1 }));
       }
-      // 顶横杆 & 中间横杆 & 底横杆
-      geos.push(G.box(r * 1.9, r * 1.9, len + 0.02, { x: xm, y: baseY + height - 0.04, z: zm, rotY }));
-      geos.push(G.box(r * 1.6, r * 1.6, len + 0.02, { x: xm, y: baseY + midY, z: zm, rotY }));
-      geos.push(G.box(r * 1.5, r * 1.5, len + 0.02, { x: xm, y: baseY + 0.22, z: zm, rotY }));
+      const point = (u,v) => [xm+Math.sin(rotY)*u,baseY+v,zm+Math.cos(rotY)*u];
+      const half=len*0.5;
+      const pipe=(points,segments=1)=>geos.push(G.tube(points,r,{tubularSegments:segments,radialSegments:6,tension:0}));
+      pipe([point(-half,0.26),point(half,0.26)]);
+      if (len < 1) {
+        pipe([point(-half,height),point(half,height)]);
+        continue;
+      }
+      for(const d of [-1,1]){
+        pipe([point(d*half,height),point(d*(half-0.14),height)]);
+        pipe([point(d*(half-0.14),height),point(d*(half-0.07),height-0.14),
+          point(d*(half-0.14),midY+0.03),point(d*(half-0.29),midY)],6);
+      }
+      pipe([point(-half+0.14,height),point(half-0.14,height)]);
+      pipe([point(-half+0.29,midY),point(half-0.29,midY)]);
     }
   }
   return mergeGeos(geos);
@@ -200,9 +221,20 @@ function buildPipeFence(pts, { baseY = 0.08, height = 0.96, midY = 0.54, step = 
 
 function makeMaterials(ctx) {
   return {
+    soffit: material(ctx,"spt-soffit",{color:"#d1cbbd",emissive:"#645f58"}),
+    window: material(ctx, "spt-window", {color:"#627879",opacity:0.48,doubleSided:true,roughness:0.27}),
+    iron: material(ctx, "spt-iron", {color:"#343536",metalness:0.28}),
+    alloy: material(ctx, "spt-alloy", {color:"#747876",metalness:0.33}),
+    table: material(ctx, "spt-green-table", {color:"#215c50"}),
+    timber: material(ctx, "spt-timber", {color:"#905937"}),
+    courtGreen: material(ctx, "spt-floor-green", {color:"#568984",roughness:0.56}),
+    courtRed: material(ctx, "spt-floor-red", {color:"#ae5754",roughness:0.54}),
+    slogan: material(ctx,"spt-slogan",{map:SPT("hall-11.jpeg")}),
+    crest: material(ctx, "spt-crest", {map:SPT("hall-7.jpeg")}),
+    motto: material(ctx, "spt-motto", {map:SPT("hall-10.jpeg")}),
     gymWall: material(ctx, "spt-gym-wall", { map: SPT("gym_wall.png"), roughness: 0.88 }),
     gymPlinth: material(ctx, "spt-gym-plinth", { map: SPT("gym_plinth.png"), roughness: 0.90 }),
-    gymRoof: material(ctx, "spt-gym-roof", { map: SPT("gym_roof.png"), roughness: 0.86 }),
+    gymRoof: material(ctx, "spt-gym-roof", { map: SPT("gym_roof.png"), color:"#757173", roughness: 0.86 }),
     gymWinTall: material(ctx, "spt-gym-win-tall", { map: SPT("gym_win_tall.png"), roughness: 0.35, metalness: 0.15 }),
     gymWinHigh: material(ctx, "spt-gym-win-high", { map: SPT("gym_win_high.png"), roughness: 0.55 }),
     gymSignTyk: material(ctx, "spt-gym-sign-tyk", { map: SPT("gym_sign_tyk.png"), roughness: 0.65, wrap: "CLAMP_TO_EDGE" }),
@@ -213,8 +245,10 @@ function makeMaterials(ctx) {
     stagePaver: material(ctx, "spt-stage-paver", { map: SPT("stage_paver.png"), roughness: 0.85 }),
     flagGranite: material(ctx, "spt-flag-granite", { map: SPT("flag_granite.png"), roughness: 0.38, metalness: 0.08 }),
     chinaFlag: material(ctx, "spt-china-flag", { map: SPT("china_flag.png"), roughness: 0.68, doubleSided: true, wrap: "CLAMP_TO_EDGE" }),
-    trackRubber: material(ctx, "spt-track-rubber", { map: SPT("track_rubber.png"), roughness: 0.88 }),
-    trackGrass: material(ctx, "spt-track-grass", { map: SPT("track_grass.png"), roughness: 0.92 }),
+    trackRubber: material(ctx, "spt-track-rubber", { map: SPT("track_rubber.png"), color:"#bcacad", roughness: 0.88 }),
+    faded: material(ctx,"spt-old-stripes",{color:"#d9a89b",opacity:0.46}),
+    dusty: material(ctx,"spt-dust",{map:SPT("sand_pit.png"),opacity:0.39}),
+    trackGrass: material(ctx, "spt-track-grass", { map: SPT("track_grass.png"), color:"#bfc59b", roughness: 0.92 }),
     courtSurface: material(ctx, "spt-court-surf", { map: SPT("court_surface.png"), roughness: 0.80, wrap: "CLAMP_TO_EDGE" }),
     drainGrate: material(ctx, "spt-drain-grate", { map: SPT("drain_grate.png"), roughness: 0.86 }),
     sandPit: material(ctx, "spt-sand-pit", { map: SPT("sand_pit.png"), roughness: 0.95 }),
@@ -238,8 +272,8 @@ function makeMaterials(ctx) {
     hoopBlue: material(ctx, "spt-hoop-blue", { color: "#3d6da8", roughness: 0.42, metalness: 0.32 }),
     hoopOrange: material(ctx, "spt-hoop-orange", { color: "#df602e", roughness: 0.42, metalness: 0.22 }),
     backboardGlass: material(ctx, "spt-bb-glass", { color: "#d8ecee", opacity: 0.55, roughness: 0.18, metalness: 0.1, doubleSided: true }),
-    goalNet: material(ctx, "spt-goal-net", { color: "#eef0ec", opacity: 0.42, roughness: 0.85, doubleSided: true }),
     pipeBrown: material(ctx, "spt-pipe-brown", { color: "#7c6252", roughness: 0.58, metalness: 0.30 }),
+    sago: material(ctx,"spt-sago",{color:"#466333",doubleSided:true}),
     shrubDark: material(ctx, "spt-shrub-dark", { color: "#4e7c44", roughness: 0.86 }),
     pineBark: material(ctx, "spt-pine-bark", { color: "#725b49", roughness: 0.92 }),
     pineLeafA: material(ctx, "spt-pine-leaf-a", { color: "#487442", roughness: 0.84 }),
@@ -251,7 +285,7 @@ function makeMaterials(ctx) {
   };
 }
 
-/* ---------------- 1. 体育馆本体（无内饰、门紧闭、双坡顶、东西遮阳格栅、南「体育馆」红字） ---------------- */
+/* ---------------- 1. 体育馆屋面、端墙及遮阳格栅 ---------------- */
 
 function buildGymnasium(ctx, parent, M) {
   const x0 = -17.4, x1 = 26.8;
@@ -262,15 +296,7 @@ function buildGymnasium(ctx, parent, M) {
   const cz = (zN + zS) * 0.5; // -13.5
   const eaveY = 10.35;
   const ridgeY = 11.70;
-  const plinthH = 0.88;
-
-  // 主体实体盒（封死内部，无内饰）+ 底层勒脚
-  addPart(ctx, parent, "gym-body", worldBox(W, eaveY - plinthH, D, 3.6, 3.6, {
-    x: cx, y: plinthH + (eaveY - plinthH) * 0.5, z: cz,
-  }), M.gymWall);
-  addPart(ctx, parent, "gym-plinth", worldBox(W + 0.16, plinthH, D + 0.16, 2.2, 1.0, {
-    x: cx, y: plinthH * 0.5, z: cz,
-  }), M.gymPlinth);
+  buildHall(ctx,parent,M);
 
   // 缓人字双坡屋顶（脊沿东西向 z = cz，南北两坡各宽 D/2 = 11.9m，坡高 1.35m）
   const halfD = D * 0.5;
@@ -285,6 +311,12 @@ function buildGymnasium(ctx, parent, M) {
   addPart(ctx, parent, "gym-roof-north", worldBox(W + 0.2, roofThick, slopeLen, 4.8, 4.8, {
     x: cx, y: eaveY + rise * 0.5 + 0.08, z: cz - halfD * 0.5, rotX: -slopeAng,
   }), M.gymRoof);
+  // 从室内仰视为浅色混凝土板底，外部是深色防水层。
+  for (const sign of [-1,1]) {
+    addPart(ctx,parent,"gym-soffit-"+sign,worldBox(W-0.72,0.038,Math.hypot(halfD,rise),4,4,{
+      x:cx,y:eaveY+rise/2-0.075,z:cz+sign*halfD/2,rotX:sign*slopeAng,
+    }),M.soffit);
+  }
   // 屋脊压条
   addPart(ctx, parent, "gym-roof-ridge", worldBox(W + 0.25, 0.26, 0.55, 4, 1, {
     x: cx, y: ridgeY + 0.10, z: cz,
@@ -309,106 +341,8 @@ function buildGymnasium(ctx, parent, M) {
   addPart(ctx, parent, "gym-parapet-s", worldBox(W + 0.36, 0.48, 0.42, 4, 1, { x: cx, y: eaveY + 0.16, z: zS + 0.06 }), M.lightGrey);
   addPart(ctx, parent, "gym-parapet-n", worldBox(W + 0.36, 0.48, 0.42, 4, 1, { x: cx, y: eaveY + 0.16, z: zN - 0.06 }), M.lightGrey);
 
-  // 南立面 & 北立面 9 跨壁柱 + 水平过梁 + 3 层立面窗
-  const bays = 9;
-  const bayW = W / bays; // ~4.91m
-  const pilasters = [];
-  const winTallGeos = [];
-  const winHighGeos = [];
-  const trimGeos = [];
-
-  for (let i = 0; i <= bays; i++) {
-    const px = x0 + i * bayW;
-    // 南立面壁柱（从地坪直达檐口）
-    pilasters.push(worldBox(0.46, eaveY, 0.36, 2, 2, { x: px, y: eaveY * 0.5, z: zS + 0.10 }));
-    // 北立面壁柱
-    pilasters.push(worldBox(0.46, eaveY, 0.36, 2, 2, { x: px, y: eaveY * 0.5, z: zN - 0.10 }));
-  }
-  // 南北水平腰线（4.0m 与 7.75m 处）
-  trimGeos.push(
-    worldBox(W + 0.28, 0.32, 0.24, 4, 1, { x: cx, y: 4.00, z: zS + 0.08 }),
-    worldBox(W + 0.28, 0.34, 0.24, 4, 1, { x: cx, y: 7.75, z: zS + 0.08 }),
-    worldBox(W + 0.28, 0.32, 0.24, 4, 1, { x: cx, y: 4.00, z: zN - 0.08 }),
-    worldBox(W + 0.28, 0.34, 0.24, 4, 1, { x: cx, y: 7.75, z: zN - 0.08 }),
-  );
-
-  for (let b = 0; b < bays; b++) {
-    const bx = x0 + (b + 0.5) * bayW;
-    const isCenter3 = (b >= 3 && b <= 5);
-    // 南立面底层窗（左右各 3 跨为多格大窗，中间 3 跨是门廊大厅入口）
-    if (!isCenter3) {
-      winTallGeos.push(wallPanel(3.55, 2.80, { x: bx, y: 2.38, z: zS + 0.04, facing: "z+" }));
-      trimGeos.push(worldBox(3.75, 0.14, 0.26, 2, 1, { x: bx, y: 0.96, z: zS + 0.10 }));
-    }
-    // 南立面中层窗（全部 9 跨）
-    winTallGeos.push(wallPanel(3.55, 3.05, { x: bx, y: 5.82, z: zS + 0.04, facing: "z+" }));
-    // 南立面上层倾斜百叶通气窗（全部 9 跨，中间 3 跨上方挂「体育馆」红字牌，故文字放在 7.95..9.15 过梁带上，高窗缩在后上方或左右6跨）
-    if (!isCenter3) {
-      winHighGeos.push(wallPanel(3.55, 1.48, { x: bx, y: 8.85, z: zS + 0.04, facing: "z+" }));
-    } else {
-      // 中间 3 跨在红字上方也保留窄高窗带，完全对齐 EaUw4 / EY0w4
-      winHighGeos.push(wallPanel(3.55, 0.72, { x: bx, y: 9.55, z: zS + 0.04, facing: "z+" }));
-    }
-
-    // 北立面（中间 3 跨贴露天舞台背后，左右各 3 跨完全外露）
-    if (!isCenter3) {
-      winTallGeos.push(wallPanel(3.55, 3.05, { x: bx, y: 5.82, z: zN - 0.04, facing: "z-" }));
-      winHighGeos.push(wallPanel(3.55, 1.48, { x: bx, y: 8.85, z: zN - 0.04, facing: "z-" }));
-      // 最外侧靠东西角底层窗（未被小房子挡住的局部）
-      if (b === 0 || b === 8) {
-        winTallGeos.push(wallPanel(3.35, 2.75, { x: bx, y: 2.35, z: zN - 0.04, facing: "z-" }));
-      }
-    }
-  }
-
-  addPart(ctx, parent, "gym-pilasters", mergeGeos(pilasters), M.gymWall);
-  addPart(ctx, parent, "gym-trims", mergeGeos(trimGeos), M.lightGrey);
-  addPart(ctx, parent, "gym-wins-tall", mergeGeos(winTallGeos), M.gymWinTall);
-  addPart(ctx, parent, "gym-wins-high", mergeGeos(winHighGeos), M.gymWinHigh);
-
-  // 南立面正中「体  育  馆」大红立体标牌（横跨中间 3 跨，清晰锐利）
-  addTextPlane(ctx, parent, "gym-sign-tyk", {
-    x: cx, y: 8.48, z: zS + 0.09, w: bayW * 2.92, h: 1.38, facing: "z+", mat: M.gymSignTyk, offset: 0.02,
-  });
-
-  // 南大门门廊挑檐雨棚 + 紧闭白色多扇折叠金属大门（不做内饰，全部关严！）
-  const porchW = bayW * 3.02; // 14.8m
-  const porchD = 1.65;
-  addPart(ctx, parent, "gym-porch-canopy", worldBox(porchW, 0.46, porchD, 3, 1, {
-    x: cx, y: 3.92, z: zS + porchD * 0.5 - 0.05,
-  }), M.lightGrey);
-  // 门廊底面略微退后两级台阶（紧贴鹅卵石路北缘，不挡路）
-  addPart(ctx, parent, "gym-porch-step1", worldBox(porchW - 0.4, 0.16, 0.72, 3, 1, {
-    x: cx, y: 0.08, z: zS + 0.28,
-  }), M.lightGrey);
-  addPart(ctx, parent, "gym-porch-step2", worldBox(porchW - 0.8, 0.16, 0.42, 3, 1, {
-    x: cx, y: 0.24, z: zS + 0.12,
-  }), M.lightGrey);
-  // 门廊中央 4 扇紧闭白灰金属折叠大门 + 两侧立框与关闭小门
-  const doorGeos = [];
-  const doorFrameGeos = [];
-  doorFrameGeos.push(
-    worldBox(6.8, 0.20, 0.24, 2, 1, { x: cx, y: 3.38, z: zS + 0.08 }),
-    worldBox(0.22, 3.15, 0.24, 2, 1, { x: cx - 3.32, y: 1.82, z: zS + 0.08 }),
-    worldBox(0.22, 3.15, 0.24, 2, 1, { x: cx + 3.32, y: 1.82, z: zS + 0.08 }),
-  );
-  // 4 扇关闭门板（带竖缝）
-  for (let d = 0; d < 4; d++) {
-    const dx = cx - 2.38 + d * 1.58;
-    doorGeos.push(worldBox(1.50, 3.02, 0.10, 1.5, 2.5, { x: dx, y: 1.78, z: zS + 0.06 }));
-  }
-  // 门廊左右两侧各一扇紧闭窗户
-  const sidePorchWins = [
-    wallPanel(2.65, 2.35, { x: cx - 5.15, y: 2.25, z: zS + 0.04, facing: "z+" }),
-    wallPanel(2.65, 2.35, { x: cx + 5.15, y: 2.25, z: zS + 0.04, facing: "z+" }),
-  ];
-  addPart(ctx, parent, "gym-south-door-frames", mergeGeos(doorFrameGeos), M.midGrey);
-  addPart(ctx, parent, "gym-south-doors-closed", mergeGeos(doorGeos), M.whiteClean);
-  addPart(ctx, parent, "gym-porch-side-wins", mergeGeos(sidePorchWins), M.gymWinTall);
-
   // 东西山墙标志性建筑立面：7 组大型水泥凸出竖向遮阳格栅翼板（EV0w4 / Eakw4 / EZ0w4 实拍！）
   const finGeos = [];
-  const louverWinGeos = [];
   const finCount = 7;
   const finSpan = 13.8; // 居中分布
   const finStep = finSpan / finCount;
@@ -433,7 +367,6 @@ function buildGymnasium(ctx, parent, M) {
           const ly = finY - finH * 0.36 + lv * (finH * 0.24);
           finGeos.push(worldBox(finD * 0.68, 0.10, finStep - 0.22, 1, 1, { x: wx + side * (finD * 0.34), y: ly, z: wcz }));
         }
-        louverWinGeos.push(wallPanel(finStep - 0.24, finH - 0.16, { x: wx + side * 0.05, y: finY, z: wcz, facing }));
       }
     }
     // 山墙两侧竖向通高结构装饰肋柱（放在黑板报之外不遮挡宣传栏）
@@ -442,7 +375,6 @@ function buildGymnasium(ctx, parent, M) {
     }
   }
   addPart(ctx, parent, "gym-gable-fins", mergeGeos(finGeos), M.gymWall);
-  addPart(ctx, parent, "gym-gable-louver-wins", mergeGeos(louverWinGeos), M.gymWinHigh);
 
   // 西山墙彩色校园黑板报/宣传栏（EVkw4 / EV0w4，靠南半段墙根，居中于两根肋柱之间）+ 东山墙 3 块蓝色公告牌（EZ0w4）
   addTextPlane(ctx, parent, "gym-west-boards", {
@@ -462,20 +394,19 @@ function buildStageAndAnnexes(ctx, parent, M) {
   const stW = stX1 - stX0;
   const stD = stZS - stZN;
   const stCZ = (stZN + stZS) * 0.5;
-  const stH = 9.70;
+  const stH = 12.12; // 0426 正面额墙略高于馆檐，假定正面宽 20 m
   const deckY = 1.05; // 实测 ETkpz/EUkpz: 基座高 100cm + 台唇厚约 10cm -> 台面约 1.05m
   const wallT = 0.44; // 实测 EUEpz: 侧壁前柱厚 44cm
-  const pierFrontW = 2.15; // 正面台口左右方墩宽（含侧壁）
-  const openW = stW - pierFrontW * 2; // 15.7m 净台口宽
-  const openH = 6.10; // 台口净高（1.05 -> 7.15）
+  const pierFrontW = 2.45; // 正面台口左右方墩宽（含侧壁）
+  const openH = 7.42; // 台口高宽比约 0.47
 
   // ---------- A) 露天舞台主体 ----------
   // 1) 底层灰色水刷石实心台基（实测高 1.00m）+ 略向外微弧/平齐的浅灰水泥台面（y=1.05）
   addPart(ctx, parent, "stage-deck-base", worldBox(stW, deckY - 0.08, stD, 3.0, 1.2, {
     x: cx, y: (deckY - 0.08) * 0.5, z: stCZ,
   }), M.gymPlinth);
-  addPart(ctx, parent, "stage-floor", worldBox(stW - 0.12, 0.12, stD + 0.22, 3.0, 3.0, {
-    x: cx, y: deckY - 0.02, z: stCZ - 0.10,
+  addPart(ctx, parent, "stage-floor", worldBox(stW - 0.12, 0.16, stD + 0.22, 3.0, 3.0, {
+    x: cx, y: deckY - 0.08, z: stCZ - 0.10,
   }), M.lightGrey);
 
   // 2) 台口正面左右厚实门墩（宽 2.15m，沿 Z 仅占北前缘 2.10m，不堵侧面通道！EUkpz 实测 210cm！）
@@ -487,10 +418,10 @@ function buildStageAndAnnexes(ctx, parent, M) {
     x: stX1 - pierFrontW * 0.5, y: deckY + openH * 0.5, z: stZN + frontPierD * 0.5,
   }), M.gymWall);
 
-  // 3) 舞台西侧墙（x = stX0 + 0.22，真挖空：靠北 1.25m×2.10m 敞开通道门洞 + 往南 2 扇透光大格窗！绝不堵楼梯！）
+  // 3) 舞台西侧墙（x = stX0 + 0.22，真挖空：靠北 1.20m×2.10m 敞开通道门洞 + 往南 2 扇透光大格窗！绝不堵楼梯！）
   //    Z 分布（从北到南，总长 stZN+2.10=-35.10 到 stZS=-25.40 共 9.70m）：
-  //      - [-35.10, -33.80] (宽 1.30m)：敞开通道门洞（y = deckY .. deckY+2.10 空洞！上方 y = deckY+2.10..deckY+openH 封墙）
-  //      - [-33.80, -32.75] (宽 1.05m)：窗间实心墙柱（全高）
+  //      - [-35.10, -33.90] (宽 1.20m)：敞开通道门洞（y = deckY .. deckY+2.10 空洞！上方 y = deckY+2.10..deckY+openH 封墙）
+  //      - [-33.90, -32.75] (宽 1.05m)：窗间实心墙柱（全高）
   //      - [-32.75, -31.15] (宽 1.60m)：北透光大窗（窗台 y=deckY..deckY+1.05 实墙；窗洞 y=deckY+1.05..deckY+3.65；窗上实墙）
   //      - [-31.15, -30.00] (宽 1.15m)：窗间实心墙柱（全高）
   //      - [-30.00, -28.45] (宽 1.55m)：南透光大窗（窗台+窗洞+窗上实墙）
@@ -506,9 +437,9 @@ function buildStageAndAnnexes(ctx, parent, M) {
   };
   const topY = deckY + openH;
   // 门洞上方过梁墙
-  addWallStrip(wWallParts, wx, deckY + 2.10, topY, -35.10, -33.80);
+  addWallStrip(wWallParts, wx, deckY + 2.10, topY, -35.10, -33.90);
   // 窗间全高墙柱
-  addWallStrip(wWallParts, wx, deckY, topY, -33.80, -32.75);
+  addWallStrip(wWallParts, wx, deckY, topY, -33.90, -32.75);
   addWallStrip(wWallParts, wx, deckY, topY, -31.15, -30.00);
   addWallStrip(wWallParts, wx, deckY, topY, -28.45, stZS);
   // 2 扇透光大窗上下墙 + 窗框细格条（真正镂空可透视外面篮球场和体育协会小房！）
@@ -542,29 +473,19 @@ function buildStageAndAnnexes(ctx, parent, M) {
     wallPanel(1.30, 1.30, { x: ex - wallT * 0.5 - 0.02, y: deckY + 1.85, z: -29.2, facing: "x-" }),
   ]), M.winGreen);
 
-  // 5) 舞台后墙（整面干净平整白灰墙，带 3 根浅竖肋分格条，按 DJI_0426_f1 / ET0w4 实拍——没有后门！）
+  // 5) 舞台后墙（整面白灰墙，按 DJI_0426_f1 / ET0w4 实拍——没有后门！）
   addPart(ctx, parent, "stage-back-wall", worldBox(stW - wallT * 2, openH, 0.55, 3.2, 3.2, {
     x: cx, y: deckY + openH * 0.5, z: stZS - 0.28,
   }), M.whiteClean);
-  const backRibs = [];
-  for (const rx of [cx - 4.8, cx, cx + 4.8]) {
-    backRibs.push(G.box(0.14, openH - 0.2, 0.12, { x: rx, y: deckY + openH * 0.5, z: stZS - 0.58 }));
-  }
-  addPart(ctx, parent, "stage-back-ribs", mergeGeos(backRibs), M.lightGrey);
+  buildStageRig(ctx,parent,M,topY,deckY);
 
-  // 6) 顶部厚实额墙、顶棚井字梁与平顶（y = 7.15..9.70）
+  // 额墙与平顶，横向灯架悬在顶板下方。
   addPart(ctx, parent, "stage-top-fascia", worldBox(stW + 0.12, stH - topY, stD + 0.12, 3.5, 2.5, {
     x: cx, y: topY + (stH - topY) * 0.5, z: stCZ,
   }), M.gymWall);
   const ceilBeams = [
     worldBox(stW - wallT * 2, 0.08, stD - 0.4, 3, 3, { x: cx, y: topY - 0.02, z: stCZ }),
   ];
-  for (let b = -1; b <= 1; b++) {
-    ceilBeams.push(worldBox(0.24, 0.30, stD - 1.2, 2, 1, { x: cx + b * 4.4, y: topY - 0.15, z: stCZ }));
-  }
-  for (let r = 0; r < 3; r++) {
-    ceilBeams.push(worldBox(stW - wallT * 2, 0.26, 0.24, 2, 1, { x: cx, y: topY - 0.13, z: stZN + 2.4 + r * 3.0 }));
-  }
   addPart(ctx, parent, "stage-ceiling-beams", mergeGeos(ceilBeams), M.stageCeil);
   addPart(ctx, parent, "stage-roof", worldBox(stW - 0.3, 0.22, stD - 0.3, 4.5, 4.5, {
     x: cx, y: stH + 0.08, z: stCZ,
@@ -596,10 +517,10 @@ function buildStageAndAnnexes(ctx, parent, M) {
     const sx = side < 0 ? stX0 : stX1;
     const facing = side < 0 ? "x-" : "x+";
     for (const lz of [-33.0, -30.0]) {
-      sideLouverBacks.push(wallPanel(1.95, 1.45, { x: sx + side * 0.04, y: 8.35, z: lz, facing }));
+      sideLouverBacks.push(wallPanel(1.95, 1.45, { x: sx + side * 0.08, y: topY + 1.18, z: lz, facing }));
       for (let lv = 0; lv < 5; lv++) {
         sideLouverGeos.push(worldBox(0.32, 0.08, 1.98, 1, 1, {
-          x: sx + side * 0.16, y: 7.75 + lv * 0.30, z: lz,
+          x: sx + side * 0.16, y: topY + 0.58 + lv * 0.30, z: lz,
         }));
       }
     }
@@ -610,16 +531,16 @@ function buildStageAndAnnexes(ctx, parent, M) {
   // ---------- B) 舞台西侧唯一实拍楼梯（贴舞台西外墙，由南往北上平台，直通西敞开门洞！EUkpz 红字尺寸 1:1！） ----------
   // 紧贴 x ∈ [-6.60, -5.30]（宽 1.30m）：
   //   - 南段 z ∈ [-33.10, -31.24]（长 1.86m）：6 级踏步由南向北步步升高（y: 0.14 -> 1.05m），西侧带斜三角形实心灰栏板
-  //   - 北段平台 z ∈ [-35.10, -33.10]（长 2.00m）：顶面 y = 1.05m 齐平舞台台面，正对西壁敞开门洞 [-35.10, -33.80]！
+  //   - 北段平台 z ∈ [-35.10, -33.10]（长 2.00m）：顶面 y = 1.05m 齐平舞台台面，正对西壁敞开门洞 [-35.10, -33.90]！
   //   - 平台西侧与北侧加 0.90m 高灰白实心护栏半墙（EUEpz 透过门洞可见的矮挡墙！）
   const wStairGeos = [];
   const wStairW = 1.30, wStairCX = stX0 - wStairW * 0.5;
   for (let s = 0; s < 6; s++) {
-    const sh = (s + 1) * (deckY / 6);
-    const sz = -31.38 - s * 0.30; // 从南 (-31.38) 向北 (-32.88) 升高
+    const sh = 0.14 + (s + 1) * ((deckY - 0.14) / 6);
+    const sz = -31.38 - s * 0.305; // 从南 (-31.38) 向北 (-32.88) 升高
     wStairGeos.push(worldBox(wStairW, sh, 0.32, 1.5, 1.0, { x: wStairCX, y: sh * 0.5, z: sz }));
   }
-  // 顶部平台（精确对接西壁敞开门洞 [-35.10, -33.80]！）
+  // 顶部平台（精确对接西壁敞开门洞 [-35.10, -33.90]！）
   wStairGeos.push(worldBox(wStairW, deckY, 2.05, 2.0, 1.0, { x: wStairCX, y: deckY * 0.5, z: -34.08 }));
   // 平台北侧封边半墙（齐平舞台前墩）+ 西侧护栏半墙 + 南段斜边栏板（用多段阶梯式近似干净斜坡，无穿模）
   wStairGeos.push(worldBox(wStairW, 0.92, 0.18, 1.5, 1.0, { x: wStairCX, y: deckY + 0.46, z: -35.02 }));
@@ -662,12 +583,12 @@ function buildStageAndAnnexes(ctx, parent, M) {
   const eStairCZ = (eStairZ0 + eStairZ1) * 0.5;
   // 东段 6 级水泥踏步（从东 x=18.25 向西 x=16.05 步步升高）
   for (let s = 0; s < 6; s++) {
-    const sh = (s + 1) * (deckY / 6);
-    const sx = 18.18 - s * 0.36;
-    eStairGeos.push(worldBox(0.38, sh, eStairW, 1.5, 1.0, { x: sx, y: sh * 0.5, z: eStairCZ }));
+    const sh = 0.14 + (s + 1) * ((deckY - 0.14) / 6);
+    const sx = 18.36 - (s+0.5) * 2.30/6;
+    eStairGeos.push(worldBox(2.30/6, sh, eStairW, 1.5, 1.0, { x: sx, y: sh * 0.5, z: eStairCZ }));
   }
   // 西段平台（x ∈ [14.70, 16.08]，长 1.38m，顶面 y=1.05 严丝合缝通向东壁敞开门洞！）
-  eStairGeos.push(worldBox(1.40, deckY, eStairW, 1.5, 1.0, { x: 15.40, y: deckY * 0.5, z: eStairCZ }));
+  eStairGeos.push(worldBox(1.36, deckY, eStairW, 1.5, 1.0, { x: 15.38, y: deckY * 0.5, z: eStairCZ }));
   addPart(ctx, parent, "stage-east-stairs", mergeGeos(eStairGeos), M.gymPlinth);
 
   // 操场北侧标志性纯白斜三角形实心栏板墙（ETkpz / BSVB1 / DJI_0426_f1 1:1 轮廓！）
@@ -696,8 +617,7 @@ function buildStageAndAnnexes(ctx, parent, M) {
   const awX0 = -16.2, awX1 = stX0, awZN = -30.0, awZS = -25.4;
   const awW = awX1 - awX0, awD = awZS - awZN, awH = 3.55;
   const awCX = (awX0 + awX1) * 0.5, awCZ = (awZN + awZS) * 0.5;
-  addPart(ctx, parent, "annex-w-body", worldBox(awW, awH, awD, 3.0, 2.5, { x: awCX, y: awH * 0.5, z: awCZ }), M.gymWall);
-  addPart(ctx, parent, "annex-w-plinth", worldBox(awW + 0.10, 0.60, awD + 0.10, 2, 1, { x: awCX, y: 0.30, z: awCZ }), M.gymPlinth);
+  buildAnnexOffice(ctx,parent,M);
   addPart(ctx, parent, "annex-w-roof", worldBox(awW + 0.42, 0.24, awD + 0.42, 3, 3, { x: awCX, y: awH + 0.10, z: awCZ }), M.lightGrey);
 
   // 西小房北立面：「合浦师范学校 体育协会」金色牌匾 + 6 块俱乐部牌 + 紧闭灰色双开门（EcGFOC / DJI_0426_f1 1:1！）
@@ -731,8 +651,8 @@ function buildStageAndAnnexes(ctx, parent, M) {
     x: 20.8, y: 0.07, z: -34.6,
   }), M.stagePaver);
   // 舞台前沿与跑道之间淡砖红色铺砖镶边带（DJI_0426_f1 / ETkpz 实拍！）
-  addPart(ctx, parent, "stage-front-redpave", worldBox(27.0, 0.142, 1.55, 2.0, 1.5, {
-    x: 4.7, y: 0.071, z: -39.0,
+  addPart(ctx, parent, "stage-front-redpave", worldBox(20.0, 0.142, 2.60, 2.0, 1.5, {
+    x: 4.7, y: 0.071, z: -38.48,
   }), M.flagGranite);
   // 东侧方砖广场标志性不锈钢立式垃圾桶（BTVB1 / EZUw4 实拍！）
   addPart(ctx, parent, "stage-east-bin", mergeGeos([
@@ -795,11 +715,12 @@ function buildLandmarkAraucaria(ctx, parent, name, x, z, baseY, totalH, M) {
   }), M.pineBark);
 
   const layerA = [], layerB = [];
-  const tiers = 15;
+  const branchesGeo = [];
+  const tiers = 20;
   for (let t = 0; t < tiers; t++) {
     const f = t / (tiers - 1); // 0 bottom -> 1 top
     const ty = baseY + 3.1 + f * (totalH - 3.6);
-    const tierR = (1 - f * 0.84) * 3.1 + 0.42;
+    const tierR = ((1-f*0.89)*2.68+0.33) * (0.96+0.12*Math.sin(t*1.8));
     const branches = Math.max(5, Math.round(9 - f * 4));
     const phase = t * 0.72;
     for (let b = 0; b < branches; b++) {
@@ -807,10 +728,11 @@ function buildLandmarkAraucaria(ctx, parent, name, x, z, baseY, totalH, M) {
       const dist = tierR * (0.58 + rng() * 0.28);
       const bx = x + Math.cos(a) * dist;
       const bz = z + Math.sin(a) * dist;
-      const blobR = (0.68 - f * 0.34) * (0.85 + rng() * 0.32);
+      branchesGeo.push(G.tube([[x,ty-0.24,z],[bx,ty,bz]],0.049-f*0.026,{radialSegments:5,tubularSegments:1}));
+      const blobR = (0.72 - f * 0.38) * (0.85 + rng() * 0.32);
       const g = organicFoliageGeo(blobR, {
         x: bx, y: ty + (rng() - 0.5) * 0.28, z: bz,
-        scaleX: 1.35, scaleY: 0.44, scaleZ: 1.35, amp: 0.28, seed: 6300 + t * 31 + b * 7, detail: 1,
+        scaleX: 1.25, scaleY: 0.70, scaleZ: 1.25, amp: 0.42, seed: 6300 + t * 31 + b * 7, detail: 1,
       });
       (t % 2 === 0 ? layerA : layerB).push(g);
     }
@@ -823,11 +745,12 @@ function buildLandmarkAraucaria(ctx, parent, name, x, z, baseY, totalH, M) {
   layerB.push(organicFoliageGeo(0.52, {
     x, y: baseY + totalH - 0.1, z, scaleX: 0.7, scaleY: 1.6, scaleZ: 0.7, amp: 0.20, seed: 6999, detail: 1,
   }));
+  addPart(ctx,parent,`${name}-branches`,mergeGeos(branchesGeo),M.pineBark);
   addPart(ctx, parent, `${name}-leaf-a`, mergeGeos(layerA), M.pineLeafA);
   addPart(ctx, parent, `${name}-leaf-b`, mergeGeos(layerB), M.pineLeafB);
 }
 
-/* ---------------- 3. 400m 标准田径操场 + 中央矩形足球场 + 跳远沙坑/铅球圈 + 西侧第二沙坑 + 围栏灯柱 ---------------- */
+/* ---------------- 3. 运动场、投掷圈与沿线设施 ---------------- */
 
 function buildSportsTrackAndField(ctx, parent, M) {
   // 精确对齐旧 GLB (X:[-85.0, 92.0], Z:[-127.5, -40.5]) & 标注总图 (177m × 87m) & east-corridor 东弧护栏
@@ -843,101 +766,71 @@ function buildSportsTrackAndField(ctx, parent, M) {
   const outerPts = stadiumPoints(xL, xR, cz, R_out, 38);
   addPart(ctx, parent, "track-rubber-base", flatPoly(outerPts, 0.0, 0.125, 6.0), M.trackRubber);
 
-  // 2) 6 条标准跑道白色分道线（7 条闭合椭圆形白线，y = 0.132）
-  const lineGeos = [];
-  for (let l = 0; l <= lanes; l++) {
-    const r = R_in + l * laneW;
-    lineGeos.push(ribbonAlong(stadiumPoints(xL, xR, cz, r, 40), l === 0 || l === lanes ? 0.14 : 0.09, 0.132, true));
+  // 0318/0972 可见褪色的分道线。未见球场中圈、禁区或贯通白线。
+  const lines = [];
+  for(let i=0;i<=lanes;i++) {
+    lines.push(ribbonAlong(stadiumPoints(xL,xR,cz,R_in+i*laneW-0.07,64),0.044,0.136,true));
   }
-  // 终点线 & 起跑横线（南直道偏西与偏东）
-  for (const sx of [-41.5, 48.5, 3.5]) {
-    lineGeos.push(G.box(0.14, 0.01, R_out - R_in, { x: sx, y: 0.133, z: cz + (R_in + R_out) * 0.5 }));
-    lineGeos.push(G.box(0.14, 0.01, R_out - R_in, { x: sx, y: 0.133, z: cz - (R_in + R_out) * 0.5 }));
+  addPart(ctx,parent,"worn-lanes",mergeGeos(lines),M.faded);
+  const halfGrass = R_in-0.16;
+  addPart(ctx,parent,"soccer-turf",worldBox(xR-xL,0.052,halfGrass*2,10.3,9.7,{
+    x:cx,y:0.139,z:cz,
+  }),M.trackGrass);
+
+  // 0437_f4、0318_f4、BVE50：西弧内侧是两块扇形草皮，中间留一条红色通道。
+  for (const side of [-1,1]) {
+    const patch = [[xL-7.2,cz+side*0.86]];
+    for (let i=0;i<=24;i++) {
+      const a=0.024+i*0.51/24;
+      patch.push([xL-halfGrass*Math.cos(a),cz+side*halfGrass*Math.sin(a)]);
+    }
+    addPart(ctx,parent,"grass-sector-"+side,flatPoly(patch,0.11,0.159,8.9),M.trackGrass);
   }
 
-  // 3) 中央矩形天然草坪足球场（100% 还原实拍！仅中间矩形为绿草，东西两头半圆留红塑胶！y_top=0.165 彻底遮盖一切旧底层水印）
-  const gW = 90.0, gD = 64.0;
-  addPart(ctx, parent, "soccer-turf", worldBox(gW, 0.06, gD, 11.25, 11.25, {
-    x: cx, y: 0.135, z: cz,
-  }), M.trackGrass);
-
-  // 足球场全套白色标线（y = 0.172）
-  const fx0 = cx - gW * 0.5 + 1.2, fx1 = cx + gW * 0.5 - 1.2;
-  const fz0 = cz - gD * 0.5 + 1.2, fz1 = cz + gD * 0.5 - 1.2;
-  const fw = fx1 - fx0, fd = fz1 - fz0;
-  const flY = 0.172;
-  // 外边界 + 中线
-  lineGeos.push(
-    G.box(fw, 0.008, 0.14, { x: cx, y: flY, z: fz0 }),
-    G.box(fw, 0.008, 0.14, { x: cx, y: flY, z: fz1 }),
-    G.box(0.14, 0.008, fd, { x: fx0, y: flY, z: cz }),
-    G.box(0.14, 0.008, fd, { x: fx1, y: flY, z: cz }),
-    G.box(0.14, 0.008, fd, { x: cx, y: flY, z: cz }),
-  );
-  // 中圈（半径 8.8m）
-  const ccPts = [];
-  for (let i = 0; i < 36; i++) {
-    const a = (i / 36) * Math.PI * 2;
-    ccPts.push([cx + Math.cos(a) * 8.8, cz + Math.sin(a) * 8.8]);
+  // BVU50 可见白色门框和斜撑，未挂网。横管以中点为基准，避免旋转后偏移半根。
+  const frames=[];
+  function tube(a,b,r=0.046) {
+    frames.push(G.tube([a,b],r,{radialSegments:8,tubularSegments:1}));
   }
-  lineGeos.push(ribbonAlong(ccPts, 0.14, flY, true));
-  // 东西两端大禁区（深 14.5m × 宽 34.0m）与小禁区（深 5.2m × 宽 16.0m）
-  for (const [bx, dir] of [[fx0, 1], [fx1, -1]]) {
-    lineGeos.push(
-      G.box(14.5, 0.008, 0.14, { x: bx + dir * 7.25, y: flY, z: cz - 17.0 }),
-      G.box(14.5, 0.008, 0.14, { x: bx + dir * 7.25, y: flY, z: cz + 17.0 }),
-      G.box(0.14, 0.008, 34.0, { x: bx + dir * 14.5, y: flY, z: cz }),
-      G.box(5.2, 0.008, 0.14, { x: bx + dir * 2.6, y: flY, z: cz - 8.0 }),
-      G.box(5.2, 0.008, 0.14, { x: bx + dir * 2.6, y: flY, z: cz + 8.0 }),
-      G.box(0.14, 0.008, 16.0, { x: bx + dir * 5.2, y: flY, z: cz }),
-    );
+  for(const [x,d] of [[xL,-1],[xR,1]]) {
+    const rear=x+d*1.72;
+    for (const z of [cz-3.66,cz+3.66]) {
+      tube([x,0.15,z],[x,2.6,z],0.058);
+      tube([x,2.58,z],[rear,0.18,z],0.036);
+      tube([x,0.18,z],[rear,0.18,z],0.038);
+    }
+    tube([x,2.6,cz-3.71],[x,2.6,cz+3.71],0.058);
+    tube([rear,0.18,cz-3.66],[rear,0.18,cz+3.66],0.038);
   }
-  addPart(ctx, parent, "track-and-soccer-lines", mergeGeos(lineGeos), M.lineWhite);
+  addPart(ctx,parent,"soccer-frames",mergeGeos(frames),M.poleWhite);
 
-  // 4) 东西两座白色 11 人制标准足球球门（宽 7.32m × 高 2.44m × 后深 1.8m，带半透明球网）
-  const goalFrames = [], goalNets = [];
-  for (const [gx, dir] of [[fx0, -1], [fx1, 1]]) {
-    const gw = 7.32, gh = 2.44, gd = 1.85;
-    // 前门柱与横梁
-    goalFrames.push(
-      G.cylinder(0.06, 0.06, gh, { x: gx, y: 0.15, z: cz - gw * 0.5, radialSegments: 10 }),
-      G.cylinder(0.06, 0.06, gh, { x: gx, y: 0.15, z: cz + gw * 0.5, radialSegments: 10 }),
-      G.cylinder(0.06, 0.06, gw + 0.12, { x: gx, y: 0.15 + gh, z: cz, rotX: Math.PI / 2, radialSegments: 10 }),
-      // 后地梁与斜撑
-      G.cylinder(0.04, 0.04, gw, { x: gx + dir * gd, y: 0.19, z: cz, rotX: Math.PI / 2, radialSegments: 8 }),
-      G.cylinder(0.04, 0.04, gd, { x: gx + dir * gd * 0.5, y: 0.19, z: cz - gw * 0.5, rotZ: Math.PI / 2, radialSegments: 8 }),
-      G.cylinder(0.04, 0.04, gd, { x: gx + dir * gd * 0.5, y: 0.19, z: cz + gw * 0.5, rotZ: Math.PI / 2, radialSegments: 8 }),
-      G.cylinder(0.038, 0.038, Math.hypot(gd, gh), {
-        x: gx + dir * gd * 0.5, y: 0.15 + gh * 0.5, z: cz - gw * 0.5, rotZ: dir * Math.atan2(gd, gh), radialSegments: 8,
-      }),
-      G.cylinder(0.038, 0.038, Math.hypot(gd, gh), {
-        x: gx + dir * gd * 0.5, y: 0.15 + gh * 0.5, z: cz + gw * 0.5, rotZ: dir * Math.atan2(gd, gh), radialSegments: 8,
-      }),
-    );
-    // 半透明白球网（背网 + 两侧网 + 顶网）
-    goalNets.push(
-      G.box(0.04, gh * 0.96, gw, { x: gx + dir * gd * 0.72, y: 0.15 + gh * 0.48, z: cz, rotZ: dir * 0.38 }),
-      G.box(gd * 0.85, gh * 0.85, 0.04, { x: gx + dir * gd * 0.45, y: 0.15 + gh * 0.44, z: cz - gw * 0.5 }),
-      G.box(gd * 0.85, gh * 0.85, 0.04, { x: gx + dir * gd * 0.45, y: 0.15 + gh * 0.44, z: cz + gw * 0.5 }),
-    );
+  // 0437_f4 与 0967_f4：两处沙坑都在西半圆，长边南北向。
+  // BU050 注记 6×3、离草边 1 m、端距 4 m。东半圆 0458_f3 只有散沙磨斑。
+  const dust = [];
+  const rng=makeRng(4583);
+  function scuff(x,z,rx,rz) {
+    const pts = Array.from({length:60},(_,i)=>{
+      const a=i*2*Math.PI/60, f=0.78+rng()*0.32;
+      return [x+rx*f*Math.cos(a),z+rz*f*Math.sin(a)];
+    });
+    dust.push(flatPoly(pts,0.119,0.133,3.6));
+    for (let i=0;i<36;i++) {
+      const a=i*Math.PI/18, k=1.13+rng()*0.33;
+      const size=0.044+rng()*0.096;
+      dust.push(G.cylinder(size,size,0.007,{x:x+Math.cos(a)*rx*k,y:0.122,z:z+Math.sin(a)*rz*k,radialSegments:5}));
+    }
   }
-  addPart(ctx, parent, "soccer-goal-frames", mergeGeos(goalFrames), M.poleWhite);
-  addPart(ctx, parent, "soccer-goal-nets", mergeGeos(goalNets), M.goalNet);
-
-  // 5) 西半圆跳远沙坑（BU050 / DJI_0967_f4 实测：6m × 3m，紧靠西半圆南侧偏中，带白色混凝土边框与助跑道起跳板）
-  const ljX = -54.5, ljZ = -58.2;
-  addPart(ctx, parent, "longjump-pit-curb", worldBox(6.6, 0.07, 3.6, 2, 1, { x: ljX, y: 0.125, z: ljZ }), M.whiteClean);
-  addPart(ctx, parent, "longjump-pit-sand", worldBox(6.0, 0.06, 3.0, 2.5, 2.5, { x: ljX, y: 0.145, z: ljZ }), M.sandPit);
-  // 东向起跳板白条
-  addPart(ctx, parent, "longjump-board", G.box(0.28, 0.015, 1.22, { x: ljX + 5.2, y: 0.135, z: ljZ }), M.lineWhite);
-  // 东半圆对应沙坑（DY0w4 高空可见东半圆南侧也有浅色跳远/活动砂斑）
-  addPart(ctx, parent, "longjump-east-curb", worldBox(5.6, 0.06, 2.8, 2, 1, { x: 60.5, y: 0.125, z: -58.2 }), M.whiteClean);
-  addPart(ctx, parent, "longjump-east-sand", worldBox(5.1, 0.05, 2.3, 2.5, 2.5, { x: 60.5, y: 0.142, z: -58.2 }), M.sandPit);
-
-  // 6) 西半圆铅球投掷圈（BVU50 实测：直径 2.14m 灰白水泥圆盘，距草坪西边 6m）
-  const spX = -51.5, spZ = -84.0;
-  addPart(ctx, parent, "shotput-rim", G.cylinder(1.14, 1.14, 0.03, { x: spX, y: 0.125, z: spZ, radialSegments: 24 }), M.midGrey);
-  addPart(ctx, parent, "shotput-pad", G.cylinder(1.06, 1.06, 0.035, { x: spX, y: 0.130, z: spZ, radialSegments: 24 }), M.concrete);
+  for (const d of [-1,1]) {
+    const x=xL-2.5, z=cz+d*(halfGrass-7);
+    addPart(ctx,parent,"pit-edge-"+d,worldBox(3.23,0.044,6.24,2,2,{x,y:0.129,z}),M.gymPlinth);
+    addPart(ctx,parent,"pit-sand-"+d,worldBox(3,0.05,6,2,2,{x,y:0.135,z}),M.sandPit);
+    scuff(x,z,2.38,4.67);
+  }
+  for (const [x,z,w,d] of [[52,-91,3.2,2.6],[52,-78,3.8,2.6],[56.5,-73,1.9,3.5],[61,-87,2.3,1.6],[64,-89,1.3,0.9]]) scuff(x,z,w,d);
+  addPart(ctx,parent,"scattered-sand",mergeGeos(dust),M.dusty);
+  const pad = {x:xL-6,z:cz,radialSegments:48};
+  addPart(ctx,parent,"shotput-rim",G.cylinder(1.04,1.04,0.032,{...pad,y:0.125}),M.alloy);
+  addPart(ctx,parent,"shotput-pad",G.cylinder(1,1,0.043,{...pad,y:0.124}),M.concrete);
 
   // 7) 跑道南直道水泥排水明沟盖板（BUU50 实拍）+ 操场北侧跑道边水泥平台带（DJI_0318_f2/f3/f4）
   addPart(ctx, parent, "track-south-drain", worldBox(148.0, 0.08, 0.72, 2.0, 0.72, {
@@ -959,28 +852,30 @@ function buildSportsTrackAndField(ctx, parent, M) {
   }), M.railRedBrown);
 
   //    B) 北直道浅银灰色圆角钢管护栏（X∈[-41, 56], Z=-127.95，DJI_0318_f2/f3/f4，东端对接 east-corridor 东弧护栏）
-  const northRailPts = [];
-  for (let x = -41.5; x <= 56.0; x += 6.0) northRailPts.push([x, -127.95]);
-  northRailPts.push([56.0, -127.95]);
+  // 东弧起点来自 east-corridor 的 trackXAtZ(-122)。
+  const northRailPts = [westRailPts.at(-1),[-41.5,-127.95],[48.5,-127.95]];
+  const lastAngle=Math.asin(38/43.95);
+  for (let i=1; i<8; i++) {
+    const a=Math.PI/2+(lastAngle-Math.PI/2)*i/8;
+    northRailPts.push([48.5+43.95*Math.cos(a),cz-43.95*Math.sin(a)]);
+  }
+  northRailPts.push([48.5+Math.sqrt(43.95**2-38**2),-122]);
   addPart(ctx, parent, "track-north-rail", buildPipeFence(northRailPts, {
     baseY: 0.10, height: 0.96, midY: 0.54, step: 2.5, r: 0.025,
   }), M.steelSilver);
 
   // 9) 西南器械场沿跑道弯道外侧水泥通道 + 4 张石条小凳子（BTk50 备注「注意围栏旁的小凳子」+ DJI_0967_f4 俯拍！）
-  const swWalkPoly = [
-    [-72.0, -47.2], [-66.5, -45.5], [-77.5, -59.5], [-82.0, -65.2], [-80.2, -66.5], [-72.0, -47.2],
-  ];
-  addPart(ctx, parent, "fitness-sw-walk", flatPoly([
-    [-72.2, -47.2], [-64.8, -42.5], [-78.8, -60.0], [-82.0, -65.2],
-  ], 0.0, 0.10, 4.0), M.concrete);
-
-  const benchGeos = [];
-  const benchPts = [
-    [-69.8, -46.8, -0.52],
-    [-73.2, -50.6, -0.68],
-    [-76.8, -55.4, -0.85],
-    [-80.2, -61.0, -1.04],
-  ];
+  const swWalkPoly = [];
+  // 弯道外 2m 通道，西南沙坑和器械由 grove-dongpo-lake 保留。
+  for(const radius of [43.98,46.0]){
+    for(let i=0;i<=30;i++){
+      const a=2.04+(radius<45?i:30-i)*0.70/30;
+      swWalkPoly.push([xL+radius*Math.cos(a),cz+radius*Math.sin(a)]);
+    }
+  }
+  addPart(ctx,parent,"fitness-sw-walk",flatPoly(swWalkPoly,0,0.11,4),M.concrete);
+  const benchGeos=[];
+  const benchPts=[2.18,2.30,2.43,2.57].map(a=>[xL+44.55*Math.cos(a),cz+44.55*Math.sin(a),Math.PI/2-a]);
   for (const [bx, bz, rot] of benchPts) {
     benchGeos.push(
       worldBox(1.55, 0.10, 0.42, 1, 1, { x: bx, y: 0.46, z: bz, rotY: rot }),
@@ -990,34 +885,7 @@ function buildSportsTrackAndField(ctx, parent, M) {
   }
   addPart(ctx, parent, "fitness-sw-benches", mergeGeos(benchGeos), M.lightGrey);
 
-  // 10) 正西弯道外侧树荫下的第二处单杠/爬杆沙坑（Bck1N 备注「这里有一处沙坑规划图没标出」！避开北侧 teacher-7 留出通道）
-  const wpX = -91.2, wpZ = -83.2;
-  addPart(ctx, parent, "west-pit-curb", worldBox(8.4, 0.14, 13.6, 2, 1, { x: wpX, y: 0.07, z: wpZ }), M.lightGrey);
-  addPart(ctx, parent, "west-pit-sand", worldBox(7.6, 0.12, 12.8, 3.0, 3.0, { x: wpX, y: 0.09, z: wpZ }), M.sandPit);
-  const wpPipes = [];
-  // 3 组高低单杠
-  for (let i = 0; i < 3; i++) {
-    const hz = wpZ - 4.2 + i * 2.4;
-    const hh = 2.05 + (i % 2) * 0.38;
-    wpPipes.push(
-      G.cylinder(0.036, 0.036, hh, { x: wpX - 1.4, y: 0.12, z: hz, radialSegments: 8 }),
-      G.cylinder(0.036, 0.036, hh, { x: wpX + 1.4, y: 0.12, z: hz, radialSegments: 8 }),
-      G.box(2.86, 0.056, 0.056, { x: wpX, y: 0.12 + hh - 0.04, z: hz }),
-    );
-  }
-  // 1 架 4 杆垂直爬杆架
-  const clZ = wpZ + 3.8;
-  wpPipes.push(
-    G.cylinder(0.042, 0.042, 3.4, { x: wpX - 2.2, y: 0.12, z: clZ, radialSegments: 8 }),
-    G.cylinder(0.042, 0.042, 3.4, { x: wpX + 2.2, y: 0.12, z: clZ, radialSegments: 8 }),
-    G.box(4.5, 0.08, 0.08, { x: wpX, y: 3.48, z: clZ }),
-  );
-  for (let p = 0; p < 3; p++) {
-    wpPipes.push(G.cylinder(0.028, 0.028, 3.38, { x: wpX - 1.1 + p * 1.1, y: 0.12, z: clZ, radialSegments: 8 }));
-  }
-  addPart(ctx, parent, "west-pit-bars", mergeGeos(wpPipes), M.pipeBrown);
-
-  // 11) 6 根高杆白色操场/球场照明灯柱（舞台左右两根为实拍三头灯，球场北缘 4 根双头灯，精准避开楼梯与主校道！）
+  // 10) 6 根高杆白色操场/球场照明灯柱（舞台左右两根为实拍三头灯，球场北缘 4 根双头灯，精准避开楼梯与主校道！）
   const lampPoles = [], lampHeads = [];
   const lightCoords = [
     [-5.8, -38.1, 3],   // 舞台西前角三头高灯（EUkpz / DJI_0426_f1 实拍！）
@@ -1055,8 +923,8 @@ function buildBasketballCourtsAndPads(ctx, parent, M) {
   addPart(ctx, parent, "courts-west-pad", worldBox(75.5, 0.08, 38.4, 5.0, 5.0, {
     x: -54.0, y: 0.04, z: -20.8,
   }), M.concrete);
-  addPart(ctx, parent, "courts-east-pad", worldBox(59.0, 0.08, 30.2, 5.0, 5.0, {
-    x: 56.2, y: 0.04, z: -25.1,
+  addPart(ctx, parent, "courts-east-pad", worldBox(51.1, 0.08, 30.1, 5.0, 5.0, {
+    x: 56.05, y: 0.04, z: -25.05,
   }), M.concrete);
   // 体育馆东西两侧通道紧贴衔接条
   addPart(ctx, parent, "gym-east-lane", worldBox(4.2, 0.08, 38.6, 3.0, 5.0, {
@@ -1081,7 +949,7 @@ function buildBasketballCourtsAndPads(ctx, parent, M) {
     { id: "e3", cx: 72.2, cz: -24.0, w: 16.4, d: 26.8 },
   ];
 
-  const bluePosts = [], bbGlass = [], bbFrames = [], rims = [], nets = [];
+  const bluePosts = [], bbGlass = [], bbFrames = [], rims = [];
 
   for (const c of courts) {
     // 球场彩色硅PU面层（单张高清 1024×1536 完整标线贴图，无拉伸）
@@ -1113,13 +981,14 @@ function buildBasketballCourtsAndPads(ctx, parent, M) {
         G.box(1.82, 0.055, 0.05, { x: c.cx, y: 2.90, z: bbZ }),
         G.box(0.055, 1.06, 0.05, { x: c.cx - 0.89, y: 3.42, z: bbZ }),
         G.box(0.055, 1.06, 0.05, { x: c.cx + 0.89, y: 3.42, z: bbZ }),
+        ...[-0.29,0.29].map(dx=>G.box(0.035,0.45,0.04,{x:c.cx+dx,y:3.27,z:bbZ+inDir*0.015})),
         G.box(0.58, 0.035, 0.04, { x: c.cx, y: 3.48, z: bbZ + inDir * 0.015 }),
         G.box(0.58, 0.035, 0.04, { x: c.cx, y: 3.06, z: bbZ + inDir * 0.015 }),
       );
-      // 橙红篮筐（高 3.05m，半径 0.23m）+ 白色倒锥篮网
+      // 橙红篮筐（EZU9P 未挂网）
       const rimZ = bbZ + inDir * 0.34;
+      rims.push(G.box(0.11,0.045,0.14,{x:c.cx,y:3.05,z:bbZ+inDir*0.065}));
       rims.push(G.torus(0.23, 0.020, { x: c.cx, y: 3.05, z: rimZ, rotX: Math.PI / 2, radialSegments: 6, tubularSegments: 14 }));
-      nets.push(G.cylinder(0.22, 0.13, 0.42, { x: c.cx, y: 2.63, z: rimZ, radialSegments: 10 }));
     }
   }
 
@@ -1127,7 +996,6 @@ function buildBasketballCourtsAndPads(ctx, parent, M) {
   addPart(ctx, parent, "courts-bb-glass", mergeGeos(bbGlass), M.backboardGlass);
   addPart(ctx, parent, "courts-bb-frames", mergeGeos(bbFrames), M.whiteClean);
   addPart(ctx, parent, "courts-hoop-rims", mergeGeos(rims), M.hoopOrange);
-  addPart(ctx, parent, "courts-hoop-nets", mergeGeos(nets), M.goalNet);
 }
 
 /* ---------------- 5. 独一无二的球场边与操场西/北/东缘乔木（严格对照 DJI_0967_f4 / DJI_0975_f5 / DJI_0972_f4） ---------------- */
@@ -1141,6 +1009,8 @@ function buildSportsFlora(ctx, parent, M) {
     { x: -60.2, z: -38.8, h: 9.2, crownR: 3.6, seed: 7104 }, // 茂密大圆冠树
     { x: -68.2, z: -38.6, h: 6.4, crownR: 2.5, seed: 7105 }, // 最西偏小圆冠树
 
+    // EYkw4：东墙南端栏杆转角，树冠从篮板后探出。
+    { x: 30.06, z: -9.8, h: 6.2, leanX: 0.52, crownR: 2.54, seed: 7159 },
     // 东 3 球场北缘与东缘的实拍树木（DJI_0975_f5 / DY0w4）
     { x: 34.5, z: -38.8, h: 5.5, crownR: 2.1, seed: 7111 },
     { x: 64.0, z: -39.0, h: 6.4, crownR: 2.4, seed: 7112 },
@@ -1149,8 +1019,8 @@ function buildSportsFlora(ctx, parent, M) {
     { x: 85.0, z: -14.5, h: 9.6, crownR: 3.6, seed: 7115 },
     { x: 85.2, z: -48.0, h: 10.2, crownR: 3.8, seed: 7116 },
 
-    // 正西弯道外侧第二沙坑周边浓荫大树（Bck1N / DJI_0972_f4）
-    { x: -87.8, z: -72.0, h: 10.8, crownR: 4.1, seed: 7121 },
+    // 正西弯道外侧浓荫大树（Bck1N / DJI_0972_f4）
+    { x: -88.7, z: -70.5, h: 10.8, crownR: 4.1, seed: 7121 },
     { x: -94.2, z: -77.5, h: 11.4, crownR: 4.2, seed: 7122 },
     { x: -95.8, z: -87.0, h: 10.6, crownR: 4.0, seed: 7123 },
     { x: -93.5, z: -96.5, h: 11.2, crownR: 4.1, seed: 7124 },
@@ -1159,12 +1029,43 @@ function buildSportsFlora(ctx, parent, M) {
     { x: -65.5, z: -124.0, h: 11.0, crownR: 4.0, seed: 7127 },
 
     // 操场北侧沿跑道外的大树（DJI_0318_f3/f4 / DJI_0972_f4）
+    { x: -80.9, z: -57.2, h: 8.2, crownR: 3.1, seed: 7140 },
+    { x: -84.6, z: -64.8, h: 9.5, crownR: 3.8, seed: 7141 },
+    { x: -88.9, z: -83.2, h: 12.3, crownR: 5.0, seed: 7142 },
+    { x: -88.3, z: -92.6, h: 10.9, crownR: 4.3, seed: 7143 },
+    { x: -78.4, z: -110.8, h: 10.1, crownR: 3.6, seed: 7144 },
+    { x: -57.6, z: -129.2, h: 11.5, crownR: 4.4, seed: 7145 },
     { x: -49.5, z: -131.5, h: 11.2, crownR: 4.1, seed: 7131 },
     { x: -35.0, z: -132.5, h: 10.8, crownR: 3.9, seed: 7132 },
     { x: -20.5, z: -132.5, h: 10.2, crownR: 3.7, seed: 7133 },
-    { x: 64.5, z: -130.5, h: 10.5, crownR: 3.9, seed: 7134 },
+    // 681、687 和 857 均能从跑道直视艺术楼门廊。东端树列从蓝色小屋外侧开始。
   ];
 
+  // EaUw4 近景，两侧各有一丛较矮的苏铁和修剪状态不同的灌木。
+  // 原庭院保留六株大王椰和两株内侧苏铁。
+  for (const [x,z,h,r,seed] of [[-15.4,4.8,1.88,1.43,7301],[19.88,5.12,2.1,1.64,7302]]) {
+    const rand=makeRng(seed);
+    const fronds=[];
+    addPart(ctx,parent,"sago-"+seed,G.cylinder(0.21,0.29,h,{x,y:0.08,z,radialSegments:9}),M.bark);
+    for(let i=0;i<38;i++){
+      const angle=i*2.39996, length=r*(0.78+rand()*0.29);
+      const blade=(t,side)=>[x+Math.cos(angle)*length*t+side*Math.sin(angle),
+        0.06+h+Math.sin(t*Math.PI)*0.46+t*(i/38-0.86),z+Math.sin(angle)*length*t-side*Math.cos(angle)];
+      const pos=[];
+      for(let j=0;j<6;j++){
+        const a=j/6,b=(j+1)/6,wa=0.012+0.13*Math.sin(a*Math.PI),wb=0.012+0.13*Math.sin(b*Math.PI);
+        for(const pt of [blade(a,-wa),blade(b,-wb),blade(a,wa),blade(a,wa),blade(b,-wb),blade(b,wb)]) pos.push(...pt);
+      }
+      const leaf=new THREE.BufferGeometry();
+      leaf.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+      leaf.computeVertexNormals();
+      fronds.push(leaf);
+    }
+    addPart(ctx,parent,"sago-leaves-"+seed,mergeGeos(fronds),M.sago);
+  }
+  for(const [x,z,r,seed] of [[-3,3.81,1.09,7303],[12.65,3.65,1.26,7304]]){
+    addPart(ctx,parent,"shrub-"+seed,organicFoliageGeo(r,{x,y:1.04,z,scaleY:0.87,seed,amp:0.36,detail:2}),M.leafC);
+  }
   // 为 5 棵西球场北缘树添加简洁混凝土树池边框
   const pitGeos = [];
   for (let i = 0; i < 5; i++) {

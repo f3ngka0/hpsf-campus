@@ -50,6 +50,16 @@ const SHOTS = [
   // spec.aerialCameras.A1：门外斜俯视（看顶部/平面轮廓）
   { id: "spec_a1", x: 175.19, z: -77.55, yaw: 264.7, h: 11, pitchDeg: -46, fov: 43, w: 1600, hgt: 900 },
   // 拱上题字特写（检查贴图与分缝）
+  { id: "lake_porch", x: -155, z: 101, yaw: 0, h: 1.68, pitchDeg: 12, fov: 62, w: 1280, hgt: 800 },
+  { id: "library_north", x: -184.25, z: -41.27, yaw: 175.8, h: 1.72, pitchDeg: 16, fov: 62, w: 1280, hgt: 800 },
+  { id: "library_south", x: -180.85, z: -10.7, yaw: 356, h: 1.75, pitchDeg: 14, fov: 62, w: 1280, hgt: 800 },
+  { id: "library_hall", x: -181.59, z: -23.62, yaw: 346, h: 1.9, pitchDeg: 4, fov: 62, w: 1280, hgt: 800 },
+  { id: "lake_island", x: -131, z: 29.5, yaw: 263, h: 0.74, pitchDeg: 5, fov: 62, w: 1280, hgt: 800 },
+  { id: "lake_willow", x: -137.15, z: 50.2, yaw: 201, h: 0.78, pitchDeg: 2, fov: 62, w: 1280, hgt: 800 },
+  { id: "training_front", x: 130.8, z: -82, yaw: 335, h: 1.67, pitchDeg: 15, fov: 61, w: 1280, hgt: 800 },
+  { id: "training_garage", x: 101, z: -147.6, yaw: 84, h: 1.67, pitchDeg: 3, fov: 54, w: 1280, hgt: 800 },
+  { id: "gym_south", x: 4.7, z: 25, yaw: 0, h: 1.7, pitchDeg: 9, fov: 56, w: 1280, hgt: 720 },
+  { id: "gym_hall", x: -12, z: -10.7, yaw: 90, h: 1.76, pitchDeg: 11, fov: 62, w: 1280, hgt: 720 },
   { id: "gate_text", x: 169.73, z: -75.0, yaw: 270.0, h: 9.0, pitchDeg: 4, fov: 40, w: 1600, hgt: 1200 },
   // task-10 环境验收辅助机位：报栏楼西立面+红瓦顶、题字墙东面
   { id: "env_front", x: 90.0, z: -70.0, yaw: 90, h: 1.65, pitchDeg: 8, fov: 55, w: 1600, hgt: 1200 },

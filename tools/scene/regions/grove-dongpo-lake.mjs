@@ -3,6 +3,7 @@
 // 东坡亭、扁舟亭、苏轼坐像、东坡石拱桥、柳堤、图书馆绿荫长堤、沙坑健身区、
 // 荷花池文化长廊墙、南岸红雕塑）1:1 实拍重构模块
 import path from "node:path";
+import { libraryBank } from "../lib/library-shore.mjs";
 import { fileURLToPath } from "node:url";
 import * as THREE from "three";
 import { G, material, addPart, group, flipUV } from "../lib/glb.mjs";
@@ -47,6 +48,13 @@ export const REGION = {
     "lake-east",
   ],
   legacyEdits: [],
+  // 清除会盖住下沉路的旧地坪。南口只重铺主路西端的汇入区。
+  groundCuts: [
+    {nodes:["terrain"],box:[-128.55,-124.07,-54.6,-40]},
+    {nodes:["terrain"],box:[-132,-123.9,-45.45,-39.5]},
+    {nodes:["terrain"],box:[-109,-92.8,91.49,99.01]},
+    {nodes:["sou-ew-road-conc","sou-ew-road-yline"],box:[-98.1,-92.8,91.48,99.02],removeEndCap:true},
+  ],
   legacyClips: [
     // 裁剪旧湖水、旧岸石、旧林地与旧草坪（含 courtyard-natural-grass，保留中山图书馆本体及北侧/西侧建筑区）
     { node: "terrain", materials: ["water", "stone"], box: [-246.0, -98.0, -52.0, 175.0, -1.5, 2.0] },
@@ -289,7 +297,7 @@ function curvedConicalRoof(sides, rEave, yEave, yPeak, dropCurl = 0.22, rings = 
     for (let s = 0; s <= sides; s++) {
       const a = (s / sides) * Math.PI * 2;
       // 角部额外微微起翘
-      const cornerLift = (t > 0.75) ? 0.14 * Math.pow((t - 0.75) / 0.25, 2) : 0;
+      const cornerLift = (sides===6 && t > 0.75) ? 0.14 * Math.pow((t - 0.75) / 0.25, 2) : 0;
       pos.push(Math.cos(a) * rad, y + cornerLift, Math.sin(a) * rad);
       uv.push((s / sides) * sides, t);
     }
@@ -301,7 +309,8 @@ function curvedConicalRoof(sides, rEave, yEave, yPeak, dropCurl = 0.22, rings = 
       const b = a + 1;
       const c = a + stride;
       const d = c + 1;
-      idx.push(a, c, b, b, c, d);
+      if(r) idx.push(a,b,c);
+      idx.push(b,d,c);
     }
   }
   const geo = new THREE.BufferGeometry();
@@ -370,7 +379,7 @@ export function build(doc, ctx, root) {
   const M = {
     water: material(ctx, "lake-water", {
       map: LAK("dongpo_water.png"),
-      color: "#d4eadc",
+      color: "#9cb6a0",
       roughness: 0.24,
       metalness: 0.08,
       doubleSided: true,
@@ -381,7 +390,7 @@ export function build(doc, ctx, root) {
       normalMap: COR("concrete_slab_normal.jpg"),
       normalScale: 0.72,
       roughnessMap: COR("concrete_slab_roughness.jpg"),
-      color: "#e6e4de",
+      color: "#bcbab3",
       roughness: 1.0,
     }),
     roadYellow: material(ctx, "lake-road-yellow", { color: "#dec05c", roughness: 0.86 }),
@@ -408,8 +417,8 @@ export function build(doc, ctx, root) {
       roughness: 0.90,
     }),
     groveEarth: material(ctx, "grove-earth", {
-      map: LAK("grove_earth.png"),
-      color: "#f2efe8",
+      map: LAK("sand_pit.png"),
+      color: "#ac9c8e",
       roughness: 0.95,
     }),
     groveGrass: material(ctx, "grove-grass", {
@@ -483,7 +492,7 @@ export function build(doc, ctx, root) {
     railRed: material(ctx, "lake-rail-red", { color: "#9c4840", roughness: 0.76 }),
     balusterOchre: material(ctx, "lake-baluster-ochre", { color: "#ca843c", roughness: 0.65 }),
     bambooGold: material(ctx, "tianhan-bamboo-gold", { color: "#d89c36", roughness: 0.58 }),
-    musicPink: material(ctx, "music-pink", { color: "#c87872", roughness: 0.85 }),
+    musicPink: material(ctx, "music-pink", { map:COR("old_grey_plaster.png"),color: "#fca5a8", roughness: 0.85 }),
     musicCream: material(ctx, "music-cream", { color: "#e6d8cc", roughness: 0.86 }),
     musicRoof: material(ctx, "music-roof", {
       map: LAK("music_roof_tile.png"),
@@ -532,7 +541,7 @@ export function build(doc, ctx, root) {
     }),
     dongpoGableRed: material(ctx, "dongpo-gable-red", { color: "#b4564c", roughness: 0.80 }),
     dongpoInnerRose: material(ctx, "dongpo-inner-rose", { color: "#e4c8be", roughness: 0.86, emissive: "#2c221e" }),
-    dongpoDado: material(ctx, "dongpo-dado", { color: "#767a78", roughness: 0.88 }),
+    dongpoDado: material(ctx, "dongpo-dado", { map:LAK("../corridor/old_grey_plaster.png"),color: "#605e5c", roughness: 0.88 }),
     dongpoFloorRed: material(ctx, "dongpo-floor-red", { color: "#b88a78", roughness: 0.84 }),
     dongpoTimber: material(ctx, "dongpo-timber", { color: "#684838", roughness: 0.86 }),
     dongpoMirror: material(ctx, "dongpo-mirror", { color: "#cfe0e2", roughness: 0.16, metalness: 0.55 }),
@@ -645,7 +654,7 @@ export function build(doc, ctx, root) {
     // 植物专用阳光绿材
     bark: material(ctx, "lake-bark", { color: "#786858", roughness: 0.94 }),
     willowBark: material(ctx, "willow-bark", { color: "#685c4e", roughness: 0.95 }),
-    palmTrunk: material(ctx, "lake-palm-trunk", { color: "#9c9488", roughness: 0.92 }),
+    palmTrunk: material(ctx, "lake-palm-trunk", { map: COR("../photo-tex/palm_bark.jpg"), color: "#e0e1d8", roughness: .86, wrap: "REPEAT" }),
     leafLush: material(ctx, "lake-leaf-lush", { color: "#589448", roughness: 0.84 }),
     leafBright: material(ctx, "lake-leaf-bright", { color: "#6eae54", roughness: 0.82 }),
     leafGold: material(ctx, "lake-leaf-gold", { color: "#9cb646", roughness: 0.8 }),
@@ -709,27 +718,23 @@ export function build(doc, ctx, root) {
   };
 
   // =========================================================================
-  // 0. 真实高程基准函数（严格对照实拍人眼比例，绝不矮化！）：
-  //    - 主校区高地（一二教 + 小树林上框 + 南侧林地下框）同高 HIGH_Y = +0.10
-  //    - 环湖路沿湖核心段下沉至 ROAD_LOW_Y = -0.95（比高地低整整 1.05m，毛石挡土墙含压顶高达 1.20m，
-  //      北段配 0.75m 绿篱总高达 1.95m，红圈处以 5 级双坡道大石阶上下！）
-  //    - 东坡湖水面位于环湖路下方 0.90m（LAKE_Y = -1.85），湖底 BED_Y = -2.10
-  // =========================================================================
+  // P050、060、091 与双推车道正视照。六级高差是视觉估计。
   const HIGH_Y = 0.10;
-  const ROAD_LOW_Y = -0.95;
+  const ROAD_LOW_Y = -1.22;
   const LAKE_Y = -1.85;
   const BED_Y = -2.10;
   function smoothstep01(t) {
     const c = Math.max(0, Math.min(1, t));
     return c * c * (3 - 2 * c);
   }
-  function lakeEastY(z) {
-    if (z <= -64) return 0.08;
-    if (z < -38) return 0.08 + (ROAD_LOW_Y - 0.08) * smoothstep01((z - (-64)) / 26);
-    if (z <= 60) return ROAD_LOW_Y;
-    if (z < 91.5) return ROAD_LOW_Y + (0.08 - ROAD_LOW_Y) * smoothstep01((z - 60) / 31.5);
-    return 0.08;
-  }
+  const northMouth=-45.5, southMouth=91.5;
+  // 临水段固定标高。两个路口外的接坡独立放样，不在岸线上插值。
+  const northGrade=z=>ROAD_LOW_Y+(0.125-ROAD_LOW_Y)*smoothstep01((northMouth-z)/9);
+  const southGrade=(x,z)=>{
+    const side=Math.max(0,(-102.5-x)/6.5,(x+98.1)/5.3);
+    const along=Math.max(0,(z-southMouth)/7.5);
+    return ROAD_LOW_Y+(0.08-ROAD_LOW_Y)*Math.min(1,Math.hypot(side,along));
+  };
   function willowY(z) {
     if (z <= 48) return -0.91;
     if (z < 73.0) return -0.91 + (0.08 - (-0.91)) * smoothstep01((z - 48) / 25);
@@ -743,7 +748,7 @@ export function build(doc, ctx, root) {
 
   // 主东坡湖轮廓（精准包裹原湖区北、西、东、南岸线，以及东坡桥下连通水道）
   const mainLakePoly = [
-    [-128.5, -45.5], [-171.8, -27.5], [-192.5, -20.8], [-240.0, -3.5],
+    ...[...libraryBank].reverse(), [-192.5, -20.8], [-240.0, -3.5],
     [-229.8, 22.8], [-224.8, 31.2], [-218.2, 35.8], [-209.0, 36.4],
     [-203.8, 42.4], [-194.0, 53.5], [-193.5, 74.5], [-193.8, 89.0],
     [-194.6, 115.5], [-182.0, 122.0], [-169.0, 116.5], [-167.0, 102.0],
@@ -755,12 +760,12 @@ export function build(doc, ctx, root) {
   addPart(ctx, lakeGrp, "main-lake-surface", flatPoly(mainLakePoly, LAKE_Y - 0.05, LAKE_Y, 24), M.water);
 
   // 北岸与西岸（食堂/礼堂/宿舍侧）连续砖石驳岸裙边，严密封闭更低湖盆，杜绝旧岸悬空
-  const nwBasinEdge = mainLakePoly.slice(0, 13);
+  const nwBasinEdge = mainLakePoly.slice(0, libraryBank.length + 11);
   addPart(ctx, lakeGrp, "lake-nw-basin-revetment", mergeGeos(wallAlong(nwBasinEdge, 0.72, BED_Y - 0.04, 0.08, 2.4, 1.0)), M.brickRev);
 
   // 新增：东坡桥以南的相连南湖（北岸严丝合缝直抵红砖矮墙与文化板报墙驳岸，彻底消除墙后空白三角！）
   const southLakePoly = [
-    [-196.0, 114.0], [-196.0, 162.0], [-112.5, 162.0],
+    [-196,114],[-196,139.8],[-177,136.5],[-155,133],[-132,132.1],[-112.5,131.2],
     [-112.5, 103.2], [-131.5, 105.4], [-138.0, 106.6], [-166.0, 114.6], [-173.6, 116.8], [-186.5, 120.5],
   ];
   addPart(ctx, lakeGrp, "south-lake-bed", flatPoly(southLakePoly, BED_Y - 0.06, BED_Y - 0.004, 16), M.lakeBed);
@@ -768,7 +773,7 @@ export function build(doc, ctx, root) {
 
   // 南湖西/南/东/北完整砖石驳岸（西岸从 z=121.0 起步绝不横穿桥西路面，顶标高 0.075 与地面严丝合缝齐平！）
   const southShoreEdge = [
-    [-195.8, 121.0], [-195.8, 161.5], [-112.5, 161.5], [-112.5, 103.4],
+    [-195.8,121],[-195.8,139.6],[-177,136.3],[-155,132.8],[-132,131.9],[-112.5,131],[-112.5,103.4],
     [-131.5, 105.6], [-138.0, 106.8], [-166.0, 114.8], [-173.6, 117.0],
   ];
   addPart(ctx, lakeGrp, "south-lake-revetment", mergeGeos(wallAlong(southShoreEdge, 0.62, BED_Y - 0.04, 0.075, 2.2, 1.0)), M.brickRev);
@@ -806,9 +811,11 @@ export function build(doc, ctx, root) {
   let leafCount = 0;
   for (let gx = -140.5; gx <= -101.0; gx += 1.12) {
     for (let gz = 28.5; gz <= 96.5; gz += 1.12) {
-      const lx = gx + (rng() - 0.5) * 0.85;
+    let lx = gx + (rng() - 0.5) * 0.85;
       const lz = gz + (rng() - 0.5) * 0.85;
       if (!pointInPoly(lx, lz, lotusPoly)) continue;
+      // 池角的花梗高于低路，给驳岸留足叶片展开的宽度。
+      if(lz>66)lx=Math.min(lx,-104.5+Math.min(1,(lz-66)/18)*0.68);
       // 每网格 1~2 片错落立叶与浮叶，片片分明、透出湖水反光
       const sub = rng() < 0.64 ? 2 : 1;
       for (let k = 0; k < sub; k++) {
@@ -859,40 +866,49 @@ export function build(doc, ctx, root) {
   if (lCenters.length) addPart(ctx, lakeGrp, "lotus-centers", mergeGeos(lCenters), M.lotusCenter);
 
   // =========================================================================
-  // 2. 下沉式平滑沿湖主路 (lake-east，中段低位 y=-0.58，南北两头平顺缓坡接回主路)
-  //    + 2.4m 窄弧形进岛路 + 砖砌护岸 + 陶红宝瓶柱栏杆 + 仿古路灯 + 路口井盖
-  // =========================================================================
+  // 2. 临湖路与北端接坡。路口保留水平截面，防止弯道的内外沿提前起坡。
   const shoreGrp = group(ctx, "lake-east-promenade", root);
-
   const lakeEastCtrl = [
-    [-127.5, -70.0], [-126.8, -42.5], [-129.8, -25.7], [-129.8, -12.1],
-    [-123.5, 4.3], [-120.5, 16.5], [-119.2, 23.6], [-116.6, 31.6],
-    [-110.6, 45.7], [-105.4, 57.7], [-101.8, 74.0], [-99.2, 86.2], [-98.0, 95.2],
+    [-126.3,northMouth],[-126.8,-42.5],[-129.8,-25.7],[-129.8,-12.1],
+    [-123.5,4.3],[-120.5,16.5],[-119.2,23.6],[-116.6,31.6],
+    [-110.6,45.7],[-105.4,57.7],[-102.1,74],[-100.4,85.12],[-100.4,southMouth],
   ];
-  const lakeEastSpline = sampleSplineXZ(lakeEastCtrl, 64);
-  // 整块平滑缓坡沿湖主路（宽 4.4m，底面延伸入湖床杜绝侧面露空，南北严丝合缝接主路！）
-  addPart(ctx, shoreGrp, "lake-east-road", slopedStripGeo(
-    lakeEastSpline, 2.20, (p) => lakeEastY(p[1]) - 0.24, (p) => lakeEastY(p[1]), 4.0, 1.0,
-  ), M.concrete);
-  // 楼梯正前方路面上的圆形铸铁井盖（实拍图 TWpCV050 & TWpCVE50 清晰可见）
-  addPart(ctx, shoreGrp, "lake-stair-manhole", tx(new THREE.CylinderGeometry(0.42, 0.44, 0.02, 16), -118.4, lakeEastY(23.2) + 0.006, 23.2), M.stoneDark);
+  const lakeEastSpline=sampleSplineXZ(lakeEastCtrl,144);
+  lakeEastSpline[0]=lakeEastCtrl[0];
+  lakeEastSpline[lakeEastSpline.length-1]=lakeEastCtrl.at(-1);
+  for(const p of lakeEastSpline){
+    if(p[1]<-42.5)p[0]=-126.3-0.5*smoothstep01((p[1]+45.5)/3);
+  }
+  lakeEastSpline.at(-2)[0]=-100.4;
+  addPart(ctx,shoreGrp,"lake-east-road",slopedStripGeo(lakeEastSpline,2.22,BED_Y,ROAD_LOW_Y,4),M.concrete);
+  const northExit=Array.from({length:19},(_,i)=>[-126.3,-54.5+i*0.5]);
+  addPart(ctx,shoreGrp,"lake-north-exit",slopedStripGeo(northExit,2.22,BED_Y,p=>northGrade(p[1])),M.concrete);
+  addPart(ctx,shoreGrp,"north-exit-wall",slopedStripGeo([[-128.67,-54.5],[-128.67,-45.51]],0.16,BED_Y,0.136),M.rubble);
+  addPart(ctx,shoreGrp,"lake-stair-manhole",tx(new THREE.CylinderGeometry(0.42,0.44,0.02,24),-118.4,ROAD_LOW_Y+0.006,23.2),M.stoneDark);
 
-  // 窄而精致的 2.4m 弧形进湖心亭连接道（从下沉沿湖路 (-119.8, 23.8, y=-0.95) 顺滑拐出至东红白短拱桥 [-135.0, 30.2]）
-  const pondNeckCtrl = [[-119.6, 23.7], [-127.2, 27.1], [-135.2, 30.2]];
-  const pondNeckSpline = sampleSplineXZ(pondNeckCtrl, 16);
-  const neckY = ROAD_LOW_Y + 0.02;
-  addPart(ctx, shoreGrp, "pond-neck-rev", smoothStripPoly(pondNeckSpline, 1.32, BED_Y - 0.04, neckY - 0.01, 2.5), M.brickRev);
-  addPart(ctx, shoreGrp, "pond-neck-deck", smoothStripPoly(pondNeckSpline, 1.22, neckY - 0.08, neckY + 0.01, 3.0), M.concrete);
-  // 2.4m 连接道两侧弧形陶红宝瓶柱护栏
-  const neckNorthRail = offsetPolyline(pondNeckSpline.slice(2), -1.16);
-  const neckSouthRail = offsetPolyline(pondNeckSpline.slice(2), 1.16);
+  // 水平路口以外的进岛支路缓接原桥面，保留四桥和岛的独立基准。
+  const pondNeckSpline=sampleSplineXZ([[-119.6,23.7],[-127.2,27.1],[-135.2,30.2]],24);
+  const neckY=-0.93;
+  const neckGrade=x=>ROAD_LOW_Y-0.003+(neckY-ROAD_LOW_Y+0.003)*smoothstep01((-x-122)/12.2);
+  addPart(ctx,shoreGrp,"pond-neck-rev",slopedStripGeo(pondNeckSpline,1.32,BED_Y-0.04,p=>neckGrade(p[0])-0.01,2.5),M.brickRev);
+  addPart(ctx,shoreGrp,"pond-neck-deck",slopedStripGeo(pondNeckSpline,1.22,p=>neckGrade(p[0])-0.08,p=>neckGrade(p[0])+0.01,3),M.concrete);
+  const neckNorthRail = offsetPolyline(pondNeckSpline.slice(3), -1.16);
+  const neckSouthRail = offsetPolyline(pondNeckSpline.slice(3), 1.16);
 
-  // 沿湖路临水西侧砖砌驳岸 + 陶红宝瓶柱矮栏杆（全程贴合 lakeEastY(z) 纵坡，零水泥角伸出栏杆！）
-  const waterEdgePts = offsetPolyline(lakeEastSpline.slice(5), -2.14);
-  const revEdgePts = offsetPolyline(lakeEastSpline.slice(5), -2.26);
-  addPart(ctx, shoreGrp, "east-shore-revetment", slopedStripGeo(
-    revEdgePts, 0.28, () => BED_Y - 0.04, (p) => lakeEastY(p[1]) + 0.01, 2.2, 1.0,
-  ), M.brickRev);
+  // 按断面裁开桥口，栏杆末端与南岸矮墙相接。
+  function section(points,start,end) {
+    const at=z=>{
+      if(z<=points[0][1])return points[0];
+      if(z>=points.at(-1)[1])return points.at(-1);
+      const i=points.findIndex(p=>p[1]>=z);
+      const [x0,z0]=points[i-1], [x1,z1]=points[i];
+      return [x0+(x1-x0)*(z-z0)/(z1-z0),z];
+    };
+    return [at(start),...points.filter(p=>p[1]>start+1e-5 && p[1]<end-1e-5),at(end)];
+  }
+  const waterEdgePts=offsetPolyline(lakeEastSpline,-2.14);
+  const revEdgePts=offsetPolyline(lakeEastSpline,-2.26);
+  addPart(ctx,shoreGrp,"east-shore-revetment",slopedStripGeo(revEdgePts,0.28,BED_Y-0.04,ROAD_LOW_Y+0.01,2.2),M.brickRev);
 
   const railBaseGeos = [], railTopGeos = [], balusterGeos = [], pierGeos = [], pierTopGeos = [];
   const shrubGeos = [], warnSignGeos = [], lampPoleGeos = [], lampGlassGeos = [];
@@ -904,21 +920,17 @@ export function build(doc, ctx, root) {
   const lampLantern = new THREE.CylinderGeometry(0.20, 0.14, 0.44, 6);
   const lampCap = new THREE.ConeGeometry(0.24, 0.22, 6);
 
-  let segAccum = 0;
-  let lampAccum = 0;
-  for (let i = 0; i < waterEdgePts.length - 1; i++) {
-    const [x0, z0] = waterEdgePts[i];
-    const [x1, z1] = waterEdgePts[i + 1];
+  let segAccum=0,lampAccum=0;
+  for(const span of [section(waterEdgePts,northMouth,22.62),section(waterEdgePts,25.4,southMouth)])
+  for(let i=0;i<span.length-1;i++){
+    const [x0,z0]=span[i], [x1,z1]=span[i+1];
     const dx = x1 - x0, dz = z1 - z0;
     const len = Math.hypot(dx, dz);
     if (len < 0.15) continue;
     const ang = Math.atan2(dx, dz);
     const midZ = (z0 + z1) * 0.5;
-    // 仅在北广场入口 (z < -42)、2.4m 进荷风亭路口 (z ∈ [22.4, 25.4]) 与末端主路交叉口 (z > 91.5) 精准断开
-    if (midZ < -42.0 || (midZ > 22.4 && midZ < 25.4) || midZ > 91.5) continue;
-    const y0 = lakeEastY(z0), y1 = lakeEastY(z1), yMid = (y0 + y1) * 0.5;
-    const pitch = -Math.atan2(y1 - y0, len);
-    const sl = Math.hypot(len, y1 - y0);
+    const y0=ROAD_LOW_Y,y1=y0,yMid=y0;
+    const pitch=0,sl=len;
 
     railBaseGeos.push(tx(worldBox(0.24, 0.16, sl + 0.08, 1.5, 0.3), (x0 + x1) * 0.5, yMid + 0.08, midZ, pitch, ang, 0));
     railTopGeos.push(tx(worldBox(0.26, 0.12, sl + 0.08, 1.5, 0.3), (x0 + x1) * 0.5, yMid + 0.72, midZ, pitch, ang, 0));
@@ -928,18 +940,17 @@ export function build(doc, ctx, root) {
       const f = (k + 0.5) / nBal;
       const bx = x0 + dx * f, bz = z0 + dz * f;
       const by = y0 + (y1 - y0) * f;
-      if (bz > 11.2 && bz < 13.0) continue;
       balusterGeos.push(tx(balCyl, bx, by + 0.40, bz));
       balusterGeos.push(tx(balMid, bx, by + 0.38, bz, 0, 0, 0, 1, 1.4, 1));
     }
 
     segAccum += len;
-    if (segAccum > 7.5) {
+    if (segAccum > 8.2 && pierTopGeos.length<15) {
       segAccum = 0;
       const px = x0 + dx * 0.5, pz = z0 + dz * 0.5;
       pierGeos.push(tx(pierBox, px, yMid + 0.38, pz, 0, ang, 0));
       pierTopGeos.push(tx(worldBox(0.58, 0.08, 0.58, 0.6, 0.2), px, yMid + 0.82, pz, 0, ang, 0));
-      shrubGeos.push(blob(0.30, 0.34, 0.30, rng, px, yMid + 0.97, pz));
+      shrubGeos.push(makeLeafCardCluster(px,yMid+0.99,pz,0.34,0.36,0.33,{cards:16,rng}));
       const nx = dz / len, nz = -dx / len;
       warnSignGeos.push(tx(makeSignBox(0.42, 0.26, 0.03), px + nx * 0.28, yMid + 0.48, pz + nz * 0.28, 0, ang + Math.PI / 2, 0));
     }
@@ -956,177 +967,150 @@ export function build(doc, ctx, root) {
       lampGlassGeos.push(tx(lampLantern, lx, yMid + 3.16, lz));
     }
   }
-  // 2.4m 窄连接道两侧陶红宝瓶柱围栏 + 桥口/弯角马赛克花池墩（坐落在 neckY = -0.56）
+  // 2.4m 窄连接道两侧陶红宝瓶柱围栏 + 桥口/弯角马赛克花池墩（坐落在 neckY = -0.93）
   for (const rPts of [neckNorthRail, neckSouthRail]) {
     for (let i = 0; i < rPts.length - 1; i++) {
       const [x0, z0] = rPts[i], [x1, z1] = rPts[i + 1];
       const dx = x1 - x0, dz = z1 - z0, len = Math.hypot(dx, dz);
       if (len < 0.15) continue;
       const ang = Math.atan2(dx, dz);
-      railBaseGeos.push(tx(worldBox(0.22, 0.16, len + 0.06, 1.5, 0.3), (x0 + x1) * 0.5, neckY + 0.08, (z0 + z1) * 0.5, 0, ang, 0));
-      railTopGeos.push(tx(worldBox(0.24, 0.12, len + 0.06, 1.5, 0.3), (x0 + x1) * 0.5, neckY + 0.72, (z0 + z1) * 0.5, 0, ang, 0));
+      const a=neckGrade(x0),b=neckGrade(x1),pitch=-Math.atan2(b-a,len);
+      const span=Math.hypot(len,b-a);
+      railBaseGeos.push(tx(worldBox(0.22,0.16,span+0.02,1.5,0.3),(x0+x1)/2,(a+b)/2+0.08,(z0+z1)/2,pitch,ang));
+      railTopGeos.push(tx(worldBox(0.24,0.12,span+0.02,1.5,0.3),(x0+x1)/2,(a+b)/2+0.72,(z0+z1)/2,pitch,ang));
       const nBal = Math.max(1, Math.floor(len / 0.44));
       for (let k = 0; k < nBal; k++) {
         const f = (k + 0.5) / nBal;
         const bx = x0 + dx * f, bz = z0 + dz * f;
+        const neckY=neckGrade(bx);
         balusterGeos.push(tx(balCyl, bx, neckY + 0.40, bz));
         balusterGeos.push(tx(balMid, bx, neckY + 0.38, bz, 0, 0, 0, 1, 1.4, 1));
       }
     }
   }
-  for (const [px, pz] of [[-134.8, 29.0], [-134.8, 31.4], [-121.6, 22.6], [-120.8, 25.4]]) {
+  for (const [px,pz] of [[-134.8,29],[-134.8,31.4],[-121.6,22.6],[-120.8,25.4]]) {
+    const neckY=neckGrade(px);
     pierGeos.push(tx(pierBox, px, neckY + 0.38, pz));
     pierTopGeos.push(tx(worldBox(0.58, 0.08, 0.58, 0.6, 0.2), px, neckY + 0.82, pz));
-    shrubGeos.push(blob(0.30, 0.34, 0.30, rng, px, neckY + 0.97, pz));
+    shrubGeos.push(makeLeafCardCluster(px,neckY+1.04,pz,0.32,0.39,0.35,{cards:14,rng}));
   }
   addPart(ctx, shoreGrp, "shore-rail-base", mergeGeos(railBaseGeos), M.stoneMid);
   addPart(ctx, shoreGrp, "shore-rail-top", mergeGeos(railTopGeos), M.railRed);
   addPart(ctx, shoreGrp, "shore-balusters", mergeGeos(balusterGeos), M.balusterOchre);
   addPart(ctx, shoreGrp, "shore-mosaic-piers", mergeGeos(pierGeos), M.mosaicPier);
   addPart(ctx, shoreGrp, "shore-pier-caps", mergeGeos(pierTopGeos), M.stoneLight);
-  addPart(ctx, shoreGrp, "shore-pier-shrubs", mergeGeos(shrubGeos), M.leafBright);
+  addPart(ctx, shoreGrp, "shore-pier-shrubs", mergeGeos(shrubGeos), getFloraCardMats(ctx,"shrub").mid);
   if (warnSignGeos.length) addPart(ctx, shoreGrp, "shore-warn-signs", mergeGeos(warnSignGeos), M.lakeWarn);
   if (lampPoleGeos.length) addPart(ctx, shoreGrp, "shore-lamps-iron", mergeGeos(lampPoleGeos), M.darkLamp);
   if (lampGlassGeos.length) addPart(ctx, shoreGrp, "shore-lamps-glass", mergeGeos(lampGlassGeos), M.lampGlass);
 
   // 沿湖路临水栏杆底座外侧紧贴的两根细水泥电杆（紧靠栏杆外缘，绝不穿进红栏杆内！）
-  const poleCyl = new THREE.CylinderGeometry(0.095, 0.13, 8.2, 8);
-  addPart(ctx, shoreGrp, "shore-util-poles", mergeGeos([
-    tx(poleCyl, -127.35, lakeEastY(1.2) + 4.1, 1.2),
-    tx(poleCyl, -123.05, lakeEastY(16.5) + 4.1, 16.5),
-  ]), M.stoneMid);
+  const cables=[];
+  const poles=[[-127.35,1.2],[-123.05,16.5]];
+  for(const dy of [0,0.19,0.31]){
+    const y=ROAD_LOW_Y+7.91-dy;
+    cables.push(G.tube([[-127.35,y,1.2],[-125.2,y-0.47,8.85],[-123.05,y,16.5]],
+      0.012,{tubularSegments:10,radialSegments:4}));
+  }
+  addPart(ctx,shoreGrp,"shore-overhead-lines",mergeGeos(cables),M.darkLamp);
+  const poleCyl=new THREE.CylinderGeometry(0.095,0.13,8.2,8);
+  addPart(ctx,shoreGrp,"shore-util-poles",mergeGeos(poles.map(([x,z])=>tx(poleCyl,x,ROAD_LOW_Y+4.1,z))),M.stoneMid);
 
   // =========================================================================
-  // 3. 高地双林区（上框小树林 + 下框南侧林地，完全同高 HIGH_Y=0.10，与一二教平齐！）
-  //    + 环湖路东侧咬合毛石挡土墙（北段灰石压顶+绿篱 / 南段红砖陶土压顶）
-  //    + 红圈处垂直正对水面小路的 4 级双坡道石阶 + 笔直穿向二教西侧的混凝土步道
-  // =========================================================================
-  const groveGrp = group(ctx, "campus-grove", root);
+  // 3. 用同一条边线开两处真正贯通高地的阶梯口。
+  const groveGrp=group(ctx,"campus-grove",root);
+  const edge=[[-124.08,-54.5],...offsetPolyline(lakeEastSpline,2.22)];
+  edge[1]=[-124.08,northMouth];
+  const steps=6, tread=0.37, run=steps*tread, rise=HIGH_Y-ROAD_LOW_Y;
+  function flight(z,id){
+    const gap=section(edge,z-2.66,z+2.66);
+    const start=gap[0],end=gap.at(-1);
+    const [ax,az]=start, dx=end[0]-ax,dz=end[1]-az;
+    const len=Math.hypot(dx,dz),wx=dx/len,wz=dz/len;
+    const at=(u,v)=>[ax+dx/2+u*wx+v*wz,az+dz/2+u*wz-v*wx];
+    const stairs=group(ctx,id,groveGrp);
+    const ramp=[],blocks=[],sides=[];
+    const part=(u,v,y,w,d,h)=>{
+      const [x,z]=at(u,v);
+      return tx(worldBox(w,h,d,1.7,0.85),x,y,z,0,Math.atan2(-wz,wx));
+    };
+    // 两条斜带和踏步各占独立宽度。坡脚、坡顶分别与平路和平台等高。
+    const half=len/2-0.22;
+    for(const [left,right] of [[-half,-0.91],[-0.33,0.33],[0.91,half]]){
+      for(let i=1;i<=steps;i++){
+        const h=rise*i/steps;
+        blocks.push(part((left+right)/2,(i-0.5)*tread-0.14,ROAD_LOW_Y+h/2-0.06,right-left,tread,h+0.12));
+      }
+    }
+    for(const side of [-1,1]){
+      ramp.push(slopedStripGeo([at(side*0.62,-0.51),at(side*0.62,run-0.14)],0.29,ROAD_LOW_Y-0.15,
+        (_,t)=>ROAD_LOW_Y+t*rise,1.5));
+      sides.push(part(side*(half+0.126),run/2-0.12,ROAD_LOW_Y+rise/2,0.26,run+0.47,rise+0.22));
+    }
+    const back=run-0.14;
+    blocks.push(part(0,back+0.34,HIGH_Y-0.10,half*2,0.68,0.20));
+    addPart(ctx,stairs,id+"-steps",mergeGeos(blocks),M.concrete);
+    addPart(ctx,stairs,id+"-ramps",mergeGeos(ramp),M.stoneMid);
+    addPart(ctx,stairs,id+"-cheeks",mergeGeos(sides),M.stoneMid);
+    return {start,end,at,notch:[at(-half-0.1,back+0.68),at(half+0.1,back+0.68)]};
+  }
+  const grove=flight(22.83,"grove-sw-stairs");
+  const school=flight(58.82,"school-west-stairs");
+  const north=section(edge,-54.5,grove.start[1]);
+  const middle=section(edge,grove.end[1],school.start[1]);
+  const south=section(edge,school.end[1],southMouth);
+  const lip=[...north,...grove.notch,...middle,...school.notch,...south];
+  const plateau=[...lip,[-95.5,91.5],[-95.5,-54.5]];
+  addPart(ctx,groveGrp,"grove-earth-terrace",flatPoly(plateau,BED_Y,HIGH_Y,5.5),M.groveEarth);
+  // 草面沿墙内侧收边，不再用越过弯道或楼梯口的三角形。
+  const lawn=(pts,x)=>[...offsetPolyline(pts,0.32),[x,pts.at(-1)[1]],[x,pts[0][1]]];
+  const grassPatches=[
 
-  // 从 lakeEastSpline 精确偏移 +2.22m 得到沿湖路东沿，分北段（上框小树林）与南段（下框林地），中间留出红圈楼梯口！
-  const eastRoadEdge = offsetPolyline(lakeEastSpline, 2.22);
-  const westRetainNorth = eastRoadEdge.filter((p) => p[1] >= -55.0 && p[1] <= 20.1);
-  const westRetainSouth = eastRoadEdge.filter((p) => p[1] >= 25.1 && p[1] <= 88.6);
-  const nwCorner = westRetainNorth[0];
-  const nStairLip = westRetainNorth[westRetainNorth.length - 1];
-  const sStairLip = westRetainSouth[0];
-  const swCorner = westRetainSouth[westRetainSouth.length - 1];
-
-  // 一整块贯通的高地双林区底坪（y = HIGH_Y = 0.10，与二教西步行道、一教完全平齐，零突兀土台！）
-  const highTerracePoly = [
-    [nwCorner[0], -55.0],
-    [-95.5, -55.0],
-    [-95.5, 89.2],
-    [swCorner[0], swCorner[1]],
-    ...[...westRetainSouth].reverse().slice(1),
-    [sStairLip[0] + 1.55, sStairLip[1] - 0.55],
-    [nStairLip[0] + 1.65, nStairLip[1] + 0.55],
-    ...[...westRetainNorth].reverse(),
+    lawn(section(edge,26.25,55.18),-97.2),lawn(section(edge,62.42,88.36),-96.39)
   ];
-  addPart(ctx, groveGrp, "grove-earth-terrace", flatPoly(highTerracePoly, -1.30, HIGH_Y, 5.5), M.groveEarth);
-
-  // 上下两框林荫自然草坪斑块（同材质、同高度 HIGH_Y=0.10，视觉浑然一体）
-  const grassPatches = [
-    [[-121.0, -48.0], [-98.0, -48.0], [-98.0, -33.0], [-122.0, -33.0]],
-    [[-120.5, -18.0], [-97.2, -18.0], [-97.2, 13.5], [-115.0, 16.5]],
-    [[-113.5, 25.5], [-97.2, 20.5], [-97.2, 87.0], [-100.5, 84.0], [-103.5, 62.0], [-109.5, 43.0]],
-  ];
-  addPart(ctx, groveGrp, "grove-grass-patches", mergeGeos(
-    grassPatches.map((p) => flatPoly(p, HIGH_Y - 0.01, HIGH_Y + 0.014, 5.0)),
-  ), M.groveGrass);
-
-  // 1) 北段（上框小树林西沿）高大毛石挡土墙（含压顶高达 1.20m！）+ 浅灰水泥压顶 + 顶部 0.75m 修剪绿篱（1:1 复刻实拍！）
-  addPart(ctx, groveGrp, "grove-rubble-wall-n", slopedStripGeo(
-    westRetainNorth, 0.26, (p) => lakeEastY(p[1]) - 0.18, () => HIGH_Y + 0.10, 1.7, 0.90,
-  ), M.rubble);
-  addPart(ctx, groveGrp, "grove-rubble-cap-n", slopedStripGeo(
-    westRetainNorth, 0.30, () => HIGH_Y + 0.09, () => HIGH_Y + 0.18, 2.0, 0.25,
-  ), M.stoneLight);
-  const westHedgePts = offsetPolyline(westRetainNorth.filter((p) => p[1] >= -38.0), 0.56);
-  addPart(ctx, groveGrp, "grove-west-hedge", slopedStripGeo(
-    westHedgePts, 0.40, () => HIGH_Y, () => HIGH_Y + 0.76, 1.6, 0.9,
-  ), M.hedge);
-
-  // 2) 南段（下框南侧林地西沿，沿荷花池东岸）高大毛石挡土墙 + 标志性暖陶红/红砖压顶（实拍 TWpCV050 右侧 & TWpCVE50 左侧！）
-  addPart(ctx, groveGrp, "grove-rubble-wall-s", slopedStripGeo(
-    westRetainSouth, 0.26, (p) => lakeEastY(p[1]) - 0.18, () => HIGH_Y + 0.10, 1.7, 0.90,
-  ), M.rubble);
-  addPart(ctx, groveGrp, "grove-rubble-cap-s", slopedStripGeo(
-    westRetainSouth, 0.31, () => HIGH_Y + 0.09, () => HIGH_Y + 0.19, 1.8, 0.3,
-  ), M.retainingRedCap);
-
-  // ★ 红圈核心：垂直正对水面进岛小路 (pond-neck) 的 5 级宽石阶 + 两条连续无断口混凝土斜坡道！
-  //   由下沉环湖路 y=-0.95 上至高地 y=+0.10（总高差 1.05m，5 级 × 0.21m，正面死死对准水面小路与湖心亭！）
-  const stGrp = group(ctx, "grove-sw-stairs", groveGrp);
-  const gStX = -116.25, gStZ = 22.65;
-  const gStRot = Math.atan2(-0.94, 0.34); // local +z 指向 WSW 水面小路，local -z 指向 ENE 上台阶往二教！
-  const stStepGeos = [], stRampGeos = [], stSideGeos = [];
-  const stairW = 5.0;
-  const stBaseY = lakeEastY(22.65); // -0.95
-  const stRise = HIGH_Y - stBaseY;  // 1.05m
-  const nSteps = 5;
-  const hStep = stRise / nSteps;    // 0.21m/级
-  const dStep = 0.38;               // 0.38m/级，总进深 1.90m
-  const totalRun = nSteps * dStep;
-  for (let s = 0; s < nSteps; s++) {
-    const zOff = (totalRun * 0.5) - (s + 0.5) * dStep; // s=0 最低级在最前(+z)，s=4 最高级在最里(-z)
-    const stepH = hStep * (s + 1);
-    stStepGeos.push(tx(worldBox(stairW, stepH, dStep + 0.05, 1.5, 0.4), 0, stBaseY + stepH * 0.5, zOff));
+  addPart(ctx,groveGrp,"grove-grass-patches",mergeGeos(grassPatches.map(p=>flatPoly(p,0.09,0.114,5))),M.groveGrass);
+  for(const [tag,pts] of [["n",north],["s",middle],["play",south]]){
+    addPart(ctx,groveGrp,"grove-rubble-wall-"+tag,slopedStripGeo(pts,0.235,BED_Y,HIGH_Y+0.04,2.2,1.42),M.rubble);
+    addPart(ctx,groveGrp,"grove-rubble-cap-"+tag,slopedStripGeo(pts,0.265,HIGH_Y+0.036,HIGH_Y+0.105,1.8,0.3),
+      tag==="n"?M.stoneLight:M.retainingRedCap);
   }
-  // 两条平行宽 0.58m 混凝土斜坡道（从最前级踏步底沿一直顺滑斜铺到顶面，表面高出全部 5 级踏步外棱 +4.5cm，100% 连续无切纹！）
-  const rampRun = totalRun + 0.18;
-  const rampLen = Math.hypot(rampRun, stRise) + 0.08;
-  const rampPitch = Math.atan2(stRise, totalRun); // 精准与踏步外棱线平行，+rx 使 +z 端向下落地，-z 端向上接顶面
-  const rampThick = 0.24;
-  // 踏步外棱线在 z=+0.19 时高度为 stBaseY + stRise*0.5 + hStep*0.5；令斜坡顶面高出外棱 +0.055m！
-  const rampZCenter = dStep * 0.5;
-  const rampMidY = stBaseY + stRise * 0.5 + hStep * 0.5 + 0.055 - (rampThick * 0.5) * Math.cos(rampPitch);
-  for (const rx of [-0.72, 0.72]) {
-    stRampGeos.push(tx(worldBox(0.58, rampThick, rampLen, 1.0, 1.5), rx, rampMidY, rampZCenter, rampPitch, 0, 0));
-  }
-  // 左右两侧高大水泥抹面厚护帮墙（从路面 -0.95 直升至高地压顶 +0.20，严密衔接左右毛石挡土墙！）
-  const cheekH = stRise + 0.18;
-  for (const sx of [-stairW * 0.5 - 0.20, stairW * 0.5 + 0.20]) {
-    stSideGeos.push(tx(worldBox(0.42, cheekH, totalRun + 0.16, 1.2, 0.8), sx, stBaseY + cheekH * 0.5, 0));
-  }
-  addPart(ctx, stGrp, "grove-stairs-steps", tx(mergeGeos(stStepGeos), gStX, 0, gStZ, 0, gStRot, 0), M.concrete);
-  addPart(ctx, stGrp, "grove-stairs-ramps", tx(mergeGeos(stRampGeos), gStX, 0, gStZ, 0, gStRot, 0), M.stoneLight);
-  addPart(ctx, stGrp, "grove-stairs-cheeks", tx(mergeGeos(stSideGeos), gStX, 0, gStZ, 0, gStRot, 0), M.stoneMid);
+  const bankHedge=offsetPolyline(section(edge,-31.65,grove.start[1]-0.23),0.58);
+  addPart(ctx,groveGrp,"grove-west-hedge",slopedStripGeo(bankHedge,0.39,HIGH_Y,HIGH_Y+0.76,1.6,0.9),M.hedge);
+  const walk=sampleSplineXZ([grove.at(0,run+0.12),[-109,20.6],[-102,18.8],[-94.8,17.1]],16);
+  addPart(ctx,groveGrp,"grove-stair-walk",smoothStripPoly(walk,1.22,0.08,0.13,3.2),M.concrete);
+  addPart(ctx,groveGrp,"school-stair-walk",flatPoly([school.at(-2.39,run+0.12),school.at(2.39,run+0.12),
+    [-97.4,62.18],[-95.46,62.18],[-95.46,54.42],[-97.4,54.42]],0.06,0.124,3.2),M.concrete);
 
-  // ★ 踏上楼梯后笔直往东北东延伸至二教西步行道 (t2-west-walkway) 的 2.4m 混凝土主步道（1:1 复刻 DJI_0428_f3 与 TWpCV050！）
-  const stairWalkPts = sampleSplineXZ([[-115.5, 22.4], [-109.0, 20.6], [-102.0, 18.8], [-94.8, 17.1]], 16);
-  addPart(ctx, groveGrp, "grove-stair-walk", smoothStripPoly(stairWalkPts, 1.22, HIGH_Y - 0.02, HIGH_Y + 0.03, 3.2), M.concrete);
-
-  // 西北角同心圆黄红广场砖小坪（小树林照片 NR8...CYk5）
-  const nwTilePoly = [[-134.0, -64.0], [-124.0, -64.0], [-124.0, -54.5], [-134.0, -54.5]];
-  addPart(ctx, groveGrp, "grove-nw-plaza-tile", flatPoly(nwTilePoly, 0.0, 0.085, 2.0), M.plazaTile);
+  // 北坡口与图书馆校道同高，向北穿过林地接入教师宿舍前的斜路。
+  const nwTilePoly=[[-129.06,-57.74],[-128.5,-79.08],[-124.08,-80.53],[-124.08,-54.5],
+    [-128.52,-54.5],[-128.52,-52.82],[-128.85,-52.82]];
+  addPart(ctx,groveGrp,"grove-nw-plaza-tile",flatPoly(nwTilePoly,-.12,.125,5),M.concrete);
 
   // 小树林鹅卵石小径网 + 标志性圆形棕榈树池环路（全部平铺于 HIGH_Y = 0.10！）
-  const ringCx = -108.5, ringCz = -28.0;
-  const pebbleGeos = [];
-  const ringPts = [];
-  for (let i = 0; i <= 20; i++) {
-    const a = (i / 20) * Math.PI * 2;
-    ringPts.push([ringCx + Math.cos(a) * 2.25, ringCz + Math.sin(a) * 2.25]);
-  }
-  pebbleGeos.push(pathRibbon(ringPts, 1.25, HIGH_Y - 0.01, HIGH_Y + 0.045, 1.6, 1.6));
-  const pebblePaths = [
-    [[ringCx - 2.1, ringCz], [-114.0, -27.2], [-117.4, -26.6]], // 往音乐亭
-    [[ringCx, ringCz + 2.2], [-108.0, -18.5], [-112.5, -12.0], [-113.4, -6.7]], // 往田汉亭
-    [[ringCx + 2.1, ringCz - 0.5], [-102.0, -29.0], [-96.5, -27.0]], // 往东侧二教路
-    [[ringCx, ringCz - 2.2], [-108.2, -37.0], [-107.0, -44.0], [-104.5, -54.0]], // 往北连石桌区与路
-    [[-117.4, -23.0], [-120.5, -16.5], [-119.5, -8.5], [-113.4, -2.0], [-107.0, 2.5], [-96.5, 0.5]], // 绕西与东出入口
-    [[-113.4, -1.5], [-114.0, 9.5], [-114.4, 21.0]], // 往南直连楼梯顶左侧鹅卵石路口（TWpCV050 左侧实拍！）
+  const ringCx=-111.1, ringCz=-38.45;
+  const ringPts=Array.from({length:49},(_,i)=>{
+    const a=i*Math.PI/24;
+    return [ringCx+Math.cos(a)*1.67,ringCz+Math.sin(a)*1.67];
+  });
+  const pebbleGeos=[pathRibbon(ringPts,0.84,HIGH_Y-0.01,HIGH_Y+0.052,1.6,1.6)];
+  const pebblePaths=[
+    [[-112.7,-38.7],[-117,-40.1],[-122.9,-39.9]], // P100 岸边长椅
+    [[-112,-37.1],[-112.4,-33.1],[-114,-29],[-114.8,-26.6]],
+    [[-109.7,-37.7],[-107.6,-36.4],[-103.9,-35.4],[-96,-36]],
+    [[-110.8,-40],[-109.7,-43.2],[-109.2,-47.4],[-104.4,-50.8],[-101,-53.9]],
+    [[-120.6,-50],[-117.9,-48.6],[-117.2,-45.7],[-118.5,-40],[-118.4,-32.6],[-117.4,-29.5]],
+    [[-117.4,-23.5],[-115,-19],[-112.5,-12],[-113.4,-9.5]],
+    [[-114.6,-26.6],[-109,-25],[-102,-29],[-96,-27]],
+    [[-119,-24],[-120.5,-16.5],[-119.5,-8.5],[-117.9,-3],[-111,-2.1],[-107,2.5],[-96,0.5]],
+    [[-113.4,-3.9],[-114,9.5],[-114.4,22]],
+    [[-111.6,-45.8],[-109.4,-47],[-103.3,-46.8],[-96,-49.8]],
   ];
-  for (const pp of pebblePaths) {
-    pebbleGeos.push(pathRibbon(pp, 1.15, HIGH_Y - 0.01, HIGH_Y + 0.045, 1.6, 1.6));
+  for(const [i,pp] of pebblePaths.entries()){
+    pebbleGeos.push(smoothStripPoly(sampleSplineXZ(pp,24),0.44,HIGH_Y-0.01,HIGH_Y+0.019+i*0.003,1.6));
   }
-  addPart(ctx, groveGrp, "grove-pebble-paths", mergeGeos(pebbleGeos), M.pebble);
+  addPart(ctx,groveGrp,"grove-pebble-paths",mergeGeos(pebbleGeos),M.pebble);
 
-  // 圆形棕榈树池内圈水泥缘石
-  addPart(ctx, groveGrp, "grove-palm-ring-curb", tx(new THREE.TorusGeometry(1.62, 0.08, 8, 24), ringCx, HIGH_Y + 0.07, ringCz, Math.PI / 2, 0, 0), M.stoneLight);
-
-  // 林中两处六角砖平台 + 石桌石凳 + 6 张带靠背灰石长椅 + 不锈钢垃圾桶（全部坐落于 HIGH_Y = 0.10）
+  // 林中三处六角砖平台 + 石桌石凳 + 6 张带靠背灰石长椅 + 不锈钢垃圾桶（全部坐落于 HIGH_Y = 0.10）
   const hexPlatGeos = [], stoneTableGeos = [], stoneSeatGeos = [];
   // A) 圆形六角砖平台 (-107.2, -39.5)：1 方石桌 + 4 条长石凳
   hexPlatGeos.push(tx(new THREE.CylinderGeometry(2.35, 2.38, 0.08, 24), -107.2, HIGH_Y + 0.03, -39.5));
@@ -1145,16 +1129,16 @@ export function build(doc, ctx, root) {
     const a = k * Math.PI / 2 + 0.4;
     stoneSeatGeos.push(tx(new THREE.CylinderGeometry(0.20, 0.23, 0.44, 12), -115.2 + Math.cos(a) * 1.05, HIGH_Y + 0.25, -47.5 + Math.sin(a) * 1.05));
   }
-  // C) 林中散落圆石桌 + 6 圆鼓凳 (-110.8, -50.8)
-  stoneTableGeos.push(tx(new THREE.CylinderGeometry(0.54, 0.54, 0.09, 16), -110.8, HIGH_Y + 0.78, -50.8));
-  stoneTableGeos.push(tx(new THREE.CylinderGeometry(0.14, 0.22, 0.72, 10), -110.8, HIGH_Y + 0.38, -50.8));
-  for (let k = 0; k < 6; k++) {
-    const a = (k / 6) * Math.PI * 2;
-    stoneSeatGeos.push(tx(new THREE.CylinderGeometry(0.18, 0.21, 0.42, 10), -110.8 + Math.cos(a) * 1.02, HIGH_Y + 0.23, -50.8 + Math.sin(a) * 1.02));
+  // P99 桌侧另一小片铺装，石凳位置不等距。
+  hexPlatGeos.push(tx(new THREE.CylinderGeometry(1.78,1.8,0.074,6),-110.8,HIGH_Y+0.03,-50.8));
+  stoneTableGeos.push(tx(new THREE.CylinderGeometry(0.54,0.54,0.09,24),-110.8,HIGH_Y+0.78,-50.8));
+  stoneTableGeos.push(tx(new THREE.CylinderGeometry(0.14,0.22,0.72,10),-110.8,HIGH_Y+0.38,-50.8));
+  for(const [a,d] of [[0.19,1.04],[1.84,0.98],[3.31,1.02],[4.94,1.09]]){
+    stoneSeatGeos.push(tx(new THREE.CylinderGeometry(0.18,0.21,0.42,10),-110.8+Math.cos(a)*d,HIGH_Y+0.26,-50.8+Math.sin(a)*d));
   }
   // D) 6 张经典灰石带靠背长椅
   const benchSpecs = [
-    [-121.0, -39.5, 1.2], [-118.5, -43.0, -0.6], [-112.5, -40.5, 1.6],
+    [-123.2,-39.8,1.27],[-120.1,-41.8,-0.73],[-110.1,-41.65,-1.63],
     [-122.2, -22.5, 1.4], [-104.2, -16.0, -1.5], [-118.0, 6.5, 1.3],
   ];
   for (const [bx, bz, rot] of benchSpecs) {
@@ -1170,16 +1154,16 @@ export function build(doc, ctx, root) {
   addPart(ctx, groveGrp, "grove-stone-tables", mergeGeos(stoneTableGeos), M.stoneLight);
   addPart(ctx, groveGrp, "grove-stone-benches", mergeGeos(stoneSeatGeos), M.stoneMid);
 
-  // 靠湖弧形大竹林花坛 (-123.0, -35.5) + 成簇直立翠竹（贴合高地 HIGH_Y = 0.10）
-  addPart(ctx, groveGrp, "grove-bamboo-bed", tx(new THREE.CylinderGeometry(3.2, 3.3, 0.52, 18), -123.0, HIGH_Y + 0.26, -35.5), M.stoneMid);
-  addPart(ctx, groveGrp, "grove-bamboo-soil", tx(new THREE.CylinderGeometry(3.0, 3.0, 0.50, 18), -123.0, HIGH_Y + 0.28, -35.5), M.groveEarth);
+  // 靠湖弧形大竹林花坛 (-121.45, -35.5) + 成簇直立翠竹（贴合高地 HIGH_Y = 0.10）
+  addPart(ctx, groveGrp, "grove-bamboo-bed", tx(new THREE.CylinderGeometry(3.2, 3.3, 0.52, 18), -121.45, HIGH_Y + 0.26, -35.5), M.stoneMid);
+  addPart(ctx, groveGrp, "grove-bamboo-soil", tx(new THREE.CylinderGeometry(3.0, 3.0, 0.50, 18), -121.45, HIGH_Y + 0.28, -35.5), M.groveEarth);
   const bStems = [], bLeaves = [];
   const bSeg = new THREE.CylinderGeometry(0.032, 0.044, 1.0, 6);
   const bLeafQuad = new THREE.PlaneGeometry(0.75, 0.35);
   for (let k = 0; k < 42; k++) {
     const a = rng() * Math.PI * 2;
     const rr = Math.sqrt(rng()) * 2.6;
-    const x = -123.0 + Math.cos(a) * rr, z = -35.5 + Math.sin(a) * rr;
+    const x = -121.45 + Math.cos(a) * rr, z = -35.5 + Math.sin(a) * rr;
     const h = 4.5 + rng() * 3.8;
     const tiltX = (rng() - 0.5) * 0.14, tiltZ = (rng() - 0.5) * 0.14;
     bStems.push(tx(bSeg, x, HIGH_Y + 0.49 + h * 0.5, z, tiltX, 0, tiltZ, 1, h, 1));
@@ -1201,20 +1185,22 @@ export function build(doc, ctx, root) {
   const fitPipes = [];
   const pipeV = (x, z, h, r = 0.032) => tx(new THREE.CylinderGeometry(r, r, h, 8), x, 0.08 + h * 0.5, z);
   const pipeH = (x, y, z, len, rotY = 0, r = 0.032) => tx(new THREE.CylinderGeometry(r, r, len, 8), x, y, z, 0, rotY, Math.PI / 2);
-  // 3 排双杠（朝向略斜与沙坑平行）
-  for (let p = 0; p < 3; p++) {
-    const cx = -77.5 - p * 3.8, cz = -50.8 - p * 1.4;
-    for (const off of [-0.26, 0.26]) {
-      fitPipes.push(pipeV(cx - 1.3, cz + off, 1.38));
-      fitPipes.push(pipeV(cx + 1.3, cz + off, 1.38));
-      fitPipes.push(pipeH(cx, 1.46, cz + off, 3.4, 0));
+  // P85 侧视、P101 端视，两架分别沿沙坑纵向布置。
+  for(const [cx,cz,rot,h] of [[-77.98,-50.7,0.064,1.35],[-81.96,-51.1,0.052,1.39]]){
+    const point=(u,y,v)=>[cx+u*Math.cos(rot)+v*Math.sin(rot),y,cz+v*Math.cos(rot)-u*Math.sin(rot)];
+    for(const s of [-1,1]){
+      const u=0.285*s;
+      fitPipes.push(G.tube([point(u,h,-1.8),point(u,h,1.8)],0.033,{tubularSegments:1,radialSegments:9}));
+      for(const v of [-1.14,1.14]){
+        fitPipes.push(G.tube([point(u*1.27,0.07,v*1.06),point(u,h,v)],0.029,{tubularSegments:1,radialSegments:8}));
+      }
     }
   }
   // 1 架高低单杠
   fitPipes.push(pipeV(-87.5, -55.0, 2.35, 0.038), pipeV(-85.0, -55.0, 2.35, 0.038), pipeH(-86.25, 2.40, -55.0, 2.55, 0, 0.03));
-  fitPipes.push(pipeV(-85.0, -55.0, 1.85, 0.038), pipeV(-82.5, -55.0, 1.85, 0.038), pipeH(-83.75, 1.90, -55.0, 2.55, 0, 0.03));
+  fitPipes.push(pipeV(-82.5, -55.0, 1.85, 0.038), pipeH(-83.75, 1.90, -55.0, 2.55, 0, 0.03));
   // 1 架棕色钢管攀爬云梯（两侧肋木梯 + 顶部水平梯）
-  const lx = -84.0, lz = -60.5;
+  const lx = -87.9, lz = -63.82;
   for (const dx of [-1.8, 1.8]) {
     fitPipes.push(pipeV(lx + dx, lz - 0.42, 2.45, 0.035), pipeV(lx + dx, lz + 0.42, 2.45, 0.035));
     for (let r = 0; r < 6; r++) {
@@ -1237,18 +1223,31 @@ export function build(doc, ctx, root) {
   const thColR = 1.98; // 内六根红圆柱半径（实测距外栏 100cm + 栏宽 24cm）
 
   // 六角台基（高 0.56m，平边正朝正南/正北！）+ 南面 3 级石阶严丝合缝对准南入口
-  addPart(ctx, thGrp, "th-base", tx(new THREE.CylinderGeometry(thR, thR + 0.08, 0.56, 6), thX, thY + 0.28, thZ, 0, 0, 0), M.stoneMid);
-  addPart(ctx, thGrp, "th-floor", tx(new THREE.CylinderGeometry(thR - 0.06, thR - 0.06, 0.06, 6), thX, thY + 0.58, thZ, 0, 0, 0), M.stoneLight);
+  // CylinderGeometry 的首顶点朝 +Z，转 30° 使台基六角与栏杆、台阶对齐。
+  addPart(ctx,thGrp,"th-base",tx(new THREE.CylinderGeometry(thR,thR+0.08,0.56,6),thX,thY+0.28,thZ,0,Math.PI/6),M.stoneMid);
+  addPart(ctx, thGrp, "th-floor", tx(new THREE.CylinderGeometry(thR - 0.06, thR - 0.06, 0.06, 6), thX, thY + 0.58, thZ, 0, Math.PI/6, 0), M.stoneLight);
   const thSteps = [];
   for (let s = 0; s < 3; s++) {
     thSteps.push(tx(worldBox(1.68, 0.18, 0.34 + (2 - s) * 0.30, 1, 1), thX, thY + 0.09 + s * 0.18, thZ + thR * 0.866 + 0.48 - s * 0.15));
   }
   addPart(ctx, thGrp, "th-steps", mergeGeos(thSteps), M.stoneLight);
 
+  function addFret(bin,x0,z0,x1,z1,y,height,count){
+    const dx=x1-x0,dz=z1-z0,len=Math.hypot(dx,dz);
+    for(let i=0;i<count;i++){
+      const at=(u,v)=>[x0+dx*(i+0.5+u)/count,y+v*height,z0+dz*(i+0.5+u)/count];
+      for(const d of [-1,1]){
+        for(const side of [-1,1])bin.push(G.tube([at(0,side*0.48),at(d*0.49,0)],0.028,{radialSegments:5,tubularSegments:1}));
+      }
+      bin.push(tx(new THREE.TorusGeometry(Math.min(len/count,height)*0.22,0.028,5,8),
+        ...at(0,0),0,-Math.atan2(dz,dx)));
+    }
+  }
   // 6 根砖红圆柱 (高 2.60m，边 i=1 为正南边：a0=π/3 -> a1=2π/3，sin>0，平边正对 +z 南台阶！)
   const thCols = [], thRails = [], thBamboos = [], thFrieze = [], thInnerBench = [];
   const colCyl = new THREE.CylinderGeometry(0.15, 0.16, 2.65, 14);
-  const bamCyl = new THREE.CylinderGeometry(0.048, 0.052, 0.48, 8);
+  const bamCyl = G.lathe([[0.055,-0.255],[0.055,-0.20],[0.047,-0.19],[0.047,-0.04],
+    [0.058,-0.032],[0.058,0],[0.048,0.012],[0.048,0.18],[0.054,0.19],[0.054,0.27]],{segments:8});
   for (let i = 0; i < 6; i++) {
     const a0 = i * Math.PI / 3;
     const a1 = (i + 1) * Math.PI / 3;
@@ -1262,12 +1261,8 @@ export function build(doc, ctx, root) {
     const segAng = Math.atan2(cx1 - cx, cz1 - cz);
     thFrieze.push(tx(worldBox(0.22, 0.16, segLen, 1, 1), mx, thY + 3.22, mz, 0, segAng, 0));
     thFrieze.push(tx(worldBox(0.20, 0.16, segLen, 1, 1), mx, thY + 3.92, mz, 0, segAng, 0));
-    // 透空细雕花格（竖条+横条，留出明快透光孔隙）
-    for (let k = 0; k < 5; k++) {
-      const f = (k + 0.5) / 5;
-      thBamboos.push(tx(worldBox(0.08, 0.54, 0.06, 1, 1), cx + (cx1 - cx) * f, thY + 3.57, cz + (cz1 - cz) * f, 0, segAng, 0));
-    }
-    thBamboos.push(tx(worldBox(0.08, 0.06, segLen - 0.16, 1, 1), mx, thY + 3.57, mz, 0, segAng, 0));
+    // P74 梁间连续菱形套花，正面中间为匾额。
+    addFret(thBamboos,cx,cz,cx1,cz1,thY+3.57,0.54,4);
 
     // 外圈护栏（i === 1 为正南面，正对 3 级石阶留 1.65m 宽入口，左右各 3 根金黄竹节柱！）
     const ox0 = thX + Math.cos(a0) * (thR - 0.14), oz0 = thZ + Math.sin(a0) * (thR - 0.14);
@@ -1306,7 +1301,7 @@ export function build(doc, ctx, root) {
   // 「田汉亭 / Tianhan Pavilion」南面额枋匾额（严密贴合南正中额枋）
   addPart(ctx, thGrp, "th-plaque", tx(makeSignBox(1.16, 0.44, 0.08), thX, thY + 3.57, thZ + thColR * 0.866 + 0.10), M.tianhanPlaque);
   // 白平顶内天花 + 金黄琉璃瓦六角攒尖翘角顶 + 6 条金黄角脊 + 金黄宝顶
-  addPart(ctx, thGrp, "th-soffit", tx(new THREE.CylinderGeometry(3.22, 3.22, 0.10, 6), thX, thY + 4.02, thZ, 0, 0, 0), M.soffitWhite);
+  addPart(ctx, thGrp, "th-soffit", tx(new THREE.CylinderGeometry(3.22, 3.22, 0.10, 6), thX, thY + 4.02, thZ, 0, Math.PI/6, 0), M.soffitWhite);
   addPart(ctx, thGrp, "th-roof", tx(curvedConicalRoof(6, 3.58, thY + 4.00, thY + 6.12, 0.30, 9), thX, 0, thZ, 0, 0, 0), M.tianhanRoof);
   const thRidges = [];
   for (let i = 0; i < 6; i++) {
@@ -1324,60 +1319,68 @@ export function build(doc, ctx, root) {
   addPart(ctx, thGrp, "th-finial", mergeGeos(thRidges), M.glazeGold);
 
   // 田汉亭西南侧红框纪念碑「青年读书求学的好去处」
-  const stX = thX - 3.65, stZ = thZ + 2.35;
+  const stX = thX - 3.21, stZ = thZ + 2.87;
   addPart(ctx, thGrp, "th-stele-frame", mergeGeos([
     tx(worldBox(1.42, 0.22, 0.72, 1, 1), stX, thY + 0.11, stZ),
     tx(worldBox(1.22, 0.22, 0.56, 1, 1), stX, thY + 0.33, stZ),
-    tx(worldBox(1.14, 1.24, 0.42, 1, 1), stX, thY + 1.04, stZ),
-    tx(worldBox(1.32, 0.22, 0.56, 1, 1), stX, thY + 1.76, stZ),
+    tx(worldBox(1.00, 1.40, 0.42, 1, 1), stX, thY + 1.12, stZ),
+    tx(worldBox(1.23, 0.18, 0.56, 1, 1), stX, thY + 1.91, stZ),
   ]), M.railRed);
-  addPart(ctx, thGrp, "th-stele-face", tx(makeSignBox(0.76, 1.02, 0.04), stX, thY + 1.04, stZ + 0.21), M.tianhanStele);
+  addPart(ctx, thGrp, "th-stele-face", tx(makeSignBox(0.70, 1.20, 0.04), stX, thY + 1.12, stZ + 0.21), M.tianhanStele);
 
   // =========================================================================
   // 5. 音乐亭 (-117.4, -26.6)
-  //    实测：圆筒粉红拱墙（南北对称 126cm 拱门 + 两侧 6 个米色拱券盲龛 + 48cm 门柱），
+  //    实测：圆筒粉红拱墙（净宽 126cm 拱门、米色拱券盲龛和 48cm 门柱），
   //    青灰绿扇贝檐圆锥瓦顶 + 绿宝顶 + 内放马赛克方桌与水磨石长凳 + 棕竹丛
   // =========================================================================
   const muGrp = group(ctx, "music-pavilion-1to1", root);
   const muX = -117.4, muZ = -26.6, muY = HIGH_Y;
-  const muR = 2.18;
-
-  // 圆台基 + 3 级圆弧台阶（朝南/东南入口）
-  addPart(ctx, muGrp, "mu-base", tx(new THREE.CylinderGeometry(muR + 0.18, muR + 0.24, 0.54, 24), muX, muY + 0.27, muZ), M.stoneMid);
-  addPart(ctx, muGrp, "mu-ring-pebble", tx(new THREE.CylinderGeometry(muR + 1.55, muR + 1.58, 0.06, 28), muX, muY + 0.03, muZ), M.pebble);
-  const muSteps = [];
-  for (let s = 0; s < 3; s++) {
-    muSteps.push(tx(new THREE.CylinderGeometry(1.12 - s * 0.18, 1.15 - s * 0.18, 0.18, 16, 1, false, -0.8, 1.6), muX, muY + 0.09 + s * 0.18, muZ + muR - 0.15));
+  const muR=2.22;
+  // P70、P71、P78 从南面和东面都能透过拱门看到对面。门洞净宽 126 cm，
+  // 两个门洞之间为浅色盲拱。将券墙及内壁按弧长卷到同一圆心。
+  addPart(ctx,muGrp,"mu-base",tx(new THREE.CylinderGeometry(muR+0.12,muR+0.15,0.54,48),muX,muY+0.27,muZ),M.stoneMid);
+  const muSteps=[],muPinkGeos=[],muCreamGeos=[],muPath=[];
+  for(let i=0;i<=56;i++)muPath.push([muX+Math.cos(i*Math.PI/28)*3.87,muZ+Math.sin(i*Math.PI/28)*3.87]);
+  addPart(ctx,muGrp,"mu-ring-pebble",smoothStripPoly(muPath,0.39,muY-0.014,muY+0.039,1.2),M.pebble);
+  function curvedBay(geo,angle,radius){
+    const p=geo.attributes.position;
+    for(let j=0;j<p.count;j++){
+      const a=angle+p.getX(j)/muR, rad=radius+p.getZ(j);
+      p.setXYZ(j,muX+rad*Math.sin(a),muY+0.54+p.getY(j),muZ+rad*Math.cos(a));
+    }
+    geo.computeVertexNormals();
+    return geo;
   }
-  addPart(ctx, muGrp, "mu-steps", mergeGeos(muSteps), M.stoneLight);
-
-  // 8 段圆柱墙（2 和 6 为南北真实半圆拱门洞，其余 6 段为淡粉拱墙+凹进米色拱券盲龛）
-  const muPinkGeos = [], muCreamGeos = [];
-  const segCount = 8;
-  const muDoorArch = archedWall(1.78, 2.82, 1.24, 2.52, 0.34, 2.0);
-  for (let i = 0; i < segCount; i++) {
-    const aMid = (i / segCount) * Math.PI * 2;
-    const isDoor = (i === 2 || i === 6); // z+ 和 z- 两个正南北真实半圆拱门洞
-    const px = muX + Math.cos(aMid) * (muR - 0.16);
-    const pz = muZ + Math.sin(aMid) * (muR - 0.16);
-    const rotY = -aMid + Math.PI / 2;
-    if (isDoor) {
-      muPinkGeos.push(tx(muDoorArch, px, muY + 0.54, pz, 0, rotY, 0));
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/4;
+    muPinkGeos.push(curvedBay(archedWall(muR*Math.PI/4,2.83,1.26,2.53,0.33),a,muR-0.165));
+    if(i%2){
+      const fill=new THREE.BoxGeometry(1.4,2.73,0.075,10,10,1).translate(0,1.363,0);
+      muCreamGeos.push(curvedBay(fill,a,muR-0.19));
     } else {
-      muPinkGeos.push(tx(worldBox(1.68, 2.82, 0.34, 1, 1), px, muY + 0.54 + 1.41, pz, 0, rotY, 0));
-      const nx = muX + Math.cos(aMid) * (muR + 0.02);
-      const nz = muZ + Math.sin(aMid) * (muR + 0.02);
-      muCreamGeos.push(tx(worldBox(1.08, 1.85, 0.06, 1, 1), nx, muY + 0.54 + 0.96, nz, 0, rotY, 0));
-      muCreamGeos.push(tx(new THREE.CylinderGeometry(0.54, 0.54, 0.06, 14), nx, muY + 0.54 + 1.90, nz, Math.PI / 2, rotY, 0));
+      for(let k=0;k<3;k++){
+        const rad=3.14-0.284*k;
+        muSteps.push(tx(new THREE.CylinderGeometry(rad,rad+0.015,0.18,12,1,false,-0.34,0.68),
+          muX,muY+0.09+k*0.18,muZ,0,a));
+      }
     }
   }
-  addPart(ctx, muGrp, "mu-wall-pink", mergeGeos(muPinkGeos), M.musicPink);
-  addPart(ctx, muGrp, "mu-wall-niches", mergeGeos(muCreamGeos), M.musicCream);
+  addPart(ctx,muGrp,"mu-steps",mergeGeos(muSteps),M.stoneMid);
+  addPart(ctx,muGrp,"mu-wall-pink",mergeGeos(muPinkGeos),M.musicPink);
+  const niches=mergeGeos(muCreamGeos);
+  const wear=[];
+  for(let i=0;i<niches.attributes.position.count;i++){
+    const pos=niches.attributes.position;
+    const t=Math.min(1,Math.max(0,(pos.getY(i)-0.73)*1.42+0.19*Math.sin(pos.getX(i)*12+pos.getZ(i)*8)));
+    wear.push(0.13+0.87*t,0.11+0.89*t,0.10+0.90*t);
+  }
+  niches.setAttribute("color",new THREE.Float32BufferAttribute(wear,3));
+  addPart(ctx,muGrp,"mu-wall-niches",niches,M.musicCream);
 
   // 米粉色檐口环 + 白色天花 + 青灰绿圆锥瓦顶 + 绿琉璃宝顶 + 小LED灯
   addPart(ctx, muGrp, "mu-cornice", tx(new THREE.CylinderGeometry(muR + 0.14, muR + 0.06, 0.52, 24), muX, muY + 3.52, muZ), M.musicCream);
   addPart(ctx, muGrp, "mu-soffit", tx(new THREE.CylinderGeometry(muR + 0.25, muR + 0.25, 0.08, 24), muX, muY + 3.76, muZ), M.soffitWhite);
-  addPart(ctx, muGrp, "mu-roof", tx(curvedConicalRoof(20, muR + 0.52, muY + 3.78, muY + 4.98, 0.06, 6), muX, 0, muZ), M.musicRoof);
+  addPart(ctx, muGrp, "mu-roof", tx(curvedConicalRoof(48, muR + 0.34, muY + 3.78, muY + 4.98, 0, 9), muX, 0, muZ), M.musicRoof);
   addPart(ctx, muGrp, "mu-finial", mergeGeos([
     tx(new THREE.CylinderGeometry(0.08, 0.15, 0.28, 10), muX, muY + 5.10, muZ),
     tx(new THREE.SphereGeometry(0.11, 10, 8), muX, muY + 5.30, muZ),
@@ -1387,36 +1390,78 @@ export function build(doc, ctx, root) {
   // 音乐亭内部：方形马赛克石桌 + 3 条水磨石长凳（墨绿花瓶腿）
   addPart(ctx, muGrp, "mu-table-top", tx(worldBox(1.16, 0.08, 1.16, 1.16, 1.16), muX, muY + 1.32, muZ), M.musicTable);
   const muLegs = [];
+  function baluster(x,z,h){
+    return G.lathe([[0.074,0],[0.077,0.06],[0.05,h*0.31],[0.082,h*0.43],[0.05,h*0.62],
+      [0.05,h-0.055],[0.09,h-0.045],[0.085,h]],{x:muX+x,y:muY+0.54,z:muZ+z,segments:10});
+  }
   for (const dx of [-0.36, 0.36]) for (const dz of [-0.36, 0.36]) {
-    muLegs.push(tx(new THREE.CylinderGeometry(0.06, 0.08, 0.72, 8), muX + dx, muY + 0.92, muZ + dz));
+    muLegs.push(baluster(dx,dz,0.744));
   }
   const muBenches = [];
   for (const [ox, oz, rot] of [[-1.02, 0, Math.PI / 2], [1.02, 0, Math.PI / 2], [0, -1.02, 0]]) {
     muBenches.push(tx(worldBox(1.12, 0.07, 0.34, 1, 1), muX + ox, muY + 0.98, muZ + oz, 0, rot, 0));
-    muLegs.push(tx(new THREE.CylinderGeometry(0.05, 0.07, 0.42, 8), muX + ox + Math.cos(rot) * 0.38, muY + 0.75, muZ + oz - Math.sin(rot) * 0.38));
-    muLegs.push(tx(new THREE.CylinderGeometry(0.05, 0.07, 0.42, 8), muX + ox - Math.cos(rot) * 0.38, muY + 0.75, muZ + oz + Math.sin(rot) * 0.38));
+    // P82 两侧凳面分别嵌有红、灰色水磨石。
+    const inset=material(ctx,ox>0?"mu-bench-red":"mu-bench-grey",{
+      map:LAK("pebble_path.png"),color:ox>0?"#984838":"#506160"
+    });
+    addPart(ctx,muGrp,"mu-inlay-"+ox,tx(worldBox(1.05,0.009,0.28,0.63,0.56),muX+ox,muY+1.016,muZ+oz,0,rot),inset);
+    for(const s of [-1,1])muLegs.push(baluster(ox+s*Math.cos(rot)*0.38,oz-s*Math.sin(rot)*0.38,0.41));
   }
+  // 缺坐板处只剩下两个残脚和一根横撑，见未标记近景。
+  for(const x of [-0.41,0.41])muLegs.push(tx(new THREE.CylinderGeometry(0.073,0.08,0.061,10),muX+x,muY+0.57,muZ+1));
+  muBenches.push(tx(worldBox(1.1,0.043,0.19),muX,muY+0.565,muZ+0.86,0,0.13));
   addPart(ctx, muGrp, "mu-benches", mergeGeos(muBenches), M.stoneLight);
   addPart(ctx, muGrp, "mu-legs-green", mergeGeos(muLegs), M.darkGreenMetal);
 
-  // 音乐亭四周茂密棕竹丛（纤细棕竹竿 + 放射状尖长棕竹叶束，告别实心绿坨）
-  const rhapisStems = [], rhapisLeaves = [];
-  const rStem = new THREE.CylinderGeometry(0.015, 0.02, 1.0, 5);
-  const rBlade = new THREE.ConeGeometry(0.07, 0.68, 3);
-  for (let k = 0; k < 24; k++) {
-    const a = (k / 24) * Math.PI * 2;
-    if (Math.abs(Math.sin(a) - 1) < 0.20 || Math.abs(Math.sin(a) + 1) < 0.20) continue;
-    const rx = muX + Math.cos(a) * (muR + 0.55 + rng() * 0.45);
-    const rz = muZ + Math.sin(a) * (muR + 0.55 + rng() * 0.45);
-    const sh = 1.05 + rng() * 0.85;
-    rhapisStems.push(tx(rStem, rx, muY + sh * 0.5, rz, (rng() - 0.5) * 0.16, 0, (rng() - 0.5) * 0.16, 1, sh, 1));
-    for (let b = 0; b < 6; b++) {
-      const ba = (b / 6) * Math.PI * 2 + rng() * 0.4;
-      rhapisLeaves.push(tx(rBlade, rx + Math.cos(ba) * 0.22, muY + sh + 0.05, rz + Math.sin(ba) * 0.22, 0.92, -ba + Math.PI / 2, 0));
+  // 在四个台阶间留出扇形种植带。老叶贴地披垂，较高的茎分层托起掌状叶。
+  const palmRandom=makeRng(115369),fancanes=[],fanvertices=[],fancolors=[],fanfaces=[];
+  function strap(x,y,z,angle,length,width,lift,sag,tone){
+    const dx=Math.cos(angle),dz=Math.sin(angle),bend=(palmRandom()-.5)*.24;
+    const dry=palmRandom()<.055;
+    for(let i=0;i<=6;i++){
+      const t=i/6, span=length*t*(.7+.3*t), twist=bend*t*t;
+      const h=y+length*t*(lift-sag*t);
+      const half=width*(.04+.96*Math.sin(Math.PI*Math.pow(t,1.35)));
+      const k=fanvertices.length/3;
+      for(const side of [-1,0,1]){
+        const off=side*half+twist;
+        fanvertices.push(x+span*dx-off*dz,h+(side?0:half*.34),z+span*dz+off*dx);
+        const f=tone*(.52+.73*t)*(side?1:1.18);
+        if(dry)fancolors.push(.26*f,.19*f,.061*f);
+        else fancolors.push((.024+.052*t)*f,(.109+.127*t)*f,.032*f);
+      }
+      if(i)for(const j of [k,k+1])fanfaces.push(j-3,j,j+1,j-3,j+1,j-2);
     }
   }
-  addPart(ctx, muGrp, "mu-rhapis-stems", mergeGeos(rhapisStems), M.bambooStem);
-  addPart(ctx, muGrp, "mu-rhapis-leaves", mergeGeos(rhapisLeaves), M.leafLush);
+  for(let q=0;q<4;q++)for(let k=0;k<14;k++){
+    const a=Math.PI*(.25+.5*q)+(k+palmRandom()-7)*.048;
+    const tall=k%3===1, r=muR+(tall?.32:.55)+palmRandom()*.26;
+    const x=muX+Math.cos(a)*r,z=muZ+Math.sin(a)*r;
+    if(Math.hypot(x-muX-2.1,z-muZ-2.85)<.66)continue;
+    const h=tall?.74+palmRandom()*.82:.09+palmRandom()*.35;
+    const lean=.15*(palmRandom()-.5),sway=.18*(palmRandom()-.5);
+    fancanes.push(G.tube([[x,muY-.025,z],[x+lean*.29,muY+h*.45,z+sway*.61],
+      [x+lean,muY+h,z+sway]],.013,{tubularSegments:4,radialSegments:5}));
+    const phase=palmRandom()*6.28;
+    for(let tier=0;tier<(tall?5:12);tier++){
+      const level=tall?1-tier*.107:1,dir=phase+2.4*tier;
+      const lift=(tall?1.15-tier*.186:1.45-tier*.065)+.14*palmRandom();
+      const size=.37+.28*palmRandom(),tone=.64+.58*palmRandom();
+      const fan=tall?3:0;
+      for(let j=-fan;j<=fan;j++){
+        strap(x+lean*level,muY+h*level,z+sway*level,dir+j*.156,
+          size*(1-.062*Math.abs(j)),tall?.034:.046,lift,
+          tall?.76+palmRandom()*.17:Math.min(lift+h/size-.1,1.24),tone);
+      }
+    }
+  }
+  const fanfronds=new THREE.BufferGeometry();
+  fanfronds.setAttribute("position",new THREE.Float32BufferAttribute(fanvertices,3));
+  fanfronds.setAttribute("color",new THREE.Float32BufferAttribute(fancolors,3));
+  fanfronds.setIndex(fanfaces);
+  fanfronds.computeVertexNormals();
+  addPart(ctx,muGrp,"mu-rhapis-stems",mergeGeos(fancanes),material(ctx,"rhapis-fancanes",{color:"#59632d"}));
+  addPart(ctx,muGrp,"mu-rhapis-leaves",fanfronds,material(ctx,"rhapis-fans",{color:"#ffffff",doubleSided:true,roughness:.85}));
   // 垃圾桶
   addPart(ctx, muGrp, "mu-trash-bin", mergeGeos([
     tx(new THREE.CylinderGeometry(0.025, 0.025, 1.35, 6), muX + 1.85, muY + 0.68, muZ + 2.85),
@@ -1429,9 +1474,9 @@ export function build(doc, ctx, root) {
   //    + 宽阔浓荫图书馆绿堤岛 + 中山图书馆白栏杆绿花园（严格对照 DJI_0308/0310/0311 及 15 张实拍）
   // =========================================================================
   const islandGrp = group(ctx, "hefeng-island-and-bridges", root);
-  const hfX = -144.5, hfZ = 30.6, hfY = ROAD_LOW_Y + 0.04;
+  const hfX = -144.5, hfZ = 30.6, hfY = -0.91;
 
-  // 平滑 24 边圆润砖砌驳岸湖心岛（rx = 5.65m, rz = 4.95m，与下沉环湖路/水面小路等高 hfY=-0.54，与三座桥严丝合缝！）
+  // 平滑 24 边圆润砖砌驳岸湖心岛（rx = 5.65m, rz = 4.95m，岛面标高 hfY=-0.91）
   const islandPoly = [];
   for (let i = 0; i < 24; i++) {
     const a = (i / 24) * Math.PI * 2;
@@ -1460,8 +1505,8 @@ export function build(doc, ctx, root) {
   const hfR = 2.15;
   const hfCols = [], hfBench = [], hfGrille = [], hfLattice = [];
   for (let i = 0; i < 6; i++) {
-    const a0 = i * Math.PI / 3;
-    const a1 = (i + 1) * Math.PI / 3;
+    const a0 = i * Math.PI / 3-Math.PI/6;
+    const a1 = a0+Math.PI/3;
     const cx = hfX + Math.cos(a0) * hfR, cz = hfZ + Math.sin(a0) * hfR;
     hfCols.push(tx(worldBox(0.32, 3.18, 0.32, 0.5, 1.5), cx, hfY + 1.59, cz, 0, -a0, 0));
 
@@ -1470,7 +1515,7 @@ export function build(doc, ctx, root) {
     const len = Math.hypot(cx1 - cx, cz1 - cz);
     const ang = Math.atan2(cx1 - cx, cz1 - cz);
     hfCols.push(tx(worldBox(0.24, 0.22, len, 1, 1), mx, hfY + 2.74, mz, 0, ang, 0));
-    hfLattice.push(tx(worldBox(0.14, 0.38, len - 0.12, 1, 1), mx, hfY + 3.04, mz, 0, ang, 0));
+    addFret(hfLattice,cx,cz,cx1,cz1,hfY+3.035,0.389,5);
     if (i !== 0 && i !== 3) {
       hfBench.push(tx(worldBox(0.42, 0.10, len - 0.22, 1, 1), mx, hfY + 0.56, mz, 0, ang, 0));
       for (let g = 0; g < 6; g++) {
@@ -1487,12 +1532,12 @@ export function build(doc, ctx, root) {
     tx(new THREE.CylinderGeometry(0.48, 0.48, 0.12, 16), hfX, hfY + 0.78, hfZ),
     tx(new THREE.CylinderGeometry(0.16, 0.26, 0.66, 12), hfX, hfY + 0.40, hfZ),
   ]), M.stoneMid);
-  addPart(ctx, islandGrp, "hf-plaque", tx(makeSignBox(1.12, 0.34, 0.06), hfX + hfR * 0.88, hfY + 2.74, hfZ + 0.05, 0, Math.PI / 2, 0), M.hefengPlaque);
+  addPart(ctx, islandGrp, "hf-plaque", tx(makeSignBox(1.12, 0.34, 0.06), hfX + hfR * 0.866+0.157, hfY + 2.74, hfZ, 0, Math.PI / 2, 0), M.hefengPlaque);
   addPart(ctx, islandGrp, "hf-soffit", tx(new THREE.CylinderGeometry(2.65, 2.65, 0.08, 6), hfX, hfY + 3.22, hfZ), M.soffitWhite);
   addPart(ctx, islandGrp, "hf-roof-orange", tx(curvedConicalRoof(6, 3.12, hfY + 3.24, hfY + 5.72, 0.36, 9), hfX, 0, hfZ), M.hefengRoof);
   const hfRidges = [];
   for (let i = 0; i < 6; i++) {
-    const a = i * Math.PI / 3;
+    const a = i * Math.PI / 3-Math.PI/6;
     const curve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(hfX, hfY + 5.74, hfZ),
       new THREE.Vector3(hfX + Math.cos(a) * 1.45, hfY + 4.02, hfZ + Math.sin(a) * 1.45),
@@ -1505,10 +1550,10 @@ export function build(doc, ctx, root) {
   hfRidges.push(tx(new THREE.SphereGeometry(0.18, 12, 10), hfX, hfY + 6.08, hfZ));
   addPart(ctx, islandGrp, "hf-green-ridges", mergeGeos(hfRidges), M.glazeGreen);
 
-  // 岛东北侧并排两块绿色「加强安全教育 / 六不准」立牌 + 西北黑色太湖奇石
+  // P66、P83 从东岸看牌在入口左侧。岛东南侧并排两块绿色「加强安全教育 / 六不准」立牌 + 西北黑色太湖奇石
   const sfPosts = [], sfFront = [], sfBack = [];
   for (const dz of [-0.55, 0.55]) {
-    const sx = hfX + 2.75, sz = hfZ - 2.35 + dz;
+    const sx = hfX + 2.75, sz = hfZ + 2.42 + dz;
     sfPosts.push(tx(new THREE.CylinderGeometry(0.025, 0.025, 1.85, 6), sx, hfY + 0.92, sz - 0.42));
     sfPosts.push(tx(new THREE.CylinderGeometry(0.025, 0.025, 1.85, 6), sx, hfY + 0.92, sz + 0.42));
     sfFront.push(tx(makeSignBox(0.04, 1.24, 0.98), sx + 0.02, hfY + 1.32, sz));
@@ -1517,12 +1562,34 @@ export function build(doc, ctx, root) {
   addPart(ctx, islandGrp, "hf-safety-posts", mergeGeos(sfPosts), M.darkLamp);
   addPart(ctx, islandGrp, "hf-safety-front", mergeGeos(sfFront), M.hefengSafety);
   addPart(ctx, islandGrp, "hf-safety-back", mergeGeos(sfBack), M.hefengSixNo);
-  addPart(ctx, islandGrp, "hf-taihu-rock", mergeGeos([
-    blob(0.75, 0.92, 0.55, rng, hfX - 3.3, hfY + 0.58, hfZ - 1.9),
-    blob(0.48, 0.56, 0.44, rng, hfX - 2.6, hfY + 0.36, hfZ - 2.2),
-  ]), M.stoneDark);
+  // P61、76 石块中间能看到水面。孔洞和倾斜杆分开建模。
+  const rock=new THREE.Shape();
+  rock.moveTo(-0.8,0);
+  for(const [x,y] of [[-0.62,0.24],[-0.71,0.44],[-0.56,0.72],[-0.82,0.91],[-0.54,1.17],
+    [-0.17,1.28],[0.1,1.21],[0.38,1.32],[0.74,1.08],[0.81,0.74],[0.64,0.33],[0.92,0]]){
+    rock.lineTo(x,y);
+  }
+  rock.closePath();
+  for(const [x,y,a,b] of [[-0.18,0.61,0.37,0.30],[0.52,0.78,0.093,0.18],[0.38,0.29,0.10,0.07]]){
+    const hole=new THREE.Path();
+    hole.absellipse(x,y,a,b,0,Math.PI*2,false,0.21);
+    rock.holes.push(hole);
+  }
+  const stoneGeo=new THREE.ExtrudeGeometry(rock,{depth:0.41,bevelEnabled:true,bevelThickness:0.09,bevelSize:0.048,bevelSegments:2,curveSegments:9});
+  addPart(ctx,islandGrp,"hf-taihu-rock",mergeGeos([
+    tx(stoneGeo,-147.6,hfY+0.05,28.52,-0.14,0.58),
+    blob(0.26,0.28,0.39,rng,-147.97,hfY+0.19,29.18),
+    blob(0.39,0.42,0.32,rng,-146.94,hfY+0.22,28.47),
+  ]),M.stoneDark);
+  addPart(ctx,islandGrp,"hf-wood-post",G.tube([[-147.27,hfY+0.04,29.17],[-147.53,1.87,29.22],[-147.93,5.92,29.27]],0.052),M.bark);
+  const leads=[];
+  for(const d of [0,0.16,0.35]){
+    leads.push(G.tube([[-147.93,5.75-d,29.27],[-135.43,5.52-d,22.94],[-123.05,6.92-d,16.5]],0.012,
+      {radialSegments:4,tubularSegments:12}));
+  }
+  addPart(ctx,islandGrp,"hf-wires",mergeGeos(leads),M.darkLamp);
 
-  // --- 升级版 2m 宽真实半圆砖拱特色小拱桥生成器（支持两端不等高平滑衔接 + 微拱桥面 + 真实砖拱洞 + 3 段梯形山墙石栏） ---
+  // --- 两端可不等高的微拱桥面、弧形桥孔和三段式石栏 ---
   function buildSmallArchBridge(name, p0, p1, style = "redwhite", bw = 2.25, yStart = -0.54, yEnd = -0.54) {
     const dx = p1[0] - p0[0], dz = p1[1] - p0[1];
     const len = Math.hypot(dx, dz);
@@ -1531,42 +1598,36 @@ export function build(doc, ctx, root) {
     const br = group(ctx, name, islandGrp);
     const deckGeos = [], wallGeos = [], panelGeos = [], brickGeos = [];
     const totalLen = len + 1.5; // 两端各多延 0.75m 稳稳咬合进岸台/湖心岛/堤道，彻底零缝隙！
-    const segs = 8;
-    const archLift = 0.22;
-    const yMid = (yStart + yEnd) * 0.5;
-    const slopePitch = -Math.atan2(yEnd - yStart, len);
-    for (let i = 0; i < segs; i++) {
-      const f0 = i / segs - 0.5, f1 = (i + 1) / segs - 0.5;
-      const z0 = f0 * totalLen, z1 = f1 * totalLen, zm = (z0 + z1) * 0.5;
-      const y0 = yStart + (yEnd - yStart) * (f0 + 0.5) + archLift * Math.cos(f0 * Math.PI);
-      const y1 = yStart + (yEnd - yStart) * (f1 + 0.5) + archLift * Math.cos(f1 * Math.PI);
-      const ym = (y0 + y1) * 0.5;
-      const sl = Math.hypot(z1 - z0, y1 - y0);
-      const pitch = -Math.atan2(y1 - y0, z1 - z0);
-      deckGeos.push(tx(worldBox(bw, 0.20, sl + 0.06, 2, 2), 0, ym - 0.09, zm, pitch, 0, 0));
+    // P53、P58 灰石桥和图书馆方向的红白桥各有一个弧形孔。
+    // 按同一组纵向采样构建桥面、腹壁和护栏，使不同标高的桥头都落地。
+    const deckY=z=>yStart+(yEnd-yStart)*(0.5+z/totalLen)+0.20*Math.cos(Math.PI*z/totalLen);
+    const curve=Array.from({length:25},(_,i)=>[0,(i/24-0.5)*totalLen]);
+    deckGeos.push(slopedStripGeo(curve,bw/2,p=>deckY(p[1])-0.18,p=>deckY(p[1])+0.015,2,0.7));
+    const radius=Math.min(len*0.29,1.60);
+    const soffit=new THREE.Shape();
+    soffit.moveTo(-totalLen/2,BED_Y);
+    soffit.lineTo(-radius,BED_Y);
+    for(let k=0;k<=22;k++){
+      const a=Math.PI*k/22;
+      soffit.lineTo(-radius*Math.cos(a),LAKE_Y-0.08+Math.sin(a)*0.79);
     }
-    // 真实半圆砖拱洞桥身（直插湖床 BED_Y，水面之上露出清晰砖拱洞，绝不穿出桥面）
-    const archSpan = Math.min(len * 0.54, 3.2);
-    const archBaseY = BED_Y - 0.04;
-    const archWallH = Math.max(0.86, Math.min(yStart, yEnd) - archBaseY + 0.04);
-    const archTopLocal = Math.min(archWallH - 0.14, (LAKE_Y - archBaseY) + 0.68);
-    const archGeo = archedWall(totalLen - 0.2, archWallH, archSpan, archTopLocal, bw + 0.08, 2.0);
-    brickGeos.push(tx(archGeo, 0, archBaseY, 0, 0, Math.PI / 2, 0));
-
-    // 两侧 3 段式山墙梯形护栏（顺应桥面纵坡与起拱）
-    const railLen = len + 0.35;
-    for (const side of [-1, 1]) {
-      const sx = side * (bw * 0.5 - 0.11);
-      wallGeos.push(tx(worldBox(0.22, 0.94, railLen * 0.42, 1, 1), sx, yMid + 0.62, 0, slopePitch, 0, 0));
-      panelGeos.push(tx(worldBox(0.25, 0.54, railLen * 0.34, 1, 1), sx, yMid + 0.58, 0, slopePitch, 0, 0));
-      for (const end of [-1, 1]) {
-        const yEndSeg = yMid + end * (yEnd - yStart) * 0.34;
-        const yPostIn = yMid + end * (yEnd - yStart) * 0.21;
-        const yPostOut = yMid + end * (yEnd - yStart) * 0.49;
-        wallGeos.push(tx(worldBox(0.22, 0.64, railLen * 0.32, 1, 1), sx, yEndSeg + 0.42, end * railLen * 0.34, slopePitch + end * 0.26, 0, 0));
-        panelGeos.push(tx(worldBox(0.25, 0.34, railLen * 0.24, 1, 1), sx, yEndSeg + 0.38, end * railLen * 0.34, slopePitch + end * 0.26, 0, 0));
-        wallGeos.push(tx(worldBox(0.28, 1.12, 0.28, 0.5, 1), sx, yPostIn + 0.70, end * railLen * 0.21));
-        wallGeos.push(tx(worldBox(0.28, 0.74, 0.28, 0.5, 1), sx, yPostOut + 0.44, end * railLen * 0.49));
+    soffit.lineTo(radius,BED_Y);
+    soffit.lineTo(totalLen/2,BED_Y);
+    for(const [,z] of [...curve].reverse())soffit.lineTo(z,deckY(-z)-0.13);
+    soffit.closePath();
+    brickGeos.push(new THREE.ExtrudeGeometry(soffit,{depth:bw-0.04,bevelEnabled:false})
+      .translate(0,0,-(bw-0.04)/2).rotateY(Math.PI/2));
+    const railLen=len+0.27;
+    for(const d of [-1,1]){
+      const x=d*(bw/2-0.105);
+      const rail=Array.from({length:21},(_,i)=>[x,(i/20-0.5)*railLen]);
+      const rise=z=>0.865-Math.max(0,Math.abs(z/railLen)-0.2)*1.60;
+      wallGeos.push(slopedStripGeo(rail,0.105,p=>deckY(p[1])-0.055,p=>deckY(p[1])+rise(p[1]),1.5,1));
+      panelGeos.push(slopedStripGeo(rail.slice(1,-1),0.113,p=>deckY(p[1])+0.16,p=>deckY(p[1])+rise(p[1])-0.12,2,0.56));
+      for(const f of [-0.49,-0.2,0.2,0.49]){
+        const z=f*railLen,h=rise(z)+0.17;
+        wallGeos.push(tx(worldBox(0.28,h+0.08,0.28),x,deckY(z)+h/2-0.08,z));
+        wallGeos.push(tx(worldBox(0.32,0.09,0.32),x,deckY(z)+h-0.018,z));
       }
     }
     const wallMat = style === "redwhite" ? M.railRed : M.stoneMid;
@@ -1580,11 +1641,11 @@ export function build(doc, ctx, root) {
   // 1) 东红白短拱桥（下沉进岛路 [-135.0, 30.2, y=-0.93] → 荷风岛 [-139.2, 30.6, y=-0.91]）
   buildSmallArchBridge("bridge-east-hefeng", [-135.0, 30.2], [-139.2, 30.6], "redwhite", 2.25, neckY, hfY);
   // 2) 南 2m 灰白石小拱桥（荷风岛 [-140.0, 34.4, y=-0.91] → 柳堤北端 [-136.4, 41.2, y=-0.91]）
-  buildSmallArchBridge("bridge-south-willow", [-140.0, 34.4], [-136.4, 41.2], "grey", 2.20, hfY, hfY);
+  buildSmallArchBridge("bridge-south-willow", [-140.0, 34.4], [-136.4, 41.2], "grey", 2.42, hfY, hfY);
   // 3) 西红白小拱桥（荷风岛 [-149.8, 31.3, y=-0.91] → 图书馆宽绿堤岛 [-155.6, 30.2, y=-0.91]）
   buildSmallArchBridge("bridge-west-hefeng", [-149.8, 31.3], [-155.6, 30.2], "redwhite", 2.25, hfY, hfY);
   // 4) 图书馆红白小拱桥（图书馆宽绿堤岛 [-177.2, 2.0, y=-0.91] → 中山图书馆高白栏杆南花园 [-179.3, -6.2, y=+0.08]，完美还原实拍高差！）
-  buildSmallArchBridge("bridge-library-entry", [-177.2, 2.0], [-179.3, -6.2], "redwhite", 2.35, hfY, 0.08);
+  buildSmallArchBridge("bridge-library-entry", [-177.2, 2.0], [-179.3, -6.2], "redwhite", 2.35, hfY, 0.19);
 
   // --- 平滑整块缓坡柳堤 (pavilion-path)：北段低位接南灰石桥，南段在 z=73.4 无缝汇入东坡亭东侧水泥大步道，绝不与半岛/广场打架！ ---
   const willowCtrl = [
@@ -1595,7 +1656,7 @@ export function build(doc, ctx, root) {
   addPart(ctx, islandGrp, "willow-causeway-base", slopedStripGeo(willowSpline, 2.02, () => BED_Y - 0.04, (p) => willowY(p[1]) - 0.01, 3.0, 1.0), M.brickRev);
   // 实拍 #48：柳堤菱形混凝土主道两侧是浅灰植草石砖肩带，而非泥地或草坪！
   addPart(ctx, islandGrp, "willow-causeway-shoulder", slopedStripGeo(willowSpline, 1.92, (p) => willowY(p[1]) - 0.03, (p) => willowY(p[1]) + 0.008, 2.4, 0.5), M.grassBlockStone);
-  addPart(ctx, islandGrp, "willow-causeway-paving", slopedStripGeo(willowSpline, 1.04, (p) => willowY(p[1]) - 0.01, (p) => willowY(p[1]) + 0.022, 2.2, 0.5), M.terrazzo);
+  addPart(ctx, islandGrp, "willow-causeway-paving", slopedStripGeo(willowSpline, 1.00, (p) => willowY(p[1]) - 0.01, (p) => willowY(p[1]) + 0.022, 2.2, 0.5), M.terrazzo);
   // 两侧 0.40m 高椭圆凹槽花岗岩矮石护墙（干净收口于 z<=72.4 与东坡亭半岛北岸石缘相接！）
   const willowWallSpline = willowSpline.filter((p) => p[1] <= 72.4);
   const wLeft = offsetPolyline(willowWallSpline, -1.88);
@@ -1613,7 +1674,7 @@ export function build(doc, ctx, root) {
   ]), M.steel);
   addPart(ctx, islandGrp, "willow-warn-wood", tx(worldBox(0.10, 0.85, 0.55, 1, 1), -143.6, warnY + 0.42, 59.0), M.woodBrown);
 
-  // --- 通往中山图书馆的宽阔浓荫绿堤岛 (library-path)：坐落于湖心岛同高 y=-0.54 ---
+  // --- 通往中山图书馆的宽阔浓荫绿堤岛 (library-path)：与湖心岛同高 y=-0.91 ---
   const libCtrl = [
     [-155.3, 30.3], [-162.2, 27.4], [-169.4, 19.8], [-174.8, 10.6], [-177.3, 1.7],
   ];
@@ -1625,46 +1686,7 @@ export function build(doc, ctx, root) {
   addPart(ctx, islandGrp, "lib-causeway-grass", smoothStripPoly(libSpline, libGrassW, libY - 0.02, libY + 0.045, 4.5), M.groveGrass);
   addPart(ctx, islandGrp, "lib-causeway-road", smoothStripPoly(libSpline, 1.05, libY + 0.02, libY + 0.07, 3.0), M.concrete);
 
-  // --- 中山图书馆南院白石栏杆绿花园（高于水面约 1.2m，与中山图书馆本体平齐，驳岸直插湖床 BED_Y！） ---
-  const libYardPoly = [
-    [-189.2, -22.2], [-172.0, -22.2], [-171.8, -14.8], [-175.0, -14.8],
-    [-175.0, -9.8], [-177.2, -9.8], [-177.2, -5.8], [-182.6, -5.8],
-    [-186.2, -10.5], [-189.2, -10.5],
-  ];
-  addPart(ctx, islandGrp, "lib-yard-rev", flatPoly(libYardPoly, BED_Y - 0.04, 0.11, 3.0), M.brickRev);
-  addPart(ctx, islandGrp, "lib-yard-grass", flatPoly(libYardPoly, 0.06, 0.135, 4.0), M.groveGrass);
-  // 图书馆南入口直通正门小径（连接图书馆红白桥 [-179.3, -6.0] → 图书馆门廊 [-181.4, -22.2]）
-  const libEntryPath = sampleSplineXZ([[-179.3, -5.8], [-180.2, -13.5], [-181.4, -22.5]], 12);
-  addPart(ctx, islandGrp, "lib-yard-path", smoothStripPoly(libEntryPath, 1.15, 0.12, 0.165, 3.0), M.concrete);
-  // 图书馆北侧原有通往大路的步道段
-  const libNorthPts = sampleSplineXZ([[-181.4, -20.4], [-192.6, -21.2], [-192.3, -40.5], [-191.2, -59.4]], 18);
-  addPart(ctx, islandGrp, "lib-north-walk", smoothStripPoly(libNorthPts, 1.3, 0.0, 0.14, 3.0), M.concrete);
-  // 图书馆花园标志性阶梯形白色石栏杆（在南桥口 [-179.3, -5.8] 留出 2.4m 入口）
-  const libRailEast = [[-172.0, -21.8], [-172.0, -15.0], [-175.0, -15.0], [-175.0, -10.0], [-177.2, -10.0], [-177.2, -6.0], [-178.1, -6.0]];
-  const libRailWest = [[-180.5, -6.0], [-182.5, -6.0], [-186.0, -10.4], [-189.0, -10.4], [-189.0, -21.8]];
-  const libRailGeos = [];
-  for (const seg of [libRailEast, libRailWest]) {
-    libRailGeos.push(...wallAlong(seg, 0.22, 0.13, 0.94, 2.0, 0.9));
-    libRailGeos.push(...wallAlong(seg, 0.30, 0.92, 1.02, 2.0, 0.2));
-  }
-  addPart(ctx, islandGrp, "lib-yard-balustrade", mergeGeos(libRailGeos), M.whitePlaster);
-  // 图书馆南院标志性斜倾高大南洋杉（DJI_0310/0311/0313 画面正中那棵！）+ 枯树干 + 1 棵高大王椰
-  const libAraX = -176.8, libAraZ = -17.5;
-  addPart(ctx, islandGrp, "lib-yard-araucaria-trunk", tx(new THREE.CylinderGeometry(0.12, 0.26, 13.5, 10), libAraX, 6.6, libAraZ, 0.06, 0, 0.16), M.bark);
-  const libAraLeaf = [];
-  for (let t = 0; t < 13; t++) {
-    const f = t / 12;
-    const rad = 2.0 * (1 - f * 0.65);
-    const ty = 2.6 + t * 0.85;
-    const txOff = -Math.sin(0.16) * (ty - 0.1);
-    for (let b = 0; b < 7; b++) {
-      const a = (b / 7) * Math.PI * 2 + t * 0.5;
-      libAraLeaf.push(tx(new THREE.ConeGeometry(rad * 0.36, rad, 5), libAraX + txOff + Math.cos(a) * rad * 0.48, ty, libAraZ + Math.sin(a) * rad * 0.48, 0, -a, -1.2));
-    }
-  }
-  addPart(ctx, islandGrp, "lib-yard-araucaria-leaf", mergeGeos(libAraLeaf), M.araucaria);
-  // 图书馆前残桩枯木（DJI_0310/0313 院中）
-  addPart(ctx, islandGrp, "lib-yard-old-trunk", tx(new THREE.CylinderGeometry(0.14, 0.22, 5.8, 8), -178.6, 3.0, -13.2), M.palmTrunk);
+  // 图书馆南院、北侧铺地和南洋杉由 zhongshan-library 统一放样，保留两堤的接桥点。
 
   // =========================================================================
   // 6B. 全新升级：1:1 实拍形态垂柳（粗壮斜探水面的弯曲枝干 + 不规则多层次扁阔柳冠
@@ -1751,19 +1773,24 @@ export function build(doc, ctx, root) {
   }
 
   // 1) 柳堤 10 棵经典斜卧老垂柳（严格分布于 z∈[43.8, 70.5] 柳堤本段，绝不窜进东坡亭屋檐或苏轼坐像！）
+  // P52、P54–56 及堤上反向近照。以弯道里程和横向偏距定根，
+  // 斜干分别伸出两岸。原绝对坐标在弯道上会把几株树种到水中。
   const willowSpecs = [
-    [-134.8, 43.8, 0.18, 3.0, 3.9, 1.00],  [-137.8, 45.8, 3.08, 2.8, 3.8, 0.96],
-    [-136.6, 50.8, 0.22, 3.2, 4.1, 1.04],  [-139.8, 53.2, 2.95, 2.9, 3.9, 0.98],
-    [-139.2, 58.2, 0.12, 3.1, 4.0, 1.02],  [-142.8, 60.8, 3.12, 2.9, 4.1, 1.00],
-    [-141.4, 64.5, 0.05, 3.2, 3.9, 0.98],  [-145.6, 66.2, 3.18, 2.8, 4.0, 1.00],
-    [-142.8, 69.8, -0.05, 2.8, 3.8, 0.94], [-146.8, 70.5, 3.10, 2.6, 3.8, 0.92],
+    [3,1.40,0.32,3.22,4.74,0.83],[6,-1.38,3.37,3.8,4.18,0.97],
+    [10,1.36,-0.19,2.71,5.06,1.04],[13,-1.42,2.91,4.13,3.07,1.12],
+    [17,1.48,0.42,3.9,4.55,0.95],[20,-1.45,3.20,2.6,5.08,0.83],
+    [24,1.4,0.17,3.64,3.93,1.1],[27,-1.37,3.42,4.36,2.57,1.02],
+    [30,1.42,-0.21,3.08,5.14,0.96],[33,-1.39,2.83,2.94,4.48,1.12],
   ];
-  for (const ws of willowSpecs) addWeepingWillow(ws[0], ws[1], ws[2], ws[3], ws[4], ws[5], willowY(ws[1]));
+  for (const [i,d,a,reach,h,s] of willowSpecs){
+    const [x,z]=offsetPolyline(willowSpline,d)[i];
+    addWeepingWillow(x,z,a,reach,h,s,willowY(z)-0.09);
+  }
   // 南灰石拱桥西侧实拍标志性茂密羽状垂枝大灌木丛（NR8...p4TVBMQ2ch & liPrCch 画面右前方，扎根于 hfY 堤肩！）
-  addFeatheryShrub(-139.2, 39.2, 1.45, hfY - 0.04);
-  addFeatheryShrub(-140.8, 38.2, 1.30, hfY - 0.04);
-  addFeatheryShrub(-138.6, 42.2, 1.25, hfY - 0.04);
-  addFeatheryShrub(-134.8, 41.2, 1.10, hfY - 0.04);
+  addFeatheryShrub(-137.96,42.15,0.49,hfY-0.04);
+  addFeatheryShrub(-137.87,43.04,0.77,hfY-0.04);
+  addFeatheryShrub(-137.78,43.9,0.75,hfY-0.04);
+  addFeatheryShrub(-134.6,42.23,0.46,hfY-0.04);
 
   // 2) 宽阔浓荫图书馆绿堤岛（DJI_0308 / DJI_0311：密密实实高低错落的水岸垂柳 + 阔叶树 + 垂到水面的浓密灌木林！）
   const libTrees = [
@@ -1774,7 +1801,13 @@ export function build(doc, ctx, root) {
     [-173.4, 9.4, -0.2, 2.6, 4.5, 1.10],   [-177.2, 10.2, 2.7, 2.5, 4.2, 1.04],
     [-175.4, 4.8, -0.1, 2.4, 4.0, 1.00],   [-179.0, 4.6, 2.8, 2.3, 3.9, 0.96],
   ];
-  for (const lt of libTrees) addWeepingWillow(...lt, libY + 0.02);
+  // 以堤中心线约束根部，保留各株向水面探出的方位、枝长和高度。
+  for(const [x,z,...shape] of libTrees){
+    const i=libSpline.reduce((k,[a,b],j)=>Math.hypot(a-x,b-z)<Math.hypot(libSpline[k][0]-x,libSpline[k][1]-z)?j:k,0);
+    const side=x<libSpline[i][0]?1:-1;
+    const d=Math.min(libHalfW(i/42)-0.45,Math.max(1.62,Math.hypot(x-libSpline[i][0],z-libSpline[i][1])));
+    addWeepingWillow(...offsetPolyline(libSpline,d*side)[i],...shape,libY+0.02);
+  }
 
   // 沿图书馆绿堤岛两侧水岸密铺 30 丛高低错落的水岸垂枝灌木（枝叶自然探出砖驳岸挂向水面！）
   for (let i = 3; i < libSpline.length - 3; i += 2) {
@@ -1792,9 +1825,9 @@ export function build(doc, ctx, root) {
   }
   // 图书馆南花园靠水白栏杆外侧垂挂绿藤灌木 + 院内茂密树丛（DJI_0310 / DJI_0311）
   for (const [vx, vz, sc] of [
-    [-172.0, -18.0, 0.85], [-174.5, -14.8, 0.95], [-176.2, -10.0, 0.90],
-    [-177.2, -7.8, 0.85], [-183.5, -7.2, 1.05], [-186.8, -11.2, 1.15],
-    [-184.2, -14.5, 1.55], [-186.2, -17.5, 1.65], [-175.8, -19.2, 1.30],
+    [-172.93, -18.0, 0.85], [-174.5, -15.38, 0.95], [-176.2, -10.25, 0.90],
+    [-177.6, -7.8, 0.85], [-183.32, -7.62, 1.05], [-186.8, -11.2, 1.15],
+    [-184.2, -14.5, 1.55], [-184.51, -16.13, 1.14], [-175.8, -19.2, 1.30],
   ]) {
     addFeatheryShrub(vx, vz, sc, 0.08);
   }
@@ -1845,7 +1878,7 @@ export function build(doc, ctx, root) {
   //    西接东坡石拱桥东端 (-175.5, 110.4) ~ (-173.6, 117.0)，北沿直接贴平扁舟亭正门、东坡亭前花坛线与荷花池南岸，东无缝连入 x=-98.0 主校道！
   const forecourtPoly = [
     [-175.5, 110.4], [-170.6, 107.8], [-171.0, 103.1], [-162.4, 100.6],
-    [-146.6, 97.6], [-141.2, 96.4], [-126.0, 94.4], [-112.0, 92.6], [-98.0, 91.5],
+    [-146.6, 97.6], [-141.2, 96.4], [-126.0, 94.4], [-112.0, 92.6], [-109,92.34],[-109,99],[-98,99],
     [-98.0, 102.5], [-115.5, 103.6], [-131.5, 105.6], [-138.0, 106.8], [-166.0, 114.8], [-173.6, 117.0],
   ];
   addPart(ctx, dpGrp, "dp-forecourt-road", flatPoly(forecourtPoly, -0.02, 0.082, 6.0), M.concrete);
@@ -1881,9 +1914,33 @@ export function build(doc, ctx, root) {
   // 扁舟亭西侧草坪与西北方砖庭院之间加一道整齐浅灰花岗岩边石（零生硬贴片感）
   addPart(ctx, dpGrp, "bz-west-lawn-edging", mergeGeos(wallAlong([[-176.4, 96.0], [-173.4, 96.0]], 0.16, 0.06, 0.12, 2.0, 0.3)), M.roadCurb);
 
-  // 道路中央黄线（平滑无缝连入 sou-ew-road-yline at [-98.0, 95.25] 并精准对准东坡石拱桥中线 [-174.6, 113.7]！）
-  const yellowLinePts = sampleSplineXZ([[-98.0, 95.25], [-116.0, 97.4], [-138.0, 102.6], [-160.0, 109.2], [-174.6, 113.7]], 28);
-  addPart(ctx, dpGrp, "dp-road-yellow", smoothStripPoly(yellowLinePts, 0.075, 0.082, 0.089, 2.0), M.roadYellow);
+  // 南端从主路的北边界开始接坡，向东、西和对面路缘逐渐回到主路高度。
+  // 在同一网格上放样路面与黄线，避免原水平板悬在路口上方。
+  function apron(marking){
+    const positions=[],uv=[],idx=[];
+    const cols=66,rows=marking?1:30;
+    for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+      const x=-109+16.2*i/cols;
+      const z=marking?95.175+Math.max(0,-x-98)*0.11+0.15*j:91.5+7.5*j/rows;
+      positions.push(x,southGrade(x,z)+(marking?0.012:0),z);
+      uv.push(x/5,z/5);
+      if(i&&j){
+        const k=j*(cols+1)+i;
+        idx.push(k-cols-2,k-1,k,k-cols-2,k,k-cols-1);
+      }
+    }
+    const g=new THREE.BufferGeometry();
+    g.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+    g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+    g.setIndex(idx);g.computeVertexNormals();return g;
+  }
+  addPart(ctx,dpGrp,"lake-south-exit",apron(false),M.concrete);
+  addPart(ctx,dpGrp,"lake-south-line",apron(true),M.roadYellow);
+  // 两侧路肩沿汇入口收口。西侧接低护墙，东侧承托游乐园前的高地。
+  const endShoulder=[[-98.18,91.47],[-92.8,91.47]];
+  addPart(ctx,dpGrp,"lake-south-return",slopedStripGeo(endShoulder,0.05,BED_Y,0.092,2,1.4),M.rubble);
+  const yellowLinePts=sampleSplineXZ([[-109,96.46],[-116,97.4],[-138,102.6],[-160,109.2],[-174.6,113.7]],28);
+  addPart(ctx,dpGrp,"dp-road-yellow",smoothStripPoly(yellowLinePts,0.075,0.082,0.089,2),M.roadYellow);
 
   // 东西主路南侧方砖人行道（x∈[-131.5, -98.0] 紧贴文化长廊墙，带规整路缘石，在 x=-98.0 与附中人行道零落差衔接！）
   const southWalkPoly = [[-131.5, 103.2], [-115.5, 101.2], [-98.0, 99.0], [-98.0, 102.5], [-115.5, 103.6], [-131.5, 105.6]];
@@ -1891,9 +1948,9 @@ export function build(doc, ctx, root) {
   addPart(ctx, dpGrp, "dp-south-sidewalk-curb", mergeGeos(wallAlong([[-131.5, 103.2], [-115.5, 101.2], [-98.0, 99.0]], 0.18, 0.07, 0.17, 2.0, 0.4)), M.roadCurb);
 
   // 荷花池南岸低墙与车行道之间的北侧方砖人行道 + 路缘石 + 石凳与宣传立牌（实拍 #65 / #66，西端至 -136.5 顺滑收边不凸出！）
-  const northWalkPoly = [[-136.5, 95.9], [-116.0, 93.2], [-100.5, 91.6], [-100.5, 93.6], [-116.0, 95.1], [-136.5, 97.6]];
-  addPart(ctx, dpGrp, "dp-north-sidewalk", flatPoly(northWalkPoly, 0.06, 0.15, 2.6), M.sidewalkGreyTile);
-  addPart(ctx, dpGrp, "dp-north-sidewalk-curb", mergeGeos(wallAlong([[-136.5, 97.6], [-116.0, 95.1], [-100.5, 93.6]], 0.18, 0.07, 0.16, 2.0, 0.4)), M.roadCurb);
+  const northWalkPoly=[[-136.5,95.9],[-116,93.2],[-109,92.34],[-109,94.43],[-116,95.1],[-136.5,97.6]];
+  addPart(ctx,dpGrp,"dp-north-sidewalk",flatPoly(northWalkPoly,0.06,0.15,2.6),M.sidewalkGreyTile);
+  addPart(ctx,dpGrp,"dp-north-sidewalk-curb",mergeGeos(wallAlong([[-136.5,97.6],[-116,95.1],[-109,94.43]],0.18,0.07,0.16,2,0.4)),M.roadCurb);
   const benchGeos = [];
   for (const [bx, bz] of [[-126.5, 95.3], [-118.5, 94.1], [-114.2, 93.5]]) {
     benchGeos.push(tx(worldBox(0.95, 0.42, 0.44, 1, 1), bx, 0.36, bz, 0, 0.14, 0));
@@ -1905,11 +1962,12 @@ export function build(doc, ctx, root) {
     tx(worldBox(1.32, 0.85, 0.06, 1, 1), -110.2, 1.25, 92.68, 0, 0.11, 0),
   ]), M.woodBrown);
 
-  // 东南角路南侧文化板报墙后方完整绿地收边（西缘精确齐平南湖东岸驳岸 x=-112.5，东顺延至综合楼 x=-44.0！）
+  // 保留原节点名以便局部更新。墙后改为居民巷道底坪，种植面独立于宅基地。
   const seSouthGround = [
-    [-112.5, 103.3], [-98.0, 102.4], [-44.0, 102.4], [-44.0, 161.5], [-112.5, 161.5],
+    [-112.5,103.3],[-98,102.4],[-44,102.4],[-44,178.8],[-52,176.8],[-90,138.15],
+    [-95,135.6],[-103,134.9],[-112.5,135.3],
   ];
-  addPart(ctx, dpGrp, "se-south-campus-lawn", flatPoly(seSouthGround, -0.02, 0.08, 5.0), M.groveGrass);
+  addPart(ctx, dpGrp, "se-south-campus-lawn", flatPoly(seSouthGround, -.13, .019, 5), M.concrete);
 
   // --- 东坡亭本体 1:1 博物馆级精细重构 (cx = -155.0, cz = 83.2 主殿 + z = 91.5 前厅抱厦) ---
   const dpx = -155.0, dpz = 83.2;
@@ -1953,17 +2011,45 @@ export function build(doc, ctx, root) {
     return g;
   }
 
-  const hallH = 3.72;
+  const hallH=3.72;
+  const openScreens=[];
+  function screenWall(w,d,ox){
+    // P30、P31 与内堂反拍。花窗在墙上穿透，内外共用同一副菱形砖格。
+    const shape=new THREE.Shape();
+    shape.moveTo(-w/2,0);shape.lineTo(w/2,0);shape.lineTo(w/2,hallH);shape.lineTo(-w/2,hallH);shape.closePath();
+    for(const dx of [-3.65,3.65]){
+      const mx=dx-ox;
+      if(Math.abs(mx)>w/2) continue;
+      const hole=new THREE.Path();
+      hole.moveTo(mx-0.91,0.87);hole.lineTo(mx-0.91,2.89);hole.lineTo(mx+0.91,2.89);hole.lineTo(mx+0.91,0.87);hole.closePath();
+      shape.holes.push(hole);
+    }
+    return new THREE.ExtrudeGeometry(shape,{depth:d,bevelEnabled:false}).translate(0,0,-d/2);
+  }
+  for(const dx of [-3.65,3.65])for(const dz of [-3.2,3.2]){
+    const x=dpx+dx,z=dpz+dz,y=dpy+0.44+1.88;
+    for(const s of [-1,1]){
+      openScreens.push(tx(worldBox(0.09,2.10,0.405),x+s*0.905,y,z),
+        tx(worldBox(1.78,0.08,0.407),x,y+s*1.01,z));
+      for(let i=-8;i<=8;i++){
+        const b=i*0.21, l=Math.max(-0.875,-0.98-b), u=Math.min(0.875,0.98-b);
+        if(u<=l) continue;
+        const mid=(l+u)/2;
+        openScreens.push(tx(worldBox((u-l)*Math.SQRT2,0.044,0.07),x+mid,y+s*(mid+b),z+s*0.015,0,0,s*Math.PI/4));
+      }
+    }
+  }
+  addPart(ctx,dpGrp,"dp-open-screens",mergeGeos(openScreens),M.bianzhouBase);
   const hallFloorY = dpy + 0.44;
   // 正殿南壁（中央 3.34m 宽真半圆拱门洞！左右两段各宽 4.0m 嵌红花窗与青石碑）
   const southArchGeos = [
-    tx(archedWall(3.8, hallH, 3.24, 3.12, 0.42, 2.0), dpx, hallFloorY, dpz + 3.20),
-    tx(worldBox(3.85, hallH, 0.38, 2, 2), dpx - 3.80, hallFloorY + hallH * 0.5, dpz + 3.20),
-    tx(worldBox(3.85, hallH, 0.38, 2, 2), dpx + 3.80, hallFloorY + hallH * 0.5, dpz + 3.20),
+    tx(archedWall(3.8, hallH, 3.34, 3.21, 0.42, 2.0), dpx, hallFloorY, dpz + 3.20),
+    tx(screenWall(3.8,0.38,-3.80), dpx - 3.80, hallFloorY, dpz + 3.20),
+    tx(screenWall(3.8,0.38,3.80), dpx + 3.80, hallFloorY, dpz + 3.20),
   ];
   // 正殿拱券立体门框石柱 + 拱环线脚
   const hallTrimGeos = [];
-  for (const sx of [-1.68, 1.68]) {
+  for (const sx of [-1.83, 1.83]) {
     hallTrimGeos.push(tx(worldBox(0.32, 1.62, 0.50, 0.5, 1), dpx + sx, hallFloorY + 0.81, dpz + 3.20));
     hallTrimGeos.push(tx(worldBox(0.42, 0.14, 0.56, 0.5, 0.3), dpx + sx, hallFloorY + 1.64, dpz + 3.20));
   }
@@ -1971,14 +2057,14 @@ export function build(doc, ctx, root) {
     const a = ((k + 0.5) / 14) * Math.PI;
     hallTrimGeos.push(tx(
       worldBox(0.40, 0.18, 0.50, 0.5, 0.3),
-      dpx + Math.cos(a) * 1.66, hallFloorY + 1.56 + Math.sin(a) * 1.56, dpz + 3.20,
+      dpx + Math.cos(a) * 1.755, hallFloorY + 1.54 + Math.sin(a) * 1.755, dpz + 3.20,
       0, 0, a - Math.PI / 2,
     ));
   }
   // 正殿北壁（实拍 EcjQ4ZGp0eExn：暖粉红供壁 + 0.60m 灰石墙裙 + 两根 44cm 内壁柱！）
   const innerRoseGeos = [
     ...southArchGeos,
-    tx(worldBox(11.4, hallH, 0.36, 3, 2), dpx, hallFloorY + hallH * 0.5, dpz - 3.20),
+    tx(screenWall(11.4,0.36,0), dpx, hallFloorY, dpz - 3.20),
     // 内壁双立柱（居中夹住 3.94m 供壁）
     tx(worldBox(0.44, hallH, 0.24, 0.6, 2), dpx - 2.18, hallFloorY + hallH * 0.5, dpz - 2.96),
     tx(worldBox(0.44, hallH, 0.24, 0.6, 2), dpx + 2.18, hallFloorY + hallH * 0.5, dpz - 2.96),
@@ -2006,14 +2092,9 @@ export function build(doc, ctx, root) {
   ]), M.stoneMid);
 
   // 砖红龟背镂空花窗 + 清代青石竖碑/横碑（正殿内外全部 1:1 配齐！）
-  const latGeos = [], steleGeos = [];
-  for (const ox of [-3.65, 3.65]) {
-    // 正殿南壁外侧大龟背花窗 + 高竖青石诗碑
-    latGeos.push(tx(makeSignBox(1.85, 2.05, 0.10), dpx + ox, hallFloorY + 1.88, dpz + 3.41));
-    steleGeos.push(tx(makeSignBox(0.82, 1.92, 0.07), dpx + (ox < 0 ? ox - 1.42 : ox + 1.42), hallFloorY + 1.85, dpz + 3.41));
-    // 正殿北供壁两侧龟背花窗
-    latGeos.push(tx(makeSignBox(1.80, 2.00, 0.10), dpx + ox, hallFloorY + 1.88, dpz - 2.98));
-    latGeos.push(tx(makeSignBox(1.80, 2.00, 0.10), dpx + ox, hallFloorY + 1.88, dpz - 3.41));
+  const steleGeos = [];
+  for (const dx of [-5.05,5.05]) {
+    steleGeos.push(tx(makeSignBox(0.65,1.98,0.07),dpx+dx,hallFloorY+1.84,dpz+3.41));
   }
   // 供壁镜框左右两块 100x40cm 横碑
   steleGeos.push(
@@ -2025,7 +2106,13 @@ export function build(doc, ctx, root) {
     tx(makeSignBox(0.07, 1.85, 0.85), dpx + 5.82, hallFloorY + 1.85, dpz + 1.85),
     tx(makeSignBox(0.07, 1.85, 0.85), dpx - 5.82, hallFloorY + 1.85, dpz + 1.85),
   );
-  addPart(ctx, dpGrp, "dp-lattice-wins", mergeGeos(latGeos), M.dongpoLattice);
+  const dado=[tx(worldBox(11.12,0.72,0.038),dpx,hallFloorY+0.36,dpz-3.39)];
+  // P17、P18 墙脚深色条带沿转角延伸；侧面圆窗下缘高约 85 cm。
+  for(const side of [-1,1]){
+    for(const off of [-0.19,0.19])dado.push(tx(worldBox(0.031,0.74,6.02),dpx+side*5.62+off,hallFloorY+0.37,dpz));
+    dado.push(tx(worldBox(3.74,0.70,0.047),dpx+side*3.71,hallFloorY+0.35,dpz+3.407));
+  }
+  addPart(ctx,dpGrp,"dp-dado-return",mergeGeos(dado),M.dongpoDado);
   addPart(ctx, dpGrp, "dp-wall-steles", mergeGeos(steleGeos), M.dongpoStele);
 
   // 3) 裸露深棕木梁檩条屋顶内构（实拍 EbjQ4ZGprVlh6 & EcjQ4ZGp0eExn 抬头可见深木椽条！）+ 走廊小木椅
@@ -2034,15 +2121,15 @@ export function build(doc, ctx, root) {
   for (const lz of [-2.4, -0.8, 0.8, 2.4]) {
     timberGeos.push(tx(worldBox(15.2, 0.22, 0.18, 2, 1), dpx, hallFloorY + hallH - 0.10, dpz + lz));
   }
-  for (let rx = -7.0; rx <= 7.0; rx += 0.95) {
-    timberGeos.push(tx(worldBox(0.08, 0.10, 10.4, 0.5, 3), dpx + rx, hallFloorY + hallH + 0.02, dpz));
+  for (let rx = -7.0; rx <= 7.0; rx += 0.33) {
+    timberGeos.push(tx(worldBox(0.08, 0.10, 10.4, 0.5, 3), dpx + rx, hallFloorY + hallH - 0.083, dpz));
   }
   // 前厅抱厦横向木梁 + 纵向密排橡子
   for (const lz of [5.8, 7.6, 9.4, 11.0]) {
     timberGeos.push(tx(worldBox(8.8, 0.20, 0.18, 2, 1), dpx, dpy + 3.92, dpz + lz));
   }
-  for (let rx = -4.0; rx <= 4.0; rx += 0.65) {
-    timberGeos.push(tx(worldBox(0.07, 0.09, 6.2, 0.5, 2), dpx + rx, dpy + 4.02, dpz + 8.3));
+  for (let rx = -4.0; rx <= 4.0; rx += 0.30) {
+    timberGeos.push(tx(worldBox(0.07, 0.09, 6.2, 0.5, 2), dpx + rx, dpy + 3.95, dpz + 8.3));
   }
   // 东侧敞廊内标志性小木椅（实拍 sheet_00 [08] & sheet_02 [07]）
   const chX = dpx + 6.45, chZ = dpz - 0.6;
@@ -2057,13 +2144,13 @@ export function build(doc, ctx, root) {
   addPart(ctx, dpGrp, "dp-timber-beams", mergeGeos(timberGeos), M.dongpoTimber);
 
   // 4) 前厅抱厦东西两侧标志性「大圆形月洞门」隔墙（476cm 进深、暖粉红内面、带灰石门环框！）+ 高悬「東坡亭」古匾
-  const mgGeo = moonGateWall(5.2, 3.68, 1.42, 0.30);
+  const mgGeo = moonGateWall(4.76, 3.68, 1.42, 0.30);
   addPart(ctx, dpGrp, "dp-moongate-w", tx(mgGeo, dpx - 2.48, dpy + 0.36, dpz + 8.3, 0, Math.PI / 2, 0), M.dongpoInnerRose);
   addPart(ctx, dpGrp, "dp-moongate-e", tx(mgGeo, dpx + 2.48, dpy + 0.36, dpz + 8.3, 0, Math.PI / 2, 0), M.dongpoInnerRose);
   // 东、西月洞门立体圆环石框
   const mgRings = [];
   for (const side of [-1, 1]) {
-    mgRings.push(tx(new THREE.TorusGeometry(1.44, 0.11, 8, 28), dpx + side * 2.48, dpy + 0.36 + 3.68 * 0.47, dpz + 8.3, 0, Math.PI / 2, 0));
+    mgRings.push(tx(new THREE.TorusGeometry(1.44, 0.071, 8, 36), dpx + side * 2.336, dpy + 0.36 + 3.68 * 0.47, dpz + 8.3, 0, Math.PI / 2, 0));
   }
   addPart(ctx, dpGrp, "dp-moongate-rings", mergeGeos(mgRings), M.stoneMid);
   // 前厅南梁正中悬挂黑金古匾「東坡亭」（实拍可见！）
@@ -2088,13 +2175,27 @@ export function build(doc, ctx, root) {
       tx(worldBox(0.54, 0.10, 0.54, 0.6, 0.2), dpx + cx, dpy + 0.44 + 0.66, dpz + cz),
     );
   }
-  // 敞廊北、东、西矮围墙 + 压顶线脚 + 墙身陶红花格嵌饰
+  // P17 实墙有水渍、剥灰。按高度与沿墙位置给近地表面独立着色。
+  const skirts=[];
+  for(const [x,z,len,rot] of [[dpx,dpz-4.9,14.8,0],[dpx-7.3,dpz,9.8,Math.PI/2],[dpx+7.3,dpz,9.8,Math.PI/2]]){
+    skirts.push(tx(new THREE.BoxGeometry(len,0.78,0.28,Math.round(len*11),9,1),x,dpy+0.83,z,0,rot));
+  }
+  const skirt=mergeGeos(skirts);
+  const weather=makeRng(1781);
+  const p=skirt.attributes.position;
+  const colors=[];
+  for(let i=0;i<p.count;i++){
+    const u=p.getX(i)+p.getZ(i);
+    const rise=p.getY(i)-dpy-0.44;
+    const stain=0.22+0.15*Math.sin(3*u)+0.083*Math.sin(u*9)+0.21*(weather()-0.5);
+    const v=(rise<stain?0.11:rise<stain+0.08?0.49:0.96)*(0.55+weather()*0.45);
+    colors.push(v,v*0.98,v*0.93);
+  }
+  skirt.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
+  addPart(ctx,dpGrp,"dp-weathered-wall",skirt,M.whitePlaster);
   dpBaseGeos.push(
-    tx(worldBox(14.8, 0.78, 0.28, 3, 0.8), dpx, dpy + 0.83, dpz - 4.9),
     tx(worldBox(15.0, 0.12, 0.38, 3, 0.3), dpx, dpy + 1.24, dpz - 4.9),
-    tx(worldBox(0.28, 0.78, 9.8, 2, 0.8), dpx - 7.3, dpy + 0.83, dpz),
     tx(worldBox(0.38, 0.12, 10.0, 2, 0.3), dpx - 7.3, dpy + 1.24, dpz),
-    tx(worldBox(0.28, 0.78, 9.8, 2, 0.8), dpx + 7.3, dpy + 0.83, dpz),
     tx(worldBox(0.38, 0.12, 10.0, 2, 0.3), dpx + 7.3, dpy + 1.24, dpz),
   );
   addPart(ctx, dpGrp, "dp-columns", mergeGeos(dpColGeos), M.whitePlaster);
@@ -2118,7 +2219,7 @@ export function build(doc, ctx, root) {
       for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * (w / 2.6), 1 - u.getY(i));
     }
     roofGeos.push(tx(pFront, cx, yEave + hRidge * 0.5, cz + halfDFront * 0.5, -Math.PI / 2 + tiltFront, 0, 0));
-    roofGeos.push(tx(pBack, cx, yEave + hRidge * 0.5, cz - halfDBack * 0.5, -Math.PI / 2 - tiltBack, Math.PI, 0));
+    roofGeos.push(tx(pBack, cx, yEave + hRidge * 0.5, cz - halfDBack * 0.5, -Math.PI / 2 + tiltBack, Math.PI, 0));
 
     // 主殿东西歇山小披檐（用正确的几何先铺平 XZ 再绕 Z 轴外倾，彻底杜绝歪斜瓦片捅穿屋顶！）
     if (!isPorch) {
@@ -2133,7 +2234,19 @@ export function build(doc, ctx, root) {
         roofGeos.push(tx(sp, cx + side * (w * 0.5 + sideW * 0.36), yEave + 0.24, cz));
       }
     }
-    addPart(ctx, dpGrp, `${name}-tiles`, mergeGeos(roofGeos), M.dongpoRoof);
+    // 航拍可数到连续筒瓦和绿色瓦当，背坡和前坡在同一正脊相接。
+    const rows=[],caps=[];
+    const count=Math.round((w+1.08)/0.202);
+    for(let i=0;i<=count;i++){
+      const x=cx+(w+1.08)*(i/count-0.5);
+      for(const [sign,run] of [[1,halfDFront],[-1,halfDBack]]){
+        rows.push(G.tube([[x,yEave+hRidge+0.025,cz],[x,yEave+0.018,cz+run*sign]],0.052,{tubularSegments:1,radialSegments:7}));
+        caps.push(tx(new THREE.CylinderGeometry(0.066,0.066,0.053,9),x,yEave,cz+(run+0.017)*sign,Math.PI/2));
+      }
+    }
+    addPart(ctx,dpGrp,name+"-tile-rows",mergeGeos(rows),M.stoneMid);
+    addPart(ctx,dpGrp,name+"-tile-ends",mergeGeos(caps),M.glazeGreen);
+    addPart(ctx, dpGrp,name+"-tiles", mergeGeos(roofGeos), M.dongpoRoof);
 
     // 东西红底白边山花三角（与实际前后坡严格闭合！）
     const gableSh = new THREE.Shape();
@@ -2212,11 +2325,11 @@ export function build(doc, ctx, root) {
   for (const px of [-2.4, 2.4, 3.5]) {
     potStoneGeos.push(tx(new THREE.CylinderGeometry(0.26, 0.28, 0.16, 12), dpx + px, dpy + 0.08, dpz + 12.0));
     potClayGeos.push(tx(new THREE.CylinderGeometry(0.20, 0.15, 0.26, 10), dpx + px, dpy + 0.28, dpz + 12.0));
-    potLeafGeos.push(blob(0.28, 0.26, 0.28, rng, dpx + px, dpy + 0.52, dpz + 12.0));
+    potLeafGeos.push(makeLeafCardCluster(dpx+px,dpy+0.58,dpz+12,0.31,0.26,0.31,{cards:16,rng}));
   }
   addPart(ctx, dpGrp, "dp-entry-pot-stones", mergeGeos(potStoneGeos), M.stoneMid);
   addPart(ctx, dpGrp, "dp-entry-pots", mergeGeos(potClayGeos), M.bianzhouBase);
-  addPart(ctx, dpGrp, "dp-entry-pot-leaves", mergeGeos(potLeafGeos), M.leafLush);
+  addPart(ctx, dpGrp, "dp-entry-pot-leaves", mergeGeos(potLeafGeos), shrubCardMats.mid);
 
   // 左右对称六角砖砌红顶花坛（精准位于亭前草坪内，距抱厦方柱留足空间绝不穿柱！）
   const bedBaseGeos = [], bedTrimGeos = [], goldBushGeos = [];
@@ -2224,13 +2337,22 @@ export function build(doc, ctx, root) {
   for (const [hx, hz] of hexPositions) {
     bedBaseGeos.push(tx(new THREE.CylinderGeometry(1.52, 1.58, 0.42, 6), hx, dpy + 0.21, hz));
     bedTrimGeos.push(tx(new THREE.CylinderGeometry(1.62, 1.62, 0.09, 6), hx, dpy + 0.44, hz));
-    goldBushGeos.push(blob(1.22, 0.92, 1.22, rng, hx, dpy + 0.86, hz));
-    goldBushGeos.push(blob(0.82, 0.78, 0.82, rng, hx + (hx < dpx ? -0.35 : 0.35), dpy + 0.78, hz - 0.15));
+    goldBushGeos.push(blob(0.94,0.55,0.93,rng,hx,dpy+0.86,hz));
+    const tips=[];
+    for(let k=0;k<26;k++){
+      const a=k*2.4,r=0.92*Math.sqrt(k/26);
+      tips.push(makeLeafCardCluster(hx+r*Math.cos(a),dpy+1.31-r*0.44+rng()*0.18,hz+r*Math.sin(a),
+        0.51,0.45,0.48,{cards:10,rng}));
+    }
+    addPart(ctx,dpGrp,hx<dpx?"dp-west-leaves":"dp-east-leaves",mergeGeos(tips),
+      material(ctx,"dp-gold-tips",{map:LAK("../flora/leaf_shrub.png"),color:"#fff26b",doubleSided:true,alphaMode:"MASK"}));
   }
-  // 东坡亭抱厦西侧低矮灌木（紧凑贴墙角，绝不穿透柱子或扁舟亭！）
-  goldBushGeos.push(
-    blob(1.35, 0.95, 1.25, rng, -161.4, dpy + 0.62, 93.8),
-  );
+  const dpHedge=[];
+  for(const [x,z,h,n] of [[-161.14,93.6,1.13,6],[-149.25,92.97,0.96,5]]){
+    for(let k=0;k<n;k++)dpHedge.push(makeLeafCardCluster(x+0.21*rng(),h*0.57,z-0.49*k,
+      0.74,0.6*h,0.78,{cards:16,rng}));
+  }
+  addPart(ctx,dpGrp,"dp-side-hedge",mergeGeos(dpHedge),shrubCardMats.mid);
   addPart(ctx, dpGrp, "dp-hex-beds", mergeGeos(bedBaseGeos), M.stoneMid);
   addPart(ctx, dpGrp, "dp-hex-bed-trim", mergeGeos(bedTrimGeos), M.railRed);
   addPart(ctx, dpGrp, "dp-gold-bushes", mergeGeos(goldBushGeos), M.leafGold);
@@ -2239,19 +2361,23 @@ export function build(doc, ctx, root) {
   // 距抱厦东南柱 (-150.85, 94.3) 净距 2.6m，修剪优雅枝径，100% 零穿柱零捅屋檐！
   const araX = -151.3, araZ = 96.8;
   addPart(ctx, dpGrp, "dp-araucaria-trunk", tx(new THREE.CylinderGeometry(0.13, 0.24, 10.6, 10), araX, dpy + 5.3, araZ), M.bark);
-  const araTierGeos = [];
-  for (let t = 0; t < 12; t++) {
-    const f = t / 11;
-    const rad = 2.10 * (1 - f * 0.78);
-    const ty = dpy + 2.2 + t * 0.78;
-    const nBr = 7 + (t % 2);
-    for (let b = 0; b < nBr; b++) {
-      const a = (b / nBr) * Math.PI * 2 + t * 0.45;
-      araTierGeos.push(tx(new THREE.ConeGeometry(rad * 0.34, rad, 5), araX + Math.cos(a) * rad * 0.50, ty + 0.12, araZ + Math.sin(a) * rad * 0.50, 0, -a, -1.28));
+  const araTierGeos=[], araLeaves=[];
+  const araRng=makeRng(701);
+  for(let j=0;j<14;j++){
+    const y=1.7+j*0.696;
+    for(let b=0;b<7;b++){
+      const a=j*0.37+b*2*Math.PI/7,rad=(1.84-0.102*j)*(0.82+araRng()*0.25);
+      const dx=rad*Math.cos(a),dz=rad*Math.sin(a);
+      araTierGeos.push(G.tube([[araX,y,araZ],[araX+dx*0.62,y+0.04,araZ+dz*0.62],
+        [araX+dx,y+0.32,araZ+dz]],0.032,{tubularSegments:3,radialSegments:5}));
+      for(const t of [0.28,0.62,0.92]){
+        const size=0.16+rad*(0.30-0.10*t);
+        araLeaves.push(makeLeafCardCluster(araX+t*dx,y+0.11+t*t*0.25,araZ+t*dz,size,0.29,size,{cards:5,rng:araRng}));
+      }
     }
   }
-  araTierGeos.push(tx(new THREE.ConeGeometry(0.55, 1.35, 6), araX, dpy + 11.2, araZ));
-  addPart(ctx, dpGrp, "dp-araucaria-foliage", mergeGeos(araTierGeos), M.araucaria);
+  addPart(ctx,dpGrp,"dp-araucaria-whorls",mergeGeos(araTierGeos),M.bark);
+  addPart(ctx,dpGrp,"dp-araucaria-foliage",mergeGeos(araLeaves),getFloraCardMats(ctx,"shrub").dark);
 
   // 精雕汉白玉苏轼坐像（(-148.8, 96.4)：紧靠右花坛东侧，完全位于亭前草坪内，让开东侧水泥步道！）
   const ssX = -148.8, ssZ = 96.4, ssRot = 0.22;
@@ -2309,44 +2435,44 @@ export function build(doc, ctx, root) {
 
   // --- 扁舟亭 1:1 精细重构 (-168.4, 96.0, rotY = 0.28)：正门直对大广场水泥硬地，北东两面与东坡亭留足 3m+ 浅灰方砖庭院，绝不穿模！ ---
   const bzGrp = group(ctx, "bianzhou-pavilion-1to1", root);
-  const bzx = -168.4, bzz = 96.0, bzy = 0.08, bzRot = 0.28;
+  const bzx = -168.4, bzz = 96.0, bzy = -0.35, bzRot = 0.28;
   const bzW = 9.0, bzD = 12.2, bzH = 4.25;
   const bzWallGeos = [], bzTrimGeos = [], bzBaseGeos = [], bzRoofGeos = [], bzBalusGeos = [];
   // 陶红石座台基 + 外廊地面 + 南正门 1.5m 水泥缓坡踏步（实拍 DTU50cGp4OFlj 测得 1.5m！）
   bzBaseGeos.push(tx(worldBox(bzW + 0.28, 0.56, bzD + 0.28, 2, 1), 0, 0.28, 0));
   bzTrimGeos.push(tx(worldBox(bzW + 0.34, 0.08, bzD + 0.34, 2, 1), 0, 0.58, 0));
-  addPart(ctx, bzGrp, "bz-entry-ramp", tx(worldBox(2.45, 0.14, 1.55, 1, 1), 0, 0.42, bzD * 0.5 - 0.85, 0.12, 0, 0), M.concrete);
+  // P26 坡脚在门外，坡顶与拱廊齐平。原坡板藏在 56 cm 厚的底座中。
+  const ramp=new THREE.Shape();
+  ramp.moveTo(-0.77,0.40);ramp.lineTo(0.77,0.40);ramp.lineTo(0.77,0.629);ramp.lineTo(-0.77,0.446);ramp.closePath();
+  const rampGeo=new THREE.ExtrudeGeometry(ramp,{depth:1.59,bevelEnabled:false});
+  rampGeo.translate(0,0,-0.795).rotateY(Math.PI/2).translate(0,0,bzD/2+0.86);
+  addPart(ctx,bzGrp,"bz-entry-ramp",rampGeo,M.concrete);
 
   // 内部主房间实体墙（东西两侧各留 1.50m 敞廊，南侧留 1.50m 深拱廊门厅）
-  bzWallGeos.push(tx(worldBox(bzW - 3.0, bzH, bzD - 2.9, 3, 3), 0, 0.56 + bzH * 0.5, -0.15));
+  bzWallGeos.push(tx(worldBox(bzW - 3.64, bzH, bzD - 3.74, 3, 3), 0, 0.56 + bzH * 0.5, -0.01));
 
   // 南立面阶梯式民国女儿墙山花 + 立体装饰线框与檐口（实拍 DJI_0432_f2 & DJI_0301_f3！）
+  // 航拍 0298、0432，平顶女儿墙后是窄三角山墙，左右留肩。
   const bzGableSh = new THREE.Shape();
-  bzGableSh.moveTo(-bzW / 2, 0); bzGableSh.lineTo(bzW / 2, 0);
-  bzGableSh.lineTo(bzW / 2, 0.92); bzGableSh.lineTo(0, 2.08); bzGableSh.lineTo(-bzW / 2, 0.92); bzGableSh.closePath();
-  const bzGableGeo = new THREE.ExtrudeGeometry(bzGableSh, { depth: 0.36, bevelEnabled: false });
-  bzWallGeos.push(tx(bzGableGeo, 0, 0.56 + bzH, bzD * 0.5 - 0.36));
-  // 山花挑檐线脚 + 矩形装饰壁框 + 檐口横向线条
-  bzTrimGeos.push(
-    tx(worldBox(bzW + 0.36, 0.18, 0.48, 2, 0.3), 0, 0.56 + bzH + 0.04, bzD * 0.5 - 0.18),
-    tx(worldBox(bzW + 0.36, 0.14, 0.44, 2, 0.3), 0, 0.56 + bzH + 0.90, bzD * 0.5 - 0.18),
-    tx(worldBox(0.18, 0.88, 0.42, 0.4, 1), -2.4, 0.56 + bzH + 0.48, bzD * 0.5 - 0.16),
-    tx(worldBox(0.18, 0.88, 0.42, 0.4, 1), 2.4, 0.56 + bzH + 0.48, bzD * 0.5 - 0.16),
-    // 斜山花顶压条
-    tx(worldBox(Math.hypot(bzW / 2 + 0.18, 1.16), 0.18, 0.46, 2, 0.3), -bzW / 4, 0.56 + bzH + 1.50, bzD * 0.5 - 0.18, 0, 0, 0.23),
-    tx(worldBox(Math.hypot(bzW / 2 + 0.18, 1.16), 0.18, 0.46, 2, 0.3), bzW / 4, 0.56 + bzH + 1.50, bzD * 0.5 - 0.18, 0, 0, -0.23),
-  );
+  bzGableSh.moveTo(-4.5,0);
+  for(const [x,y] of [[4.5,0],[4.5,0.92],[2.95,0.92],[0,2.05],[-2.95,0.92],[-4.5,0.92]]){
+    bzGableSh.lineTo(x,y);
+  }
+  bzGableSh.closePath();
+  bzWallGeos.push(tx(new THREE.ExtrudeGeometry(bzGableSh,{depth:0.36,bevelEnabled:false}),0,0.56+bzH,bzD/2-0.36));
+  for(const h of [0.02,0.9])bzTrimGeos.push(tx(worldBox(9.14,0.094,0.47),0,0.56+bzH+h,bzD/2-0.18));
+  for(const sign of [-1,1]){
+    bzTrimGeos.push(tx(worldBox(0.11,0.83,0.415),sign*2.4,0.56+bzH+0.47,bzD/2-0.17),
+      tx(worldBox(3.21,0.13,0.44),sign*1.48,0.56+bzH+1.49,bzD/2-0.18,0,0,-sign*0.364));
+    bzBaseGeos.push(tx(worldBox(1.93,0.21,0.50),sign*3.05,0.718,5.83));
+  }
 
   // 辅助：给拱门加立体双层拱券套环（Archivolt）
   function pushArchRing(cx, cy, cz, r, rotY, thick = 0.64) {
-    for (let k = 0; k < 12; k++) {
-      const a = ((k + 0.5) / 12) * Math.PI;
-      const segW = (Math.PI * r) / 12 + 0.05;
-      const lx = Math.cos(a) * (r + 0.08);
-      const ly = Math.sin(a) * (r + 0.08);
-      const gx = cx + lx * Math.cos(rotY);
-      const gz = cz - lx * Math.sin(rotY);
-      bzTrimGeos.push(tx(worldBox(segW, 0.16, thick, 0.6, 0.3), gx, cy + ly, gz, 0, rotY, a - Math.PI / 2));
+    for(const d of [-1,1])for(const [offset,t] of [[0.032,0.036],[0.096,0.022],[0.15,0.018]]){
+      const rim=new THREE.TorusGeometry(r+offset,t,6,28,Math.PI);
+      bzTrimGeos.push(tx(rim,cx+Math.sin(rotY)*d*(thick/2-0.041),cy,
+        cz+Math.cos(rotY)*d*(thick/2-0.041),0,rotY));
     }
   }
 
@@ -2369,11 +2495,11 @@ export function build(doc, ctx, root) {
   for (const side of [-1, 1]) {
     const sx = side * (bzW * 0.5 - 0.27);
     bzWallGeos.push(tx(archedWall(2.4, bzH, 1.15, 2.72, 0.52, 2.5), sx, 0.56, 4.9, 0, Math.PI / 2, 0));
-    bzWallGeos.push(tx(archedWall(4.2, bzH, 2.75, 3.20, 0.52, 2.5), sx, 0.56, 1.6, 0, Math.PI / 2, 0));
+    bzWallGeos.push(tx(archedWall(4.2, bzH, 2.50, 3.20, 0.52, 2.5), sx, 0.56, 1.6, 0, Math.PI / 2, 0));
     bzWallGeos.push(tx(archedWall(2.9, bzH, 1.65, 2.82, 0.52, 2.5), sx, 0.56, -1.95, 0, Math.PI / 2, 0));
     bzWallGeos.push(tx(archedWall(2.7, bzH, 1.55, 2.80, 0.52, 2.5), sx, 0.56, -4.75, 0, Math.PI / 2, 0));
     pushArchRing(sx, 0.56 + 2.12, 4.9, 0.58, Math.PI / 2, 0.58);
-    pushArchRing(sx, 0.56 + 1.80, 1.6, 1.38, Math.PI / 2, 0.58);
+    pushArchRing(sx, 0.56 + 1.95, 1.6, 1.25, Math.PI / 2, 0.58);
     pushArchRing(sx, 0.56 + 1.98, -1.95, 0.82, Math.PI / 2, 0.58);
     pushArchRing(sx, 0.56 + 2.00, -4.75, 0.78, Math.PI / 2, 0.58);
     bzTrimGeos.push(tx(worldBox(0.66, 0.16, bzD + 0.16, 1, 3), sx, 0.56 + bzH, 0));
@@ -2414,15 +2540,22 @@ export function build(doc, ctx, root) {
 
   // 南正中翠绿木双开门 + 两侧格窗 + 东/西内墙绿木格窗 + 「扁舟亭」匾额 + 「游客中心」红竖牌 + 「军人优先」公告牌 + 门口两只棕色木花箱！
   addPart(ctx, bzGrp, "bz-doors-wins", tx(mergeGeos([
-    tx(makeSignBox(1.95, 2.45, 0.08), 0.0, 0.56 + 1.24, bzD * 0.5 - 1.56),
-    tx(makeSignBox(0.75, 1.55, 0.08), -1.75, 0.56 + 1.65, bzD * 0.5 - 1.56),
-    tx(makeSignBox(0.75, 1.55, 0.08), 1.75, 0.56 + 1.65, bzD * 0.5 - 1.56),
-    tx(makeSignBox(0.08, 1.65, 1.35), bzW * 0.5 - 1.52, 0.56 + 1.85, 2.2),
-    tx(makeSignBox(0.08, 1.65, 1.35), bzW * 0.5 - 1.52, 0.56 + 1.85, -1.6),
-    tx(makeSignBox(0.08, 1.65, 1.35), bzW * 0.5 - 1.52, 0.56 + 1.85, -4.8),
-    tx(makeSignBox(0.08, 1.65, 1.35), -bzW * 0.5 + 1.52, 0.56 + 1.85, 2.2),
-    tx(makeSignBox(0.08, 1.65, 1.35), -bzW * 0.5 + 1.52, 0.56 + 1.85, -1.6),
-  ]), bzx, bzy, bzz, 0, bzRot, 0), M.bianzhouDoor);
+    tx(makeSignBox(1.62,2.28,0.09),0,1.76,4.26),
+  ]),bzx,bzy,bzz,0,bzRot),M.bianzhouDoor);
+  const panes=[],bars=[];
+  function grille(x,z,w,angle){
+    const at=(s,h,d,width,height,depth)=>tx(worldBox(width,height,depth),
+      x+Math.cos(angle)*s+Math.sin(angle)*d,h,z-Math.sin(angle)*s+Math.cos(angle)*d,0,angle);
+    panes.push(at(0,2.08,0,w,1.48,0.075));
+    for(let i=0;i<=4;i++)bars.push(at(w*(i/4-0.5),2.08,0.046,0.04,1.53,0.045));
+    for(let i=0;i<=6;i++)bars.push(at(0,1.34+i*1.48/6,0.053,w,0.041,0.042));
+  }
+  for(const side of [-1,1]){
+    grille(side*1.91,4.27,0.78,0);
+    for(const z of [-2.76,0.05,2.84])grille(side*2.69,z,1.15,side*Math.PI/2);
+  }
+  addPart(ctx,bzGrp,"bz-glass",tx(mergeGeos(panes),bzx,bzy,bzz,0,bzRot),M.darkLamp);
+  addPart(ctx,bzGrp,"bz-window-bars",tx(mergeGeos(bars),bzx,bzy,bzz,0,bzRot),M.darkGreenMetal);
 
   // 门口两只中空棕色木花箱 + 箱内翠绿盆栽（DTU50cGp4OFlj 左右前景！）
   const bzBoxGeos = [], bzBoxLeaves = [];
@@ -2435,20 +2568,18 @@ export function build(doc, ctx, root) {
       tx(worldBox(0.56, 0.48, 0.06, 1, 1), bx, 0.26, fz - 0.56),
       tx(worldBox(0.56, 0.48, 0.06, 1, 1), bx, 0.26, fz + 0.56),
     );
-    bzBoxLeaves.push(
-      blob(0.26, 0.28, 0.26, rng, bx, 0.56, fz - 0.24),
-      blob(0.28, 0.30, 0.28, rng, bx, 0.58, fz + 0.22),
-    );
+    for(const dz of [-0.32,0,0.29]){
+      bzBoxLeaves.push(makeLeafCardCluster(bx,0.64+rng()*0.13,fz+dz,0.33,0.28,0.39,{cards:14,rng}));
+    }
   }
-  addPart(ctx, bzGrp, "bz-planters", tx(mergeGeos(bzBoxGeos), bzx, bzy, bzz, 0, bzRot, 0), M.woodBrown);
-  addPart(ctx, bzGrp, "bz-planter-leaves", tx(mergeGeos(bzBoxLeaves), bzx, bzy, bzz, 0, bzRot, 0), M.leafLush);
+  addPart(ctx, bzGrp, "bz-planters", tx(mergeGeos(bzBoxGeos), bzx, 0.08, bzz, 0, bzRot, 0), M.woodBrown);
+  addPart(ctx, bzGrp, "bz-planter-leaves", tx(mergeGeos(bzBoxLeaves), bzx, 0.08, bzz, 0, bzRot, 0), shrubCardMats.mid);
 
   // 匾额与标牌（整体随扁舟亭平移旋转）
   addPart(ctx, bzGrp, "bz-plaque", tx(makeSignBox(1.52, 0.62, 0.08), 0, 0.56 + 3.88, bzD * 0.5 + 0.04), M.bianzhouPlaque);
-  addPart(ctx, bzGrp, "bz-tourist-sign", tx(makeSignBox(0.42, 1.88, 0.06), 1.28, 0.56 + 1.68, bzD * 0.5 - 1.50), M.bianzhouTourist);
-  addPart(ctx, bzGrp, "bz-notice-sign", tx(makeSignBox(0.54, 0.92, 0.06), -1.28, 0.56 + 1.62, bzD * 0.5 - 1.50), M.bianzhouNotice);
-  addPart(ctx, bzGrp, "bz-star", tx(new THREE.CylinderGeometry(0.24, 0.24, 0.08, 5), 0, 0.56 + bzH + 1.32, bzD * 0.5 + 0.05, Math.PI / 2, 0, 0), M.redSculp);
-  for (const nm of ["bz-plaque", "bz-tourist-sign", "bz-notice-sign", "bz-star", "bz-entry-ramp"]) {
+  addPart(ctx, bzGrp, "bz-tourist-sign", tx(makeSignBox(0.42, 1.88, 0.06), 1.11, 0.56 + 1.68, 4.31), M.bianzhouTourist);
+  addPart(ctx, bzGrp, "bz-notice-sign", tx(makeSignBox(0.54, 0.92, 0.06), -1.20, 0.56 + 1.62, 4.31), M.bianzhouNotice);
+  for (const nm of ["bz-plaque", "bz-tourist-sign", "bz-notice-sign", "bz-entry-ramp"]) {
     const nd = bzGrp.listChildren().find((n) => n.getName() === nm);
     if (nd) {
       nd.setTranslation([bzx, bzy, bzz]);
@@ -2622,16 +2753,23 @@ export function build(doc, ctx, root) {
     const px = -171.2 + (-140.2 - (-171.2)) * f;
     const pz = 115.6 + (106.7 - 115.6) * f;
     shPots.push(tx(new THREE.CylinderGeometry(0.30, 0.23, 0.42, 10), px, 0.33, pz));
-    shPotPlants.push(blob(0.46, 0.52, 0.46, rng, px, 0.80, pz));
+    shPotPlants.push(makeLeafCardCluster(px,0.79+rng()*0.22,pz,0.47,0.39+rng()*0.31,0.52,{cards:13,rng}));
   }
   addPart(ctx, brGrp, "dp-south-shore-pots", mergeGeos(shPots), M.stoneMid);
-  addPart(ctx, brGrp, "dp-south-shore-potplants", mergeGeos(shPotPlants), M.leafLush);
+  addPart(ctx, brGrp, "dp-south-shore-potplants", mergeGeos(shPotPlants), shrubCardMats.mid);
 
   // 7) 桥西端南侧配电房与西岸绿化已整体移交 regions/west-canteen.mjs 1:1 精细重建
 
-  // 8) 扁舟亭西侧浅湾翠绿浮萍（纯贴水面 LAKE_Y+0.015，紧贴水湾绝不挡拱桥！）+ 水湾岸边 2 丛整齐矮灌木
-  const duckPoly = [[-181.2, 109.5], [-179.0, 99.5], [-175.6, 102.5], [-174.6, 109.8]];
-  addPart(ctx, brGrp, "bridge-north-duckweed", flatPoly(duckPoly, LAKE_Y - 0.01, LAKE_Y + 0.016, 4.0), M.duckweedGreen);
+  // 浅湾浮萍沿岸聚散，水面穿过团簇间的空隙。使用单独的随机序列。
+  const weed=[],weedRng=makeRng(42351);
+  for(const [cx,cz,rx,rz] of [[-176.6,104.4,1.2,1.85],[-177.6,106.3,1.9,.8],[-176.1,108,.8,1.22]]){
+    for(let i=0;i<110;i++){
+      const a=weedRng()*Math.PI*2,r=weedRng()**.65,size=.035+weedRng()*.115;
+      weed.push(tx(new THREE.CircleGeometry(size,7),cx+Math.cos(a)*rx*r,
+        LAKE_Y+.009+weedRng()*.012,cz+Math.sin(a)*rz*r,-Math.PI/2,0,a,1,.7,1));
+    }
+  }
+  addPart(ctx,brGrp,"bridge-north-duckweed",mergeGeos(weed),M.duckweedGreen);
   addPart(ctx, brGrp, "bridge-abutment-bushes", mergeGeos([
     blob(1.15, 0.95, 1.15, rng, -173.8, 0.52, 105.6),
     blob(1.25, 1.05, 1.20, rng, -175.0, 0.56, 99.2),
@@ -2644,15 +2782,34 @@ export function build(doc, ctx, root) {
   const scGrp = group(ctx, "dongpo-south-cultural", root);
 
   // 1) 荷花池南岸真实 0.85m 高白墙红顶低矮护岸墙 + 马赛克柱墩（精准对接东坡亭东岸转角墩 [-141.2, 96.4]！）
-  const lotusSouthWallPts = [[-141.2, 96.4], [-126.0, 94.4], [-112.0, 92.6], [-100.5, 91.6]];
-  addPart(ctx, scGrp, "lotus-south-rev", mergeGeos(wallAlong(lotusSouthWallPts, 0.55, BED_Y - 0.04, 0.10, 2.2, 1.0)), M.brickRev);
-  addPart(ctx, scGrp, "lotus-south-parapet", mergeGeos(wallAlong(lotusSouthWallPts, 0.28, 0.08, 0.86, 3.0, 1.0)), M.whitePlaster);
-  addPart(ctx, scGrp, "lotus-south-cap", mergeGeos(wallAlong(lotusSouthWallPts, 0.34, 0.84, 0.94, 2.0, 0.2)), M.railRed);
-  const lsPiers = [];
-  for (const [px, pz] of [[-141.2, 96.4], [-134.0, 95.4], [-126.0, 94.4], [-118.0, 93.4], [-110.0, 92.4], [-102.0, 91.7]]) {
-    lsPiers.push(tx(worldBox(0.52, 0.90, 0.52, 0.52, 0.9), px, 0.50, pz));
+  const lotusSouthWallPts=[[-141.2,96.4],[-126,94.4],[-112,92.6],[-109,92.34],
+    ...Array.from({length:14},(_,i)=>[-109+(i+1)*6.45/14,92.34-(i+1)*0.84/14])];
+  const shoreY=([x])=>southGrade(x,southMouth);
+  addPart(ctx,scGrp,"lotus-south-rev",slopedStripGeo(lotusSouthWallPts,0.275,BED_Y-0.04,p=>shoreY(p)+0.02,2.2),M.brickRev);
+  addPart(ctx,scGrp,"lotus-south-parapet",slopedStripGeo(lotusSouthWallPts,0.14,shoreY,p=>shoreY(p)+0.78,3),M.whitePlaster);
+  addPart(ctx,scGrp,"lotus-south-cap",slopedStripGeo(lotusSouthWallPts,0.17,p=>shoreY(p)+0.76,p=>shoreY(p)+0.86,2),M.railRed);
+  const lsPiers=[];
+  for(const [x,z] of [[-141.2,96.4],[-134,95.4],[-126,94.4],[-118,93.4],[-110,92.4],[-102.55,91.5]]){
+    lsPiers.push(tx(worldBox(0.52,0.90,0.52,0.52,0.9),x,shoreY([x])+0.42,z));
   }
   addPart(ctx, scGrp, "lotus-south-piers", mergeGeos(lsPiers), M.mosaicPier);
+
+  // P47、49 岸边修剪树木的花盆与低墙，树形有明显高差。
+  const potTwigs=[],potTips=[];
+  for(const [x,z,h,lean,spread] of [[-139.8,106.1,1.93,-0.39,0.48],[-133.7,104.94,1.72,0.19,0.56]]){
+    const spot=G.lathe([[0.26,0],[0.21,0.08],[0.32,0.26],[0.35,0.44],[0.39,0.45],[0.39,0.52],[0,0.52]],
+      {x,y:0.11,z,segments:12});
+    addPart(ctx,scGrp,x<-136?"sc-west-pot":"sc-east-pot",spot,M.stoneDark);
+    potTwigs.push(G.tube([[x,0.5,z],[x+lean,0.93,z],[x-lean*0.31,1.29,z+0.14],[x+lean*0.36,h,z]],
+      0.058,{radialSegments:6,tubularSegments:8}));
+    for(const d of [-1,0,1]){
+      const xx=x+d*spread,yy=h-0.37*Math.abs(d);
+      potTwigs.push(G.tube([[x,1.24,z+0.11],[xx,yy,z]],0.023));
+      potTips.push(makeLeafCardCluster(xx,yy,z,0.42,0.29,0.43,{cards:12,rng}));
+    }
+  }
+  addPart(ctx,scGrp,"sc-pot-twigs",mergeGeos(potTwigs),M.bark);
+  addPart(ctx,scGrp,"sc-pot-tips",mergeGeos(potTips),shrubCardMats.dark);
 
   // 2) 红瓦白墙水墨诗词文化长廊墙/板报墙（沿大路南侧由 x=-131.5 一路顺延至附中教学楼西山墙 x=-55.5！）
   const cwPts = [[-131.5, 105.6], [-115.5, 103.6], [-98.0, 102.5], [-55.5, 102.5]];
@@ -2680,11 +2837,19 @@ export function build(doc, ctx, root) {
   // 红色「不忘初心 牢记使命」党徽主题雕塑 + 蓝色校园导览图牌（稳稳立在南岸矮墙北前方 0.9m 处，彻底零穿墙！）
   const rsX = -136.6, rsZ = 105.3, rsRot = 0.20;
   addPart(ctx, scGrp, "red-sculp-base", tx(worldBox(4.6, 1.06, 0.60, 1, 1), rsX, 0.61, rsZ, 0, rsRot, 0), M.redSculp);
-  addPart(ctx, scGrp, "red-sculp-text", tx(makeSignBox(4.45, 0.98, 0.04), rsX + Math.sin(rsRot) * 0.32, 0.61, rsZ - Math.cos(rsRot) * 0.32, 0, rsRot, 0), M.redSculpBase);
+  addPart(ctx, scGrp, "red-sculp-text", tx(makeSignBox(4.45, 0.98, 0.04), rsX - Math.sin(rsRot) * 0.326, 0.61, rsZ - Math.cos(rsRot) * 0.326, 0, rsRot, 0), M.redSculpBase);
   const rsArchGeos = [], rsGoldGeos = [];
-  rsArchGeos.push(tx(worldBox(3.3, 0.12, 0.16, 1, 1), 0.1, 1.54, 0));
-  rsArchGeos.push(tx(new THREE.TorusGeometry(0.80, 0.075, 8, 18, Math.PI), 0.0, 1.10, 0));
-  rsGoldGeos.push(tx(new THREE.CylinderGeometry(0.32, 0.32, 0.14, 16), 0.0, 2.40, 0, Math.PI / 2, 0, 0));
+  // P47 分层弯折的书页和上部红色弧线。
+  for(let k=0;k<3;k++){
+    const y=1.03+k*0.15;
+    for(const s of [-1,1]){
+      rsArchGeos.push(G.tube([[0,y,0],[0.37*s,y+0.19,0],[1.4*s,y+0.2,0],
+        [1.76*s,y+0.16,0],[1.94*s,y,0]],0.045,{tubularSegments:12}));
+    }
+  }
+  rsArchGeos.push(G.tube([[-0.96,1.49,0],[-1.02,2.04,0],[-0.65,2.55,0],
+    [0.04,2.72,0],[0.74,2.45,0],[0.82,2.16,0]],0.077,{tubularSegments:18}));
+  rsGoldGeos.push(tx(new THREE.TorusGeometry(0.19,0.045,6,20),-0.28,2.41,-0.054));
   addPart(ctx, scGrp, "red-sculp-ribbons", tx(mergeGeos(rsArchGeos), rsX, 0.08, rsZ, 0, rsRot, 0), M.redSculp);
   addPart(ctx, scGrp, "red-sculp-top-banner", tx(makeSignBox(4.25, 0.56, 0.12), rsX, 2.00, rsZ, 0, rsRot, 0), M.redSculpTop);
   addPart(ctx, scGrp, "red-sculp-emblem", tx(mergeGeos(rsGoldGeos), rsX, 0.08, rsZ, 0, rsRot, 0), M.redSculpGold);
@@ -2715,12 +2880,12 @@ export function build(doc, ctx, root) {
     { x: -116.5, z: -52.5, baseY: HIGH_Y, h: 12.0, r: 0.32, seed: 103 },
     { x: -120.5, z: -51.0, baseY: HIGH_Y, h: 11.2, r: 0.30, seed: 104 },
     { x: -106.5, z: -52.0, baseY: HIGH_Y, h: 10.8, r: 0.28, seed: 105 },
-    { x: -102.0, z: -48.0, baseY: HIGH_Y, h: 11.6, r: 0.30, seed: 106 },
+    { x: -101.4, z: -48.52, baseY: HIGH_Y, h: 11.6, r: 0.30, seed: 106 },
     { x: -104.0, z: -21.0, baseY: HIGH_Y, h: 12.4, r: 0.32, seed: 107 },
     { x: -103.5, z: -12.5, baseY: HIGH_Y, h: 11.8, r: 0.30, seed: 108 },
-    { x: -184.2, z: -12.2, baseY: 0.14, h: 12.6, r: 0.32, seed: 109 }, // 中山图书馆南院标志性高大王椰（DJI_0310/0311）
+    { x: -184.2, z: -12.2, baseY: 0.14, h: 12.6, r: 0.32, seed: 109, hangingFronds:true }, // L04/05 南院王椰的下垂长叶
   ];
-  buildRoyalPalmBatch(ctx, vegGrp, "grove-palms", palms, floraM);
+  buildRoyalPalmBatch(ctx, vegGrp, "grove-palms", palms.map(p=>({...p,photoBark:true})), floraM);
 
   // 2) 3 棵标志性巨型气生根古榕树：小树林中心东侧 1 棵 + 东坡亭北后院 2 棵（多层次起伏树冠 + 垂落气生根）
   const banyanTrunks = [], banyanCrownsMid = [], banyanCrownsBright = [], banyanCrownsDeep = [];
@@ -2766,12 +2931,12 @@ export function build(doc, ctx, root) {
   // 3) 小树林 + 荷花池岸边 + 东坡亭周边 46 棵浓荫阔叶乔木（全部稳稳扎根于 HIGH_Y = 0.10，绝不挡楼梯步道！）
   const broadleafTrees = [
     // 小树林北区与沙坑周边
-    { x: -120.5, z: -45.5, baseY: HIGH_Y, h: 9.2, crownR: 3.4 }, { x: -111.5, z: -44.8, baseY: HIGH_Y, h: 8.6, crownR: 3.1 },
+    { x: -120.5, z: -45.5, baseY: HIGH_Y, h: 9.2, crownR: 3.4 }, { x: -112.5, z: -44.8, baseY: HIGH_Y, h: 8.6, crownR: 3.1 },
     { x: -102.5, z: -43.0, baseY: HIGH_Y, h: 9.6, crownR: 3.5 }, { x: -97.8, z: -47.5, baseY: HIGH_Y, h: 9.0, crownR: 3.3 },
     { x: -97.5, z: -38.0, baseY: HIGH_Y, h: 8.8, crownR: 3.2 },  { x: -115.0, z: -34.5, baseY: HIGH_Y, h: 9.4, crownR: 3.4 },
     { x: -122.0, z: -28.5, baseY: HIGH_Y, h: 8.5, crownR: 3.2 }, { x: -102.0, z: -26.5, baseY: HIGH_Y, h: 9.0, crownR: 3.3 },
     // 小树林中区（音乐亭与田汉亭之间与两侧）
-    { x: -121.5, z: -18.5, baseY: HIGH_Y, h: 9.2, crownR: 3.5 }, { x: -114.2, z: -18.2, baseY: HIGH_Y, h: 8.8, crownR: 3.2 },
+    { x: -121.5, z: -18.5, baseY: HIGH_Y, h: 9.2, crownR: 3.5 }, { x: -113.45, z: -18.7, baseY: HIGH_Y, h: 8.8, crownR: 3.2 },
     { x: -106.5, z: -18.5, baseY: HIGH_Y, h: 9.5, crownR: 3.4 }, { x: -98.8, z: -19.5, baseY: HIGH_Y, h: 8.9, crownR: 3.2 },
     { x: -122.0, z: -10.0, baseY: HIGH_Y, h: 9.1, crownR: 3.3 }, { x: -104.5, z: -7.5, baseY: HIGH_Y, h: 9.4, crownR: 3.4 },
     { x: -98.5, z: -8.0, baseY: HIGH_Y, h: 8.7, crownR: 3.2 },   { x: -120.5, z: -1.5, baseY: HIGH_Y, h: 9.0, crownR: 3.4 },
@@ -2786,8 +2951,8 @@ export function build(doc, ctx, root) {
     // 下框南侧林地（与上框小树林同高 HIGH_Y=0.10，含实拍楼梯右侧大树 (-113.4, 25.4)！）
     { x: -113.4, z: 25.4, baseY: HIGH_Y, h: 9.8, crownR: 3.8 },  { x: -104.2, z: 24.8, baseY: HIGH_Y, h: 9.4, crownR: 3.5 },
     { x: -109.5, z: 36.5, baseY: HIGH_Y, h: 9.5, crownR: 3.6 },  { x: -101.2, z: 41.5, baseY: HIGH_Y, h: 9.8, crownR: 3.8 },
-    { x: -105.0, z: 52.0, baseY: HIGH_Y, h: 9.4, crownR: 3.5 },  { x: -100.8, z: 62.0, baseY: HIGH_Y, h: 10.2, crownR: 3.9 },
-    { x: -99.5, z: 74.5, baseY: HIGH_Y, h: 9.6, crownR: 3.6 },   { x: -98.2, z: 83.5, baseY: HIGH_Y, h: 9.2, crownR: 3.5 },
+    { x: -105.0, z: 52.0, baseY: HIGH_Y, h: 9.4, crownR: 3.5 },  { x: -100.45, z: 63.4, baseY: HIGH_Y, h: 10.2, crownR: 3.9 },
+    { x: -98.82, z: 74.5, baseY: HIGH_Y, h: 9.6, crownR: 3.6 },   { x: -97.42, z: 83.5, baseY: HIGH_Y, h: 9.2, crownR: 3.5 },
     // 文化长廊墙（大路南侧）规整单排行道树（与东侧南人行道树列连贯成一条整齐林荫道！）
     { x: -127.0, z: 103.8, baseY: 0.16, h: 10.2, crownR: 3.3 }, { x: -116.0, z: 102.2, baseY: 0.16, h: 10.6, crownR: 3.4 },
     { x: -104.5, z: 100.8, baseY: 0.16, h: 10.4, crownR: 3.4 },
@@ -2798,7 +2963,43 @@ export function build(doc, ctx, root) {
     { x: -175.4, z: 86.2, baseY: 0.08, h: 8.6, crownR: 3.1 },  { x: -171.0, z: 78.2, baseY: 0.08, h: 9.0, crownR: 3.3 },
     { x: -142.8, z: 80.5, baseY: 0.08, h: 7.4, crownR: 2.2 },  { x: -142.4, z: 87.8, baseY: 0.08, h: 7.2, crownR: 2.1 },
   ].map((t, idx) => ({ ...t, seed: 500 + idx * 13 }));
-  buildBroadleafBatch(ctx, vegGrp, "grove-lake-trees", broadleafTrees, floraM);
+  // P90、93–100 由石桌、圆环和横向小路锚定周围倾斜树干。树冠遮住的落点为估计。
+  const understory=[
+    [-90.1,-65.9,9.61,4.15,0.52,-1.2],[-86.14,-66.3,11.2,4.63,-0.88,1.37],
+    [-82.5,-65.73,9.2,3.81,0.79,0.36],[-92.65,-59.2,9.8,4.9,-0.27,-1.54],
+    [-99.52,-52.58,7.98,3.31,-1.15,-0.06],[-103.08,-53.3,8.71,3.74,0.21,0.91],
+    [-119.1,-46.2,8.8,3.5,-1.4,-0.7],[-116.34,-45.26,7.4,2.6,-0.48,0.61],
+    [-112.8,-48.1,10.8,4.2,0.36,-0.98],[-107.3,-45.3,8.3,3.6,-1.25,0.75],
+    [-104.9,-48.25,9.8,4.1,0.57,0.89],[-100.9,-45.1,7.7,3,-0.43,-0.46],
+    [-117.28,-38.6,8.9,3.65,-1.79,0.35],[-115.6,-42.1,7.8,2.94,0.69,-1.2],
+    [-113.8,-36.74,9.7,4.4,-0.62,-0.13],[-110.1,-35.4,8.42,3.1,1.17,0.45],
+    [-105.35,-41.05,10.5,4.36,-0.61,-1.08],[-99.87,-38.45,9.27,3.94,1.38,-0.32],
+    [-107.5,-32.1,7.5,3.1,-0.6,-0.52],[-99.1,-31.8,9.6,3.6,-1.6,0.37],
+    [-110.4,-28.2,10.6,4,0.7,0.83],[-111.1,-22.7,8.7,3.6,-1.21,0.08],
+    [-105.6,-24,8.22,3.8,1.28,-1.4],[-101.7,-16,9,3.52,0.92,-0.26],
+    [-117.4,-17.62,10.1,4.3,-0.7,-1.35],[-116.9,-11.9,8.28,3.51,0.54,-0.38],
+    [-108.3,-9.3,9.45,3.86,1.66,-1.12],[-101.2,-3.2,9.85,4.38,-0.6,1.4],
+    [-111.1,1.5,9.4,4.32,1.2,-0.6],[-103.8,8.3,8.96,3.7,-0.89,1.22],
+    [-111.15,10.16,10.2,4.6,0.43,-0.26],[-104,15.2,8.08,3.15,1.3,-0.78],
+  ];
+  const roots=[];
+  for(const [i,[x,z,h,crownR,leanX,leanZ]] of understory.entries()){
+    broadleafTrees.push({x,z,h,crownR,leanX,leanZ,baseY:HIGH_Y,seed:2641+i*37});
+    for(let j=0;j<5;j++){
+      const a=i*1.19+j*1.24, dx=Math.cos(a)*h*0.104,dz=Math.sin(a)*h*0.104;
+      roots.push(G.tube([[x,0.41,z],[x+dx*0.32,0.17,z+dz*0.32],[x+dx,0.046,z+dz]],0.067,{tubularSegments:4,radialSegments:5}));
+    }
+  }
+  addPart(ctx,vegGrp,"grove-exposed-roots",mergeGeos(roots),M.bark);
+  buildBroadleafBatch(ctx,vegGrp,"grove-lake-trees",broadleafTrees,floraM);
+  const hedge=[];
+  for(const [x,start,end,height] of [[-96.45,-53,-51,0.64],[-96.3,-48.7,-37.1,0.78],[-96.4,-34.9,-28,0.71],
+    [-96.46,-26,-10,0.66],[-96.26,-8,-0.5,0.59],[-96.49,1.9,15.6,0.65],[-93.25,-63.7,-56,0.72],[-93.4,-53.6,-47.7,0.77]]){
+    for(let z=start;z<end;z+=0.49){
+      hedge.push(makeLeafCardCluster(x+rng()*0.19,0.12+height/2,z,0.46,height*0.57,0.48,{cards:7,rng,cardScale:1.24}));
+    }
+  }
+  addPart(ctx,vegGrp,"grove-east-hedge",mergeGeos(hedge),shrubCardMats.mid);
 
   return {
     lotusLeaves: leafCount,

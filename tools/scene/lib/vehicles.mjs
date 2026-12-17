@@ -1,6 +1,6 @@
 // tools/scene/lib/vehicles.mjs
 // 合批 3D 车辆生成器：电动车/电瓶车、自行车、校园双轮木板手推车（实拍车棚标配，低 drawcall 高真实度）
-import { G, material, addPart } from "./glb.mjs";
+import { THREE, G, material, addPart } from "./glb.mjs";
 import { mergeGeos } from "./flora.mjs";
 
 export function makeVehicleMaterials(ctx, prefix = "veh") {
@@ -74,6 +74,25 @@ export function buildBicycleBatch(ctx, parent, namePrefix, bikes, VM) {
   };
   for (const bk of bikes) {
     const { x, z, y = 0.08, rotY = 0 } = bk;
+    if (bk.spoked) {
+      // 近景车辆在同一局部平面构造车架、轮轴与辐条，最后整体转向。
+      const world=geo=>geo.rotateY(rotY).translate(x,y,z);
+      const link=(a,b,r=.022)=>frames.push(world(G.tube([a,b],r,{tubularSegments:1,radialSegments:5})));
+      const hub=off=>[0,.32,off];
+      for(const off of [-.52,.52]){
+        tires.push(world(new THREE.TorusGeometry(.294,.026,6,24).rotateY(Math.PI/2).translate(...hub(off))));
+        for(let i=0;i<8;i++){
+          const a=i*Math.PI/8,dy=.295*Math.cos(a),dz=.295*Math.sin(a);
+          link([0,.32+dy,off+dz],[0,.32-dy,off-dz],.006);
+        }
+      }
+      const seat=[0,.81,-.18],crank=[0,.31,-.09],head=[0,.71,.38];
+      link(hub(-.52),seat); link(hub(-.52),crank); link(seat,crank);
+      link(seat,head); link(crank,head); link(head,hub(.52)); link(head,[0,.96,.35]);
+      link([-.27,.96,.35],[.27,.96,.35]); link(crank,[-.17,.012,-.23],.014);
+      seats.push(world(G.box(.18,.079,.27,{y:.85,z:-.18})));
+      continue;
+    }
     for (const wz of [-0.52, 0.52]) {
       const [wx, wzW] = rotPt(0, wz, x, z, rotY);
       tires.push(G.cylinder(0.32, 0.32, 0.06, {

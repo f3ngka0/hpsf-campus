@@ -4096,6 +4096,44 @@ void main() {
   }
   return t.__sg=sg,sg;
 }
+// Sample the published shore geometry before material batching. The survey
+// grid clamps negative heights, and its water outline predates both stairs.
+const shoreFloors=new WeakMap();
+const shoreWalkMesh=/^(?:lake-(?:east-road|north-exit|south-exit)|(?:school-west|grove-sw)-stairs-(?:steps|ramps)|(?:school|grove)-stair-walk|pond-neck-deck|bridge-east-hefeng-deck|island-paving)(?:_\d+)?$/;
+const academicWalkMesh=/^(?:off-(?:nw-ramp-steps|n-lawn-walk|n-grass|n-mosaic-circle|n-path--?1)|t2-(?:forecourt|porch-steps|s-corridor-ground)|t12-lawn-poly|cen-main-ns-road|ave-(?:road-conc|turn-conc|sidewalk-[ew]|root-soil|curbs)|north-dorm3-lawn|south-(?:road-conc|walk)|garb-(?:floor|ramps))(?:_\d+)?$/;
+const dormWalkMesh=/^(?:d[123]-(?:s-step|s-ground|gate-sill)|d3-(?:apron-n|port-steps|yard-(?:paving|yellow|border|grass|floor)|shed-pad)|dorm-yard-paving|dorm3-north-conc|dorm-west-lane-conc|dorm1-(?:west-park-conc|south-lane)|office-staff-shed-pad|shed-(?:west-pink-path|south-pink-link))(?:_\d+)?$/;
+const southWalkMesh=/^(?:comp-(?:rot-step-[012]|(?:nw|sp|ew)-arcade-floor|(?:ew|court)-steps|st[12]-floor|alley)|fz-(?:porch-floor|passage-floor|south-1f-floor|ent-steps)|sou-(?:comp-(?:court-pave|e-grassblock|ns-road)|fz-walk-w|ew-road-conc|shed-front-walk|kiosk-walk-n|well-promenade-[we]|play-walk-n)|big-shed-floor|dorm4-gate-floor)(?:_\d+)?$/;
+const northWalkMesh=/^(?:ntd-(?:concrete-apron|north-road|shed-pad)|ne-(?:art-plaza|tower-court)|art-entry-steps)(?:_\d+)?$/;
+function indexShoreFloor(data,geometry){
+  let cells=shoreFloors.get(data);
+  if(!cells){cells=new Map();shoreFloors.set(data,cells);}
+  const pos=geometry.attributes.position.array,idx=geometry.index?.array;
+  for(let k=0;k<(idx?idx.length:pos.length/3);k+=3){
+    const a=3*(idx?idx[k]:k),b=3*(idx?idx[k+1]:k+1),c=3*(idx?idx[k+2]:k+2);
+    const x=pos[a],z=pos[a+2],y=pos[a+1];
+    const dx=pos[b]-x,dz=pos[b+2]-z,ex=pos[c]-x,ez=pos[c+2]-z;
+    const det=dx*ez-dz*ex;
+    if(det>=-1e-8)continue;
+    const tri=[x,z,y,ez/det,-ex/det,-dz/det,dx/det,pos[b+1]-y,pos[c+1]-y];
+    const x1=Math.floor((x+Math.max(0,dx,ex))/2),z1=Math.floor((z+Math.max(0,dz,ez))/2);
+    for(let i=Math.floor((x+Math.min(0,dx,ex))/2);i<=x1;i++)
+      for(let j=Math.floor((z+Math.min(0,dz,ez))/2);j<=z1;j++){
+        const key=i*1024+j;
+        if(!cells.has(key))cells.set(key,[]);
+        cells.get(key).push(tri);
+      }
+  }
+}
+function shoreFloor(x,z,data){
+  const tris=shoreFloors.get(data)?.get(Math.floor(x/2)*1024+Math.floor(z/2));
+  if(!tris)return;
+  let y;
+  for(const t of tris){
+    const dx=x-t[0],dz=z-t[1],u=t[3]*dx+t[4]*dz,v=t[5]*dx+t[6]*dz;
+    if(u>=-1e-5&&v>=-1e-5&&u+v<=1.00001)y=Math.max(y??-Infinity,t[2]+u*t[7]+v*t[8]);
+  }
+  return y;
+}
 function to(i,e,t){
   const[n,s,r,o]=t.bounds;if(i<n||i>r||e<s||e>o)return!0;
   const sg=__getSG(t),ck=sg.kOf(i,e);
@@ -4107,7 +4145,7 @@ function to(i,e,t){
     if(i<b.x0||i>b.x1||e<b.z0||e>b.z1)continue;
     if(pi(i,e,b.f)||b.f.some((d,m)=>mi(i,e,d,b.f[(m+1)%b.f.length])<b.pad))return!0;
   }
-  if(xh(i,e,t)||vh(i,e,t)!==void 0)return!1;
+  if(shoreFloor(i,e,t)!==void 0||xh(i,e,t)||vh(i,e,t)!==void 0)return!1;
   const ws=sg.waters.get(ck);
   if(ws)for(let q=0;q<ws.length;q++){
     const w=ws[q];
@@ -4151,6 +4189,8 @@ function Tx(i,e,t){
 }
 function wx(i,e,t){return t.polygon.some(n=>pi(i,e,n.polygon)&&!n.holes.some(s=>pi(i,e,s)))}
 function no(i,e,t){
+  const shore=shoreFloor(i,e,t);
+  if(shore!==void 0)return shore;
   const sg=__getSG(t),ck=sg.kOf(i,e);
   const ps=sg.pits.get(ck);
   if(ps)for(let q=0;q<ps.length;q++){
@@ -4215,7 +4255,30 @@ function no(i,e,t){
   const u=URL.createObjectURL(new Blob(n,{type:"text/javascript"}));
   try{return await Oi(u,e)}finally{URL.revokeObjectURL(u)}
 }async function hv(i){let d=window.__HEPU_CAMPUS_DATA__;if(d&&d.__ready)d=await d.__ready;if(d&&d.buildings)return d;i==null||i("正在读取校园数据文件");try{d=await Oi(ht("/data/campus.js"),"__HEPU_CAMPUS_DATA__");if(d&&d.__ready)d=await d.__ready;return d}catch(e){const t=await fetch(ht("/data/campus.json"));if(!t.ok)throw new Error("校园数据载入失败");return t.json()}}function __decB91(s){const A="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$%&()*+,./:;<=>?@[]^_`{|}~'",L=new Int16Array(128).fill(-1);for(let k=0;k<91;k++)L[A.charCodeAt(k)]=k;const o=new Uint8Array(Math.ceil(s.length*.82)+4);let p=0,v=-1,b=0,n=0;for(let k=0;k<s.length;k++){const c=L[s.charCodeAt(k)];if(c<0)continue;if(v<0)v=c;else{v+=c*91;b|=v<<n;n+=(v&8191)>88?13:14;do{o[p++]=b&255;b>>=8;n-=8}while(n>7);v=-1}}if(v>=0)o[p++]=(b|(v<<n))&255;return o.subarray(0,p)}
-async function dv(i,e){var _;const t=new V_;if(globalThis.__HEPU_MESHOPT_DECODER__){await globalThis.__HEPU_MESHOPT_DECODER__.ready;t.setMeshoptDecoder(globalThis.__HEPU_MESHOPT_DECODER__)}const n=i.replace(/\.glb$/,""),s="__HEPU_GLB__"+i.split("/").pop().replace(/\.glb$/,"").replace(/[^A-Za-z0-9]/g,"_"),r=performance.now();if(window[s]===void 0)for(const g of[".glb.gz.js",".glb.js"]){const p=n+g,b=p.split("/").pop(),y=g===".glb.gz.js"?"压缩包":"兼容包";e(`正在载入校园模型包（${b} · ${y}）`,0,4);let x=0;try{await Ph(ht(p),s,(w,C,I)=>{x=w,e("下载模型",sr*(C?Math.min(1,w/C):0),4,Fl(w,C,I),{stage:"download",pct:C?Math.min(1,w/C):0,loaded:w,total:C,elapsed:I})})===null&&(e("读取本地模型",sr,4,"",{stage:"download",pct:.5,loaded:0,total:32406000}),await Oi(ht(p),s)),e("模型下载完成",sr,4,"",{stage:"download",pct:1,loaded:x||32406000,total:x||32406000});break}catch(A){}}const o=(_=window[Nl])==null?void 0:_.parts;if(o!=null&&o.length&&Array.isArray(window[s])){const g=[],p=o.reduce((y,x)=>y+x.bytes,0);let b=0;for(let y=0;y<o.length;y++){const x=o[y],A=n.slice(0,n.lastIndexOf("/")+1)+x.file;delete window.__HEPU_GLB_PART__;const w=location.protocol==="file:",C=S=>e(`正在${w?"读取":"下载"}校园模型（${y+1}/${o.length}）`,sr*(b+S)/p,4,w?"此环境无法统计传输进度":Fl(b+S,p,performance.now()-r));C(0),await Ph(ht(A),"__HEPU_GLB_PART__",C)===null&&await Oi(ht(A),"__HEPU_GLB_PART__");const E=window.__HEPU_GLB_PART__;if(typeof E!="string"||E.length!==x.characters)throw new Error("校园模型分段不完整");g.push(E),b+=x.bytes,C(0),delete window.__HEPU_GLB_PART__}window[s]=g.join("")}const a=window[s];if(a===void 0)return await t.loadAsync(ht(i),g=>{const p=g.total||0;e("正在下载校园模型（campus.glb）",p?sr*g.loaded/p:0,4,p?Fl(g.loaded,p,performance.now()-r):"")});const l=window[Nl],c=(l==null?void 0:l.encoding)||(typeof a=="string"?"base64":Array.isArray(a)?"bytes":"gzip"),u=Number(l==null?void 0:l.bytes)||0,h=l!=null&&l.packed?l.packed>=1048576?`${(l.packed/1048576).toFixed(1)} MB`:`${l.packed} B`:null,f=u?`${(u/1048576).toFixed(1)} MB`:null,d=c.startsWith("gzip")?`正在解压校园模型（gzip${h?` ${h}`:""}${f?` → ${f}`:""}）`:c==="base64"?`正在解码校园模型（base64${h?` ${h} 字符`:""}${f?` → ${f}`:""}）`:"正在转换校园模型数据";e(d,Ch,5);const m=await fv(a,l,c,(g,p)=>e("解压模型",Ch+av*g,5,"",{stage:"decompress",pct:Math.min(1,g),restored:p,total:u||39700000}));e("解压完成",Ch+av,5,"",{stage:"decompress",pct:1,restored:u||39700000,total:u||39700000});return e("解析场景网格",1,6,"",{stage:"build",pct:.12}),delete window[s],delete window[Nl],await new Promise((g,p)=>t.parse(m,"",g,p))}async function fv(i,e,t,n){const s=t==="gzip-b91"?await Lh(__decB91(i),Number(e==null?void 0:e.bytes)||0,n):t==="gzip-base64"?await Lh(Ol(i,{bytes:e==null?void 0:e.packed},r=>n==null?void 0:n(r*.12,0)),Number(e==null?void 0:e.bytes)||0,n):t==="gzip"?await Lh(pv(i,n),Number(e==null?void 0:e.bytes)||0,n):Ol(i,e,n);return s.buffer.slice(s.byteOffset,s.byteOffset+s.byteLength)}function pv(i,e){const t=new Uint8Array(i.length),n=Math.max(1,Math.ceil(i.length/10));for(let s=0;s<i.length;s++)t[s]=i.charCodeAt(s)&255,e&&s%n===0&&e(s/i.length*.12,0);return t}function mv(i){const e=i.trim();return e.length>1&&e[0]==='"'&&e[e.length-1]==='"'?e.slice(1,-1):e}function Ol(i,e,t){if(Array.isArray(i)&&(e==null?void 0:e.kind)==="base64-chunks"){const f=new Uint8Array(Number(e.bytes)),d=f.length;let m=0;for(const _ of i){const g=Ol(_,null,(p,b)=>t==null?void 0:t((m+b)/d,m+b));f.set(g,m),m+=g.length}if(m!==d)throw new Error("Model pack byte count mismatch");return f}if(Array.isArray(i))return new Uint8Array(i);const n=(e==null?void 0:e.kind)==="json"?i:mv(i),s=Number(e==null?void 0:e.bytes)||0,r=typeof Uint8Array.fromBase64=="function",o=Math.ceil(3*1024*1024/3)*4,a=[];let l=0,c=0;for(let f=0;f<n.length;f+=o){const d=r?Uint8Array.fromBase64(n.slice(f,f+o)):gv(n.slice(f,f+o));a.push(d),l+=d.length;const m=performance.now();t&&(m-c>120||f+o>=n.length)&&(c=m,t(s?Math.min(1,l/s):f/n.length*.12,l))}const u=new Uint8Array(l);let h=0;for(const f of a)u.set(f,h),h+=f.length;return u}function gv(i){const e=atob(i),t=new Uint8Array(e.length);for(let n=0;n<e.length;n++)t[n]=e.charCodeAt(n);return t}async function Lh(i,e,t){if(typeof DecompressionStream!="function")throw new Error("当前浏览器不支持解压校园模型，请使用较新的浏览器打开。");const n=new Blob([i]).stream().pipeThrough(new DecompressionStream("gzip")).getReader(),s=[];let r=0,o=0;for(;;){const{value:c,done:u}=await n.read();if(u)break;s.push(c),r+=c.length;const h=performance.now();t&&h-o>35&&(o=h,t(.12+.88*(e?Math.min(1,r/e):0),r))}t==null||t(1,r);const a=new Uint8Array(r);let l=0;for(const c of s)a.set(c,l),l+=c.length;return a}const _v=["planting","gate-approach","dongpo-surroundings"];async function xv(){const i=e=>e&&typeof e=="object"&&typeof e.items=="object"?e:Dl();if(window.__HEPU_PLANTING_EDITS__)return i(window.__HEPU_PLANTING_EDITS__);if(location.protocol!=="file:")try{const e=await fetch(ht("/data/planting-edits.json"),{cache:"no-store"});if(e.ok)return i(await e.json())}catch(e){}try{return i(await Oi(ht("/data/planting-edits.js"),"__HEPU_PLANTING_EDITS__"))}catch(e){return Dl()}}async function vv(i,e,t,n={}){function s(){return new Promise(F=>{let z=!1;const ee=()=>{z||(z=!0,F())};requestAnimationFrame(ee),setTimeout(ee,50)})}const r=new gf;r.background=new ke("#e8eee7"),r.fog=new Na("#e8eee7",650,1500);let o;try{o=new A_({antialias:!0,alpha:!1,logarithmicDepthBuffer:!0,preserveDrawingBuffer:!1,powerPreference:"high-performance"})}catch(F){throw new Error("当前浏览器无法启动 WebGL，请启用硬件加速后重新打开。")}o.setPixelRatio(Math.min(devicePixelRatio,1.7)),o.shadowMap.enabled=!0,o.shadowMap.autoUpdate=!1,o.shadowMap.needsUpdate=!0,o.shadowMap.type=$l,o.outputColorSpace=bt,o.toneMapping=Zl,o.toneMappingExposure=1.03,i.appendChild(o.domElement),o.domElement.id="campus-canvas",o.domElement.setAttribute("aria-label","校园三维场景，拖动旋转，滚轮缩放");const a=new jt(43,1,.25,2200);a.position.set(290,275,330);const l=new C_(a,o.domElement);l.target.set(-40,0,0),l.enableDamping=!0,l.dampingFactor=.075,l.maxPolarAngle=Math.PI*.485,l.minDistance=8,l.maxDistance=1100,l.zoomSpeed=.8,l.panSpeed=.7;const c=new Ex;c.domElement.className="scene-labels",i.appendChild(c.domElement);const u=new lp("#f9fcff","#81925e",1.6);r.add(u);const h=new Qa("#fff0d2",2.25);h.position.set(-100,230,110),h.castShadow=!0,h.shadow.mapSize.set(2048,2048),h.shadow.camera.left=-310,h.shadow.camera.right=310,h.shadow.camera.top=310,h.shadow.camera.bottom=-310,h.shadow.camera.near=1,h.shadow.camera.far=650,h.shadow.normalBias=.35,h.shadow.bias=-35e-5,r.add(h),r.add(h.target);const f=new Qa("#d4edff",.5);f.position.set(170,100,-100),r.add(f);const d=new Rt(new hs(1e4,1e4),new Pi({color:"#d5d8be",roughness:1}));d.rotation.x=-Math.PI/2,d.position.y=-2.8,d.receiveShadow=!0,r.add(d);let m=412;const _=()=>(m=m*1664525+1013904223>>>0,m/4294967296),g=(F,z)=>e.waterBodies.some(ee=>pi(F,z,ee.polygon)&&!ee.holes.some(de=>pi(F,z,de))),p=[];let b=null;for(let F=0;F<24;F++){const z=-245+_()*140,ee=-60+_()*180;if(!g(z,ee))continue;const de=new Rt(new ja(1.9,1.94,40),new qn({color:"#c0d6c0",transparent:!0,opacity:.11,depthWrite:!1,side:sn}));de.rotation.x=-Math.PI/2,de.position.set(z,-1.84,ee),r.add(de),p.push(de)}const y=.13,x=.49;t.progress("正在生成地形、湖面与绿地区块",.12,3);const A=await dv(ht("/models/campus.glb"),(F,z,ee,de,me)=>t.progress(F,y+x*z,ee,de,me));A.scene.updateMatrixWorld(!0);const w=new Map,C=new Set,I=new Set;for(const F of A.scene.children)_v.includes(F.name)&&F.traverse(z=>{z.isMesh&&C.add(z)});const E=new Set((e.roads||[]).filter(F=>!wh(F)).map(F=>F.id));for(const F of A.scene.children)E.has(F.name)&&F.traverse(z=>{z.isMesh&&I.add(z)});const __smoothRe=/leaf|palm|bark|root|lotus|op13|croton|bush|hedge|canopy|rachis|pine|banyan|frond|crown|trunk|stem|seed|petal|foliage|twig|willow|flower|dp-|cycad|needle|sheath|scar|areca|cycas|sage|olive|moss|variegated|tree/i;
+async function dv(i,e){var _;const t=new V_;if(globalThis.__HEPU_MESHOPT_DECODER__){await globalThis.__HEPU_MESHOPT_DECODER__.ready;t.setMeshoptDecoder(globalThis.__HEPU_MESHOPT_DECODER__)}const n=i.replace(/\.glb$/,""),s="__HEPU_GLB__"+i.split("/").pop().replace(/\.glb$/,"").replace(/[^A-Za-z0-9]/g,"_"),r=performance.now();if(window[s]===void 0)for(const g of[".glb.gz.js",".glb.js"]){const p=n+g,b=p.split("/").pop(),y=g===".glb.gz.js"?"压缩包":"兼容包";e(`正在载入校园模型包（${b} · ${y}）`,0,4);let x=0;try{await Ph(ht(p),s,(w,C,I)=>{x=w,e("下载模型",sr*(C?Math.min(1,w/C):0),4,Fl(w,C,I),{stage:"download",pct:C?Math.min(1,w/C):0,loaded:w,total:C,elapsed:I})})===null&&(e("读取本地模型",sr,4,"",{stage:"download",pct:.5,loaded:0,total:32406000}),await Oi(ht(p),s)),e("模型下载完成",sr,4,"",{stage:"download",pct:1,loaded:x||32406000,total:x||32406000});break}catch(A){}}const o=(_=window[Nl])==null?void 0:_.parts;if(o!=null&&o.length&&Array.isArray(window[s])){const g=[],p=o.reduce((y,x)=>y+x.bytes,0);let b=0;for(let y=0;y<o.length;y++){const x=o[y],A=n.slice(0,n.lastIndexOf("/")+1)+x.file;delete window.__HEPU_GLB_PART__;const w=location.protocol==="file:",C=S=>e(`正在${w?"读取":"下载"}校园模型（${y+1}/${o.length}）`,sr*(b+S)/p,4,w?"此环境无法统计传输进度":Fl(b+S,p,performance.now()-r));C(0),await Ph(ht(A),"__HEPU_GLB_PART__",C)===null&&await Oi(ht(A),"__HEPU_GLB_PART__");const E=window.__HEPU_GLB_PART__;if(typeof E!="string"||E.length!==x.characters)throw new Error("校园模型分段不完整");g.push(E),b+=x.bytes,C(0),delete window.__HEPU_GLB_PART__}window[s]=g.join("")}const a=window[s];if(a===void 0)return await t.loadAsync(ht(i),g=>{const p=g.total||0;e("正在下载校园模型（campus.glb）",p?sr*g.loaded/p:0,4,p?Fl(g.loaded,p,performance.now()-r):"")});const l=window[Nl],c=(l==null?void 0:l.encoding)||(typeof a=="string"?"base64":Array.isArray(a)?"bytes":"gzip"),u=Number(l==null?void 0:l.bytes)||0,h=l!=null&&l.packed?l.packed>=1048576?`${(l.packed/1048576).toFixed(1)} MB`:`${l.packed} B`:null,f=u?`${(u/1048576).toFixed(1)} MB`:null,d=c.startsWith("gzip")?`正在解压校园模型（gzip${h?` ${h}`:""}${f?` → ${f}`:""}）`:c==="base64"?`正在解码校园模型（base64${h?` ${h} 字符`:""}${f?` → ${f}`:""}）`:"正在转换校园模型数据";e(d,Ch,5);const m=await fv(a,l,c,(g,p)=>e("解压模型",Ch+av*g,5,"",{stage:"decompress",pct:Math.min(1,g),restored:p,total:u||39700000}));e("解压完成",Ch+av,5,"",{stage:"decompress",pct:1,restored:u||39700000,total:u||39700000});return e("解析场景网格",1,6,"",{stage:"build",pct:.12}),delete window[s],delete window[Nl],await new Promise((g,p)=>t.parse(m,"",g,p))}async function fv(i,e,t,n){const s=t==="gzip-b91"?await Lh(__decB91(i),Number(e==null?void 0:e.bytes)||0,n):t==="gzip-base64"?await Lh(Ol(i,{bytes:e==null?void 0:e.packed},r=>n==null?void 0:n(r*.12,0)),Number(e==null?void 0:e.bytes)||0,n):t==="gzip"?await Lh(pv(i,n),Number(e==null?void 0:e.bytes)||0,n):Ol(i,e,n);return s.buffer.slice(s.byteOffset,s.byteOffset+s.byteLength)}function pv(i,e){const t=new Uint8Array(i.length),n=Math.max(1,Math.ceil(i.length/10));for(let s=0;s<i.length;s++)t[s]=i.charCodeAt(s)&255,e&&s%n===0&&e(s/i.length*.12,0);return t}function mv(i){const e=i.trim();return e.length>1&&e[0]==='"'&&e[e.length-1]==='"'?e.slice(1,-1):e}function Ol(i,e,t){if(Array.isArray(i)&&(e==null?void 0:e.kind)==="base64-chunks"){const f=new Uint8Array(Number(e.bytes)),d=f.length;let m=0;for(const _ of i){const g=Ol(_,null,(p,b)=>t==null?void 0:t((m+b)/d,m+b));f.set(g,m),m+=g.length}if(m!==d)throw new Error("Model pack byte count mismatch");return f}if(Array.isArray(i))return new Uint8Array(i);const n=(e==null?void 0:e.kind)==="json"?i:mv(i),s=Number(e==null?void 0:e.bytes)||0,r=typeof Uint8Array.fromBase64=="function",o=Math.ceil(3*1024*1024/3)*4,a=[];let l=0,c=0;for(let f=0;f<n.length;f+=o){const d=r?Uint8Array.fromBase64(n.slice(f,f+o)):gv(n.slice(f,f+o));a.push(d),l+=d.length;const m=performance.now();t&&(m-c>120||f+o>=n.length)&&(c=m,t(s?Math.min(1,l/s):f/n.length*.12,l))}const u=new Uint8Array(l);let h=0;for(const f of a)u.set(f,h),h+=f.length;return u}function gv(i){const e=atob(i),t=new Uint8Array(e.length);for(let n=0;n<e.length;n++)t[n]=e.charCodeAt(n);return t}async function Lh(i,e,t){if(typeof DecompressionStream!="function")throw new Error("当前浏览器不支持解压校园模型，请使用较新的浏览器打开。");const n=new Blob([i]).stream().pipeThrough(new DecompressionStream("gzip")).getReader(),s=[];let r=0,o=0;for(;;){const{value:c,done:u}=await n.read();if(u)break;s.push(c),r+=c.length;const h=performance.now();t&&h-o>35&&(o=h,t(.12+.88*(e?Math.min(1,r/e):0),r))}t==null||t(1,r);const a=new Uint8Array(r);let l=0;for(const c of s)a.set(c,l),l+=c.length;return a}const _v=["planting","gate-approach","dongpo-surroundings"];async function xv(){const i=e=>e&&typeof e=="object"&&typeof e.items=="object"?e:Dl();if(window.__HEPU_PLANTING_EDITS__)return i(window.__HEPU_PLANTING_EDITS__);if(location.protocol!=="file:")try{const e=await fetch(ht("/data/planting-edits.json"),{cache:"no-store"});if(e.ok)return i(await e.json())}catch(e){}try{return i(await Oi(ht("/data/planting-edits.js"),"__HEPU_PLANTING_EDITS__"))}catch(e){return Dl()}}
+function __studentB64ToBuffer(b64){
+  const raw=atob(b64),len=raw.length,out=new Uint8Array(len);
+  for(let i=0;i<len;i++)out[i]=raw.charCodeAt(i);
+  return out.buffer;
+}
+async function __loadStudentGLB(url){
+  const loader=new V_();
+  if(location.protocol!=="file:"){
+    try{
+      const res=await fetch(url);
+      if(!res.ok)throw new Error(`HTTP ${res.status}`);
+      return await loader.parseAsync(await res.arrayBuffer(),"");
+    }catch(err){
+      console.warn("学生模型直接载入失败，改用离线兼容包",err);
+    }
+  }
+  const wrapper=String(url).replace(/\.glb(?:[?#].*)?$/,".glb.js");
+  try{await Oi(wrapper,"__HEPU_STUDENT_GLB_B64__");}catch(err){}
+  const b64=window.__HEPU_STUDENT_GLB_B64__;
+  if(!b64)throw new Error("学生模型兼容包未能载入");
+  return await loader.parseAsync(__studentB64ToBuffer(b64),"");
+}
+async function vv(i,e,t,n={}){function s(){return new Promise(F=>{let z=!1;const ee=()=>{z||(z=!0,F())};requestAnimationFrame(ee),setTimeout(ee,50)})}const r=new gf;r.background=new ke("#e8eee7"),r.fog=new Na("#e8eee7",650,1500);let o;try{o=new A_({antialias:!0,alpha:!1,logarithmicDepthBuffer:!0,preserveDrawingBuffer:!1,powerPreference:"high-performance"})}catch(F){throw new Error("当前浏览器无法启动 WebGL，请启用硬件加速后重新打开。")}o.setPixelRatio(Math.min(devicePixelRatio,1.7)),o.shadowMap.enabled=!0,o.shadowMap.autoUpdate=!1,o.shadowMap.needsUpdate=!0,o.shadowMap.type=$l,o.outputColorSpace=bt,o.toneMapping=Zl,o.toneMappingExposure=1.03,i.appendChild(o.domElement),o.domElement.id="campus-canvas",o.domElement.setAttribute("aria-label","校园三维场景，拖动旋转，滚轮缩放");const a=new jt(43,1,.25,2200);a.position.set(290,275,330);const l=new C_(a,o.domElement);l.target.set(-40,0,0),l.enableDamping=!0,l.dampingFactor=.075,l.maxPolarAngle=Math.PI*.485,l.minDistance=8,l.maxDistance=1100,l.zoomSpeed=.8,l.panSpeed=.7;const c=new Ex;c.domElement.className="scene-labels",i.appendChild(c.domElement);const u=new lp("#f9fcff","#81925e",1.6);r.add(u);const h=new Qa("#fff0d2",2.25);h.position.set(-100,230,110),h.castShadow=!0,h.shadow.mapSize.set(2048,2048),h.shadow.camera.left=-310,h.shadow.camera.right=310,h.shadow.camera.top=310,h.shadow.camera.bottom=-310,h.shadow.camera.near=1,h.shadow.camera.far=650,h.shadow.normalBias=.35,h.shadow.bias=-35e-5,r.add(h),r.add(h.target);const f=new Qa("#d4edff",.5);f.position.set(170,100,-100),r.add(f);const d=new Rt(new hs(1e4,1e4),new Pi({color:"#d5d8be",roughness:1}));d.rotation.x=-Math.PI/2,d.position.y=-2.8,d.receiveShadow=!0,r.add(d);let m=412;const _=()=>(m=m*1664525+1013904223>>>0,m/4294967296),g=(F,z)=>e.waterBodies.some(ee=>pi(F,z,ee.polygon)&&!ee.holes.some(de=>pi(F,z,de))),p=[];let b=null;for(let F=0;F<24;F++){const z=-245+_()*140,ee=-60+_()*180;if(!g(z,ee))continue;const de=new Rt(new ja(1.9,1.94,40),new qn({color:"#c0d6c0",transparent:!0,opacity:.11,depthWrite:!1,side:sn}));de.rotation.x=-Math.PI/2,de.position.set(z,-1.84,ee),r.add(de),p.push(de)}const y=.13,x=.49;t.progress("正在生成地形、湖面与绿地区块",.12,3);const A=await dv(ht("/models/campus.glb"),(F,z,ee,de,me)=>t.progress(F,y+x*z,ee,de,me));A.scene.updateMatrixWorld(!0);const w=new Map,C=new Set,I=new Set;for(const F of A.scene.children)_v.includes(F.name)&&F.traverse(z=>{z.isMesh&&C.add(z)});const E=new Set((e.roads||[]).filter(F=>!wh(F)).map(F=>F.id));for(const F of A.scene.children)E.has(F.name)&&F.traverse(z=>{z.isMesh&&I.add(z)});const __smoothRe=/leaf|palm|bark|root|lotus|op13|croton|bush|hedge|canopy|rachis|pine|banyan|frond|crown|trunk|stem|seed|petal|foliage|twig|willow|flower|dp-|cycad|needle|sheath|scar|areca|cycas|sage|olive|moss|variegated|tree/i;
 const __noCastRe=/^(?:water|lake|pond|ground-|line$|track$|asphalt$|paving$|green$|sport-rubber|sport-sand|sport-court|sport-pavers|sport-grass|sport-flag-stone|campus-edge|soil)/i;
 function __dequantWorld(geom,mat4){
   const z=geom.clone();
@@ -4241,9 +4304,14 @@ function __dequantWorld(geom,mat4){
   }
   return z;
 }
+const crowns=window.createCampusCanopy({
+  Attribute:Ht, Mesh:Rt, InstancedMesh:Sf, CanvasTexture:au, Basic:qn, srgb:bt, sun:h, merge:eo,
+});
 A.scene.traverse(F=>{
   if(!F.isMesh||n.props!==void 0&&C.has(F)||n.roads!==void 0&&I.has(F))return;
   const z=__dequantWorld(F.geometry,F.matrixWorld);
+  if(shoreWalkMesh.test(F.name)||shoreWalkMesh.test(F.parent?.name)||academicWalkMesh.test(F.name)||dormWalkMesh.test(F.name)||southWalkMesh.test(F.name)||northWalkMesh.test(F.name))indexShoreFloor(e,z);
+  if(crowns.collect(F,z))return;
   z.computeBoundingBox();const bb=z.boundingBox;
   const cx=bb?(bb.min.x+bb.max.x)*.5:0,cz=bb?(bb.min.z+bb.max.z)*.5:0;
   const span=bb?Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z):0;
@@ -4277,6 +4345,7 @@ function X(F,z){
     F.setAttribute("uv",new Ht(Me,2)),z.map=H(z.name==="of-wall"?"office-mosaic":["tile","t1-tile"].includes(z.name)?"tile":"plaster"),z.name==="sport-wall"&&(z.bumpMap=z.map,z.bumpScale=.045),z.needsUpdate=!0;
   }
 }
+crowns.attach(S,r);
 t.progress("组装场景网格",.68,7,"",{stage:"build",pct:.24});
 const Y=[...w.values()];
 let $=0,__lastYield=performance.now();
@@ -4315,6 +4384,271 @@ e.spots.forEach((F)=>{
 const __moveStick={x:0,y:0},__lookStick={x:0,y:0},__walkInput={fwd:0,right:0,sprint:!1},__walkVel={x:0,z:0},__projV=new L,__lastCamPos=new L(1e9,1e9,1e9),__lastTgtPos=new L(1e9,1e9,1e9);
 let __droneMode=!1,__altInput=0,__droneYaw=0,__dronePitch=-.52,__droneAnim=null;
 let __walkY=0,__walkBob=0,__baseFov=43,__isSprinting=!1,__lastWTap=0,__wDoubleSprint=!1;
+
+  // ---------- Third-person student avatar & walk physics ----------
+  // 校园层高约 3.5m，原第一人称眼高 1.68m：学生模型按真实比例归一为 1.68m 身高。
+  const WALK_STUDENT_HEIGHT=1.68;
+  const WALK_MODEL_YAW=Math.PI; // 模型本地正面朝 +Z，角色在场景中正面朝 -Z
+  const WALK_JUMP_SPEED=5.0, WALK_GRAVITY=16, WALK_STEP_UP=.42, WALK_AIR_STEP=.44;
+  const __walkPos={x:0,z:0};
+  let __walkVy=0,__walkGrounded=!0,__walkAirTime=0,__walkJumpHeld=!1,__walkCamDist=4.8;
+  let __avatarRoot=null,__avatarShadow=null,__avatarClips=null,__avatarReady=!1,__avatarLoading=null,__avatarScale=1;
+  let __avatarYaw=0,__avatarYawTarget=0,__avatarState="",__avatarClipTime=0,__avatarBlend=1,__avatarPoseSnap=null;
+  const __avatarNodes=new Set(),__avatarTmpQ=new Mn();
+  function __avatarAngleDelta(from,to){return(to-from+Math.PI*3)%(Math.PI*2)-Math.PI;}
+  function __compileStudentClip(clip,modelRoot){
+    const nodes=new Map();
+    modelRoot.traverse(obj=>{
+      if(!obj.name)return;
+      nodes.set(obj.name,obj);
+      const safe=ut.sanitizeNodeName(obj.name);
+      if(!nodes.has(safe))nodes.set(safe,obj);
+    });
+    const tracks=[];
+    for(const track of clip.tracks){
+      const dot=track.name.lastIndexOf(".");
+      if(dot<=0)continue;
+      const rawName=track.name.slice(0,dot),prop=track.name.slice(dot+1);
+      if(prop!=="quaternion"&&prop!=="position"&&prop!=="scale")continue;
+      const node=nodes.get(rawName)||nodes.get(ut.sanitizeNodeName(rawName));
+      if(!node)continue;
+      const stride=prop==="quaternion"?4:3;
+      const count=track.times?track.times.length:0;
+      if(!count||!track.values||track.values.length<count*stride)continue;
+      tracks.push({node,prop,times:track.times,values:track.values,stride});
+      __avatarNodes.add(node);
+    }
+    return{duration:Math.max(0,Number(clip.duration)||0),tracks};
+  }
+  function __sampleStudentTrack(track,t){
+    const times=track.times,vals=track.values,stride=track.stride,n=times.length,node=track.node;
+    let i0=0,i1=0,a=0;
+    if(n===1){i0=i1=0;}
+    else if(t<=times[0]){i0=0;i1=1;}
+    else if(t>=times[n-1]){i0=n-1;i1=n-1;}
+    else{
+      let lo=0,hi=n-1;
+      while(lo+1<hi){const mid=(lo+hi)>>1;if(times[mid]<=t)lo=mid;else hi=mid;}
+      i0=lo;i1=lo+1;
+      const span=times[i1]-times[i0];
+      a=span>1e-6?Math.min(1,Math.max(0,(t-times[i0])/span)):0;
+    }
+    const o0=i0*stride,o1=i1*stride;
+    if(track.prop==="quaternion"){
+      let ax=vals[o0],ay=vals[o0+1],az=vals[o0+2],aw=vals[o0+3];
+      let bx=vals[o1],by=vals[o1+1],bz=vals[o1+2],bw=vals[o1+3];
+      let cos=ax*bx+ay*by+az*bz+aw*bw;
+      if(cos<0){cos=-cos;bx=-bx;by=-by;bz=-bz;bw=-bw;}
+      if(cos>.9995){
+        const x=ax+(bx-ax)*a,y=ay+(by-ay)*a,z=az+(bz-az)*a,w=aw+(bw-aw)*a;
+        const inv=1/(Math.hypot(x,y,z,w)||1);
+        node.quaternion.set(x*inv,y*inv,z*inv,w*inv);
+      }else{
+        const th=Math.acos(Math.min(1,cos)),sin=Math.sin(th);
+        const wa=Math.sin((1-a)*th)/sin,wb=Math.sin(a*th)/sin;
+        node.quaternion.set(ax*wa+bx*wb,ay*wa+by*wb,az*wa+bz*wb,aw*wa+bw*wb);
+      }
+    }else if(track.prop==="position"){
+      node.position.set(vals[o0]+(vals[o1]-vals[o0])*a,vals[o0+1]+(vals[o1+1]-vals[o0+1])*a,vals[o0+2]+(vals[o1+2]-vals[o0+2])*a);
+    }else{
+      node.scale.set(vals[o0]+(vals[o1]-vals[o0])*a,vals[o0+1]+(vals[o1+1]-vals[o0+1])*a,vals[o0+2]+(vals[o1+2]-vals[o0+2])*a);
+    }
+  }
+  function __applyStudentClip(clip,time){
+    // 模型各动画只覆盖部分 IK/骨骼通道：当前片段没有的通道统一回到静止姿态，避免残留上一段动作造成悬空或拉伸。
+    const missing=clip.missing;
+    if(missing){
+      for(let k=0;k<missing.length;k++){
+        const m=missing[k],node=m.node,base=m.base;
+        if(m.prop==="quaternion")node.quaternion.copy(base);
+        else if(m.prop==="position")node.position.copy(base);
+        else node.scale.copy(base);
+      }
+    }
+    const dur=clip.duration;
+    const t=clip.loop&&dur>0?((time%dur)+dur)%dur:Math.max(0,Math.min(dur,time));
+    for(let k=0;k<clip.tracks.length;k++)__sampleStudentTrack(clip.tracks[k],t);
+  }
+  function __normalizeStudentClips(clips){
+    // 汇总所有片段的通道，记录模型静止姿态作为缺省值。
+    const master=new Map();
+    __avatarNodes.clear();
+    Object.keys(clips).forEach(key=>{
+      const clip=clips[key];
+      if(!clip)return;
+      clip.tracks.forEach(track=>{
+        const ck=track.node.uuid+"|"+track.prop;
+        if(master.has(ck))return;
+        const node=track.node,prop=track.prop;
+        const base=prop==="quaternion"?node.quaternion.clone():prop==="position"?node.position.clone():node.scale.clone();
+        master.set(ck,{node,prop,base});
+        __avatarNodes.add(node);
+      });
+    });
+    Object.keys(clips).forEach(key=>{
+      const clip=clips[key];
+      if(!clip)return;
+      const present=new Set(clip.tracks.map(track=>track.node.uuid+"|"+track.prop));
+      const missing=[];
+      master.forEach((entry,ck)=>{if(!present.has(ck))missing.push(entry);});
+      clip.missing=missing;
+    });
+  }
+  function __snapshotStudentPose(){
+    const out=[];
+    __avatarNodes.forEach(node=>{out.push({node,position:node.position.clone(),quaternion:node.quaternion.clone(),scale:node.scale.clone()});});
+    return out;
+  }
+  function __blendStudentPose(snap,alpha){
+    for(let k=0;k<snap.length;k++){
+      const snapItem=snap[k],node=snapItem.node;
+      node.position.lerpVectors(snapItem.position,node.position,alpha);
+      node.scale.lerpVectors(snapItem.scale,node.scale,alpha);
+      __avatarTmpQ.slerpQuaternions(snapItem.quaternion,node.quaternion,alpha);
+      node.quaternion.copy(__avatarTmpQ);
+    }
+  }
+  function __setAvatarState(next){
+    if(__avatarState===next)return;
+    if(__avatarReady&&__avatarClips){
+      __avatarPoseSnap=__snapshotStudentPose();
+      __avatarBlend=0;
+    }
+    __avatarState=next;
+    __avatarClipTime=0;
+  }
+  function __setAvatarVisible(show){
+    if(__avatarRoot)__avatarRoot.visible=!!show;
+    if(__avatarShadow)__avatarShadow.visible=!!show;
+  }
+  function __attachStudentAvatar(gltf){
+    if(__avatarReady||!gltf)return;
+    const modelRoot=gltf.scene||(gltf.scenes&&gltf.scenes[0]);
+    if(!modelRoot)throw new Error("学生模型缺少场景节点");
+    modelRoot.updateMatrixWorld(!0);
+    modelRoot.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)o.skeleton.update();});
+    let box;
+    try{box=new Gn().setFromObject(modelRoot,!0);}catch(_){box=new Gn().setFromObject(modelRoot);}
+    const size=box.getSize(new L());
+    if(!(size.y>.0001))throw new Error("学生模型尺寸异常");
+    __avatarScale=WALK_STUDENT_HEIGHT/size.y;
+    const center=box.getCenter(new L());
+    const modelStage=new qt();
+    modelStage.add(modelRoot);
+    modelStage.scale.setScalar(__avatarScale);
+    modelStage.position.set(-center.x*__avatarScale,-box.min.y*__avatarScale,-center.z*__avatarScale);
+    modelRoot.traverse(o=>{
+      if(!o.isMesh)return;
+      o.castShadow=!1;o.receiveShadow=!0;o.frustumCulled=!1;
+      const mats=Array.isArray(o.material)?o.material:[o.material];
+      mats.forEach(mat=>{if(!mat)return;if(mat.roughness!==void 0){mat.roughness=.82;mat.metalness=0;}mat.needsUpdate=!0;});
+    });
+    const root=new qt();
+    root.name="student-avatar";
+    root.add(modelStage);
+    root.visible=(R==="walk");
+    r.add(root);
+    __avatarRoot=root;
+    const anims=gltf.animations||[];
+    const pick=(re)=>anims.find(c=>re.test(c.name||""));
+    const pickWalk=anims.find(c=>/Walk[_-]?Cycle/i.test(c.name||"")&&/^Armature/i.test(c.name||""))||pick(/Walk[_-]?Cycle/i);
+    const compiled={};
+    // 只用待机/行走/奔跑三段循环动画；模型自带的 Jump/Falling 是多段 IK 动画（会移动骨盆并拉伸手脚 IK），
+    // 混用会在落地后残留位移导致悬空，故直接舍弃，腾空时沿用当前待机/行走/奔跑姿态。
+    if(pick(/idle|iddle/i))compiled.idle=__compileStudentClip(pick(/idle|iddle/i),modelRoot);
+    if(pickWalk)compiled.walk=__compileStudentClip(pickWalk,modelRoot);
+    if(pick(/Run[_-]?Cycle/i))compiled.run=__compileStudentClip(pick(/Run[_-]?Cycle/i),modelRoot);
+    Object.keys(compiled).forEach(key=>{compiled[key].loop=!0;});
+    if(!compiled.idle){compiled.idle=compiled.walk||compiled.run||Object.values(compiled)[0];}
+    if(compiled.idle)compiled.idle.loop=!0;
+    __normalizeStudentClips(compiled);
+    __avatarClips=compiled;
+    const shCanvas=document.createElement("canvas");
+    shCanvas.width=shCanvas.height=128;
+    const shCtx=shCanvas.getContext("2d");
+    const grad=shCtx.createRadialGradient(64,64,4,64,64,62);
+    grad.addColorStop(0,"rgba(15,22,16,.72)");
+    grad.addColorStop(.55,"rgba(15,22,16,.3)");
+    grad.addColorStop(1,"rgba(15,22,16,0)");
+    shCtx.fillStyle=grad;shCtx.fillRect(0,0,128,128);
+    const shTex=new au(shCanvas);
+    shTex.colorSpace=bt;
+    const shMat=new qn({map:shTex,transparent:!0,opacity:.34,depthWrite:!1,toneMapped:!1});
+    const shadow=new Rt(new hs(1.35,1.35),shMat);
+    shadow.rotation.x=-Math.PI/2;shadow.renderOrder=2;shadow.visible=(R==="walk");
+    r.add(shadow);
+    __avatarShadow=shadow;
+    __avatarReady=!0;__avatarState="";__avatarPoseSnap=null;__avatarBlend=1;
+    __stepStudentAvatar(0,0,0,0);
+  }
+  function __stepStudentAvatar(dt,moving,sprint,speed){
+    if(!__avatarRoot)return;
+    __avatarRoot.position.set(__walkPos.x,__walkY,__walkPos.z);
+    if(__avatarShadow){
+      const gy=no(__walkPos.x,__walkPos.z,e);
+      const air=Math.max(0,__walkY-gy);
+      __avatarShadow.position.set(__walkPos.x,gy+.2,__walkPos.z);
+      const shadowScale=Math.max(.55,1-air*.22);
+      __avatarShadow.scale.set(shadowScale,shadowScale,1);
+      __avatarShadow.material.opacity=.42*Math.max(.22,1-air*.45);
+    }
+    if(moving&&Math.hypot(__walkVel.x,__walkVel.z)>.25)__avatarYawTarget=Math.atan2(-__walkVel.x,-__walkVel.z);
+    const turn=dt>0?1-Math.exp(-dt*13):0;
+    __avatarYaw+=__avatarAngleDelta(__avatarYaw,__avatarYawTarget)*turn;
+    __avatarRoot.rotation.y=__avatarYaw+WALK_MODEL_YAW;
+    if(!__avatarReady||!__avatarClips)return;
+    // 腾空不再切换专用动画，保持待机/行走/奔跑循环，避免 IK 残留与动作跳变。
+    if(moving)__setAvatarState(sprint?"run":"walk");
+    else __setAvatarState("idle");
+    const clip=__avatarClips[__avatarState]||__avatarClips.idle;
+    if(!clip)return;
+    let rate=1;
+    if(__avatarState==="walk")rate=da.clamp(speed/3.8,.72,1.8);
+    else if(__avatarState==="run")rate=da.clamp(speed/7.5,.9,1.8);
+    __avatarClipTime+=dt*rate;
+    __applyStudentClip(clip,__avatarClipTime);
+    if(__avatarPoseSnap){
+      __avatarBlend=Math.min(1,__avatarBlend+dt/.16);
+      const blend=__avatarBlend*__avatarBlend*(3-2*__avatarBlend);
+      __blendStudentPose(__avatarPoseSnap,blend);
+      if(__avatarBlend>=1)__avatarPoseSnap=null;
+    }
+  }
+  function __walkCameraBlocked(x,z){
+    const sg=__getSG(e),bounds=e.bounds;
+    if(x<bounds[0]||x>bounds[2]||z<bounds[1]||z>bounds[3])return!0;
+    const ck=sg.kOf(x,z);
+    const fs=sg.fences.get(ck);
+    if(fs)for(let q=0;q<fs.length;q++)if(mi(x,z,fs[q][0],fs[q][1])<.28)return!0;
+    const bs=sg.blds.get(ck);
+    if(bs)for(let q=0;q<bs.length;q++){
+      const fp=bs[q];
+      if(x<fp.x0||x>fp.x1||z<fp.z0||z>fp.z1)continue;
+      if(pi(x,z,fp.f)||fp.f.some((d,m)=>mi(x,z,d,fp.f[(m+1)%fp.f.length])<fp.pad))return!0;
+    }
+    return!1;
+  }
+  function __updateWalkCamera(){
+    const cp=Math.cos(st);
+    const dx=-Math.sin(me)*cp,dy=Math.sin(st),dz=-Math.cos(me)*cp;
+    const fx=__walkPos.x,fy=__walkY+WALK_STUDENT_HEIGHT*.86,fz=__walkPos.z;
+    let dist=__walkCamDist;
+    for(let d=.65;d<dist;d+=.32){
+      if(__walkCameraBlocked(fx-dx*d,fz-dz*d)){dist=Math.max(.9,d-.36);break;}
+    }
+    let cx=fx-dx*dist,cy=fy-dy*dist,cz=fz-dz*dist;
+    const minY=no(cx,cz,e)+.32;
+    let lifted=!1;
+    if(cy<minY){cy=minY;lifted=!0;}
+    a.position.set(cx,cy,cz);
+    a.rotation.order="YXZ";
+    if(lifted)a.lookAt(fx,fy,fz);else a.rotation.set(st,me,0);
+    l.target.set(fx+dx*10,fy+dy*10,fz+dz*10);
+  }
+  function __getStudentInfo(){
+    return{loaded:__avatarReady,height:WALK_STUDENT_HEIGHT,scale:__avatarScale,state:__avatarState,clips:__avatarClips?Object.keys(__avatarClips):[]};
+  }
+
 const __droneVel=new L(0,0,0),__touchPts=new Map;
 let __touchPinchDist=0,__touchSingle=null;
 let __moveFadeTimer=0,__isCamMoving=!1,__orbitDragging=!1,__lastDeclutter=0;
@@ -4380,7 +4714,7 @@ o.domElement.addEventListener("pointermove",F=>{
   if(!__droneMode||R!=="orbit")return;
   if(document.pointerLockElement===o.domElement){
     __droneYaw-=F.movementX*.0024;
-    __dronePitch=da.clamp(__dronePitch-F.movementY*.0024,-1.42,.72);
+    __dronePitch=da.clamp(__dronePitch-F.movementY*.0024,-1.45,1.45);
     __setPinsMoving(!0);te();
     return;
   }
@@ -4404,7 +4738,7 @@ o.domElement.addEventListener("pointermove",F=>{
   if(__touchPts.size===1&&__touchSingle&&__touchSingle.id===F.pointerId){
     const sens=F.pointerType==="mouse"?.0032:.0042;
     __droneYaw-=dx*sens;
-    __dronePitch=da.clamp(__dronePitch-dy*sens,-1.42,.72);
+    __dronePitch=da.clamp(__dronePitch-dy*sens,-1.45,1.45);
     __setPinsMoving(!0);te();
   }else if(__touchPts.size===2){
     const pts=[...__touchPts.values()];
@@ -4436,6 +4770,12 @@ o.domElement.addEventListener("wheel",F=>{
   const ng=no(a.position.x,a.position.z,e);
   a.position.y=da.clamp(a.position.y+fy*step,ng+2.2,420);
   __setPinsMoving(!0);te();
+},{passive:!1});
+o.domElement.addEventListener("wheel",F=>{
+  if(R!=="walk")return;
+  F.preventDefault();
+  __walkCamDist=da.clamp(__walkCamDist+Math.sign(F.deltaY)*.45,2.6,7.5);
+  te();
 },{passive:!1});
 const __endTouch=F=>{
   __touchPts.delete(F.pointerId);
@@ -4480,37 +4820,48 @@ function __declutterPins(force){
 }const v=new Set;let O=0,W=0,Q=0,V=0,Te=0,ae=0,be=0,_e=!1,ie=!0,he=1,Pe=n.keyboard!==!1;function we(){O&&(cancelAnimationFrame(O),O=0),W&&(clearTimeout(W),W=0)}function te(){if(We||document.hidden||O||W)return;const F=1e3/(_e?30:60),z=Math.max(0,F-(performance.now()-V)-8);z>1?W=setTimeout(()=>{W=0,!We&&!document.hidden&&(O=requestAnimationFrame(ar))},z):O=requestAnimationFrame(ar)}function He(){const F=v.size>0;v.clear(),F&&te()}function P(){const{width:F,height:z}=i.getBoundingClientRect();F<=0||z<=0||(o.setSize(F,z),c.setSize(F,z),a.aspect=F/z,__baseFov=F<600?55:43,a.fov=__baseFov+(__isSprinting&&R==="walk"?7:0),a.updateProjectionMatrix(),te())}function se(){o.setPixelRatio(_e?1:Math.min(window.devicePixelRatio||1,ie?1.7:1)),o.shadowMap.enabled=!_e&&ie,P()}function ce(){document.hidden?(we(),Te=0,He()):(Te=0,te())}l.addEventListener("change",te);const ye=new ResizeObserver(P);ye.observe(i),P();function ne(F,z,ee=1.35){De={start:performance.now(),duration:ee*1e3,from:a.position.clone(),to:new L(...F),oldTarget:l.target.clone(),target:new L(...z)},te()}function K(F){if(!F){lt=null;Ze.forEach(ue=>ue.element.classList.remove("selected"));__declutterPins(!0);return}lt=e.spots.find(ue=>ue.id===F)||lt;if(!lt)return;Ze.forEach(ue=>ue.element.classList.toggle("selected",ue.userData.spotId===lt.id));if(R==="walk"){Ee(lt);return}const[z,ee]=lt.position,de=e.buildings.find(ue=>ue.id===F),Me=Math.max(de.width,de.depth)*.9+23;const toPos=[z+Me*.65,Math.max(26,de.floors*3.5+Me*.72),ee+Me*.9],lookAt=[z,de.floors*1.4,ee];if(__droneMode){__flyDroneTo(toPos,lookAt,1.25);}else{ne(toPos,lookAt);__setPinsMoving(!0);}}function Ee(F){
     const sp=F||lt||e.spots[0];
     const[z,ee]=Ax(sp.walk,e);
-    __walkY=no(z,ee,e);__walkVel.x=0;__walkVel.z=0;__walkBob=0;__isSprinting=!1;__wDoubleSprint=!1;
-    a.position.set(z,1.68+__walkY,ee);
+    __walkPos.x=z;__walkPos.z=ee;
+    __walkY=no(z,ee,e);__walkVy=0;__walkGrounded=!0;__walkAirTime=0;__walkJumpHeld=!1;
+    __walkVel.x=0;__walkVel.z=0;__walkBob=0;__isSprinting=!1;__wDoubleSprint=!1;
     const de=sp.position[0]-z,Me=sp.position[1]-ee;
-    me=Math.atan2(-de,-Me);st=.04;a.rotation.order="YXZ";a.rotation.set(st,me,0);
+    me=Math.atan2(-de,-Me);st=-.14;__avatarYaw=me;__avatarYawTarget=me;__walkCamDist=4.8;
+    __avatarPoseSnap=null;__avatarState="";
+    __setAvatarVisible(!0);
+    __updateWalkCamera();
+    __stepStudentAvatar(0,0,0,0);
     De=null;__droneAnim=null;
-    t.position&&t.position([z,ee],me,{camX:z,camY:a.position.y,camZ:ee,targetX:sp.position[0],targetZ:sp.position[1],radarX:z,radarZ:ee,walkMode:!0,droneMode:!1,sprinting:!1,yaw:me,pitch:st,altitude:1.68,azimuth:me,distance:10,fov:a.fov});
+    const __camGnd=no(a.position.x,a.position.z,e);
+    t.position&&t.position([z,ee],me,{camX:a.position.x,camY:a.position.y,camZ:a.position.z,targetX:sp.position[0],targetZ:sp.position[1],radarX:z,radarZ:ee,walkMode:!0,droneMode:!1,sprinting:!1,yaw:me,pitch:st,altitude:Math.max(0,a.position.y-__camGnd),azimuth:me,distance:WALK_STUDENT_HEIGHT,fov:a.fov});
     __declutterPins(!0);te();
   }
   function Xe(F){
-    const prev=R;R=F;He();De=null;__droneAnim=null;__walkInput.fwd=0;__walkInput.right=0;__walkInput.sprint=!1;__walkVel.x=0;__walkVel.z=0;__isSprinting=!1;__wDoubleSprint=!1;
+    const prev=R;R=F;He();De=null;__droneAnim=null;__walkInput.fwd=0;__walkInput.right=0;__walkInput.sprint=!1;__walkVel.x=0;__walkVel.z=0;__isSprinting=!1;__wDoubleSprint=!1;__walkJumpHeld=!1;__walkVy=0;__walkGrounded=!0;__walkAirTime=0;
     l.enabled=F==="orbit"&&!__droneMode;
     if(F==="walk"){
       if(lt){
         Ee(lt);
       }else if(a.position.y<95&&a.position.x>-260&&a.position.x<190&&a.position.z>-190&&a.position.z<180){
         const[wx,wz]=Ax([a.position.x,a.position.z],e);
+        __walkPos.x=wx;__walkPos.z=wz;
         __walkY=no(wx,wz,e);__walkVel.x=0;__walkVel.z=0;__walkBob=0;__isSprinting=!1;__wDoubleSprint=!1;
-        a.position.set(wx,1.68+__walkY,wz);
-        me=__droneMode?__droneYaw:l.getAzimuthalAngle();st=.02;
-        a.rotation.order="YXZ";a.rotation.set(st,me,0);
-        t.position&&t.position([wx,wz],me,{camX:wx,camY:a.position.y,camZ:wz,targetX:wx-Math.sin(me)*18,targetZ:wz-Math.cos(me)*18,radarX:wx,radarZ:wz,walkMode:!0,droneMode:!1,sprinting:!1,yaw:me,pitch:st,altitude:1.68,azimuth:me,distance:10,fov:a.fov});
+        me=__droneMode?__droneYaw:l.getAzimuthalAngle();st=-.14;
+        __avatarYaw=me;__avatarYawTarget=me;__walkCamDist=4.8;__avatarPoseSnap=null;__avatarState="";
+        __setAvatarVisible(!0);
+        __updateWalkCamera();
+        __stepStudentAvatar(0,0,0,0);
+        const __camGnd=no(a.position.x,a.position.z,e);
+        t.position&&t.position([wx,wz],me,{camX:a.position.x,camY:a.position.y,camZ:a.position.z,targetX:wx+Math.sin(me)*10,targetZ:wz+Math.cos(me)*10,radarX:wx,radarZ:wz,walkMode:!0,droneMode:!1,sprinting:!1,yaw:me,pitch:st,altitude:Math.max(0,a.position.y-__camGnd),azimuth:me,distance:WALK_STUDENT_HEIGHT,fov:a.fov});
       }else{
         Ee(e.spots[0]);
       }
       i.classList.add("walking");
     }else{
+      __setAvatarVisible(!1);
       document.pointerLockElement&&document.exitPointerLock();
       i.classList.remove("walking");
       if(Math.abs(a.fov-__baseFov)>.05){a.fov=__baseFov;a.updateProjectionMatrix();}
       if(prev==="walk"){
-        const wx=a.position.x,wz=a.position.z;
+        const wx=__walkPos.x,wz=__walkPos.z;
         const liftPos=[wx+52,82,wz+58],lookPos=[wx,2,wz];
         if(__droneMode){__flyDroneTo(liftPos,lookPos,1.05);}
         else{a.rotation.order="XYZ";ne(liftPos,lookPos,1.05);}
@@ -4520,7 +4871,8 @@ function __declutterPins(force){
       }
     }
     __declutterPins(!0);te();
-  }function mt(){return a.aspect<.9?[385,520,490]:[350,340,405]}a.position.set(...mt());function it(){R!=="orbit"&&(R="orbit",l.enabled=!__droneMode,i.classList.remove("walking"),document.pointerLockElement&&document.exitPointerLock());if(__droneMode){const ov=a.aspect<.9?[215,195,245]:[270,220,305];__flyDroneTo(ov,[-40,4,0],1.25);}else{ne(mt(),[-40,0,0],1.4);}}o.domElement.addEventListener("pointerdown",F=>{if(R==="walk"&&!xe){xe={id:F.pointerId,x:F.clientX,y:F.clientY};try{o.domElement.setPointerCapture(F.pointerId)}catch(_){}}}),o.domElement.addEventListener("pointerup",F=>{if(xe&&xe.id===F.pointerId)xe=null}),o.domElement.addEventListener("pointercancel",F=>{if(xe&&xe.id===F.pointerId)xe=null}),o.domElement.addEventListener("pointermove",F=>{R==="walk"&&(document.pointerLockElement===o.domElement?(me-=F.movementX*.0024,st-=F.movementY*.0024):xe&&xe.id===F.pointerId&&(me-=(F.clientX-xe.x)*.0044,st-=(F.clientY-xe.y)*.0038,xe.x=F.clientX,xe.y=F.clientY),st=da.clamp(st,-1.2,1.15),te())}),o.domElement.addEventListener("dblclick",()=>{var F,z,ee,de;R==="walk"&&((de=(ee=(z=(F=o.domElement).requestPointerLock)==null?void 0:z.call(F))==null?void 0:ee.catch)==null||de.call(ee,()=>{}))});function mn(F){if(!Pe)return;if((F.target&&typeof F.target.closest=="function"&&F.target.closest('input,textarea,select,[contenteditable="true"]'))||document.querySelector("dialog[open]"))return;const keys=["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowLeft","ArrowDown","ArrowRight","ShiftLeft","ShiftRight"];if(__droneMode&&R==="orbit")keys.push("Space","KeyE","KeyQ","KeyC");if(keys.includes(F.code)){if((F.code==="KeyW"||F.code==="ArrowUp")&&!F.repeat&&!v.has(F.code)&&R==="walk"){const now=performance.now();if(now-__lastWTap<300)__wDoubleSprint=!0;__lastWTap=now;}v.add(F.code);F.preventDefault();te();}F.code==="KeyE"&&R==="walk"&&ft&&t.collect(ft.id);}function cn(F){if(F.code==="KeyW"||F.code==="ArrowUp")__wDoubleSprint=!1;v.delete(F.code)&&te()}window.addEventListener("keydown",mn),window.addEventListener("keyup",cn),window.addEventListener("blur",He),document.addEventListener("visibilitychange",ce);function ar(F){if(O=0,We||document.hidden)return;const z=1e3/(_e?30:60);if(V&&F-V<z-2){te();return}const ee=Te?Math.min((F-Te)/1e3,.05):0;Te=F,V=F,ae+=ee;const de=ae;if(De){const ue=De,Ye=Math.min((performance.now()-ue.start)/ue.duration,1),Tt=Ye*Ye*(3-2*Ye);a.position.lerpVectors(ue.from,ue.to,Tt),l.target.lerpVectors(ue.oldTarget,ue.target,Tt),Ye>=1&&(De=null)}let Me=!1;let __stickActive=!1;
+  }
+  function mt(){return a.aspect<.9?[385,520,490]:[350,340,405]}a.position.set(...mt());function it(){__setAvatarVisible(!1);R!=="orbit"&&(R="orbit",l.enabled=!__droneMode,i.classList.remove("walking"),document.pointerLockElement&&document.exitPointerLock());if(__droneMode){const ov=a.aspect<.9?[215,195,245]:[270,220,305];__flyDroneTo(ov,[-40,4,0],1.25);}else{ne(mt(),[-40,0,0],1.4);}}o.domElement.addEventListener("pointerdown",F=>{if(R==="walk"&&!xe){xe={id:F.pointerId,x:F.clientX,y:F.clientY};try{o.domElement.setPointerCapture(F.pointerId)}catch(_){}}}),o.domElement.addEventListener("pointerup",F=>{if(xe&&xe.id===F.pointerId)xe=null}),o.domElement.addEventListener("pointercancel",F=>{if(xe&&xe.id===F.pointerId)xe=null}),o.domElement.addEventListener("pointermove",F=>{R==="walk"&&(document.pointerLockElement===o.domElement?(me-=F.movementX*.0024,st-=F.movementY*.0024):xe&&xe.id===F.pointerId&&(me-=(F.clientX-xe.x)*.0044,st-=(F.clientY-xe.y)*.0038,xe.x=F.clientX,xe.y=F.clientY),st=da.clamp(st,-1.1,.42),te())}),o.domElement.addEventListener("dblclick",()=>{var F,z,ee,de;R==="walk"&&((de=(ee=(z=(F=o.domElement).requestPointerLock)==null?void 0:z.call(F))==null?void 0:ee.catch)==null||de.call(ee,()=>{}))});function mn(F){if(!Pe)return;if((F.target&&typeof F.target.closest=="function"&&F.target.closest('input,textarea,select,[contenteditable="true"]'))||document.querySelector("dialog[open]"))return;const keys=["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowLeft","ArrowDown","ArrowRight","ShiftLeft","ShiftRight"];if(__droneMode&&R==="orbit")keys.push("Space","KeyE","KeyQ","KeyC");if(R==="walk")keys.push("Space");if(keys.includes(F.code)){if((F.code==="KeyW"||F.code==="ArrowUp")&&!F.repeat&&!v.has(F.code)&&R==="walk"){const now=performance.now();if(now-__lastWTap<300)__wDoubleSprint=!0;__lastWTap=now;}v.add(F.code);F.preventDefault();te();}F.code==="KeyE"&&R==="walk"&&ft&&t.collect(ft.id);}function cn(F){if(F.code==="KeyW"||F.code==="ArrowUp")__wDoubleSprint=!1;v.delete(F.code)&&te()}window.addEventListener("keydown",mn),window.addEventListener("keyup",cn),window.addEventListener("blur",He),document.addEventListener("visibilitychange",ce);function ar(F){if(O=0,We||document.hidden)return;const z=1e3/(_e?30:60);if(V&&F-V<z-2){te();return}const ee=Te?Math.min((F-Te)/1e3,.05):0;Te=F,V=F,ae+=ee;const de=ae;if(De){const ue=De,Ye=Math.min((performance.now()-ue.start)/ue.duration,1),Tt=Ye*Ye*(3-2*Ye);a.position.lerpVectors(ue.from,ue.to,Tt),l.target.lerpVectors(ue.oldTarget,ue.target,Tt),Ye>=1&&(De=null)}let Me=!1;let __stickActive=!1;
 if(R==="orbit"&&__droneMode){
   if(__droneAnim){
     const daAnim=__droneAnim,t0=Math.min((performance.now()-daAnim.start)/daAnim.duration,1),sm=t0*t0*(3-2*t0);
@@ -4531,12 +4883,11 @@ if(R==="orbit"&&__droneMode){
     if(t0>=1)__droneAnim=null;
     __stickActive=!0;
   }else{
-    // Unified First-Person Free-Fly (Desktop WASD+Shift+Space/Q + Mobile Dual Joysticks):
-    // In-place yaw + pitch + barometer horizontal flight + vertical climb/descend + inertia hover brake!
+    // Minecraft spectator-style free flight: desktop WASD+Shift+Space/Q (mouse drag / wheel); mobile drag the scene to look, left stick flies along the gaze ray, up/down buttons ascend/descend.
     const lsLen=Math.hypot(__lookStick.x,__lookStick.y);
     if(lsLen>.015){
       __droneYaw-=__lookStick.x*1.55*ee;
-      __dronePitch=da.clamp(__dronePitch+__lookStick.y*1.12*ee,-1.42,.72);
+      __dronePitch=da.clamp(__dronePitch+__lookStick.y*1.12*ee,-1.45,1.45);
       __stickActive=!0;
     }
     const gndNow=no(a.position.x,a.position.z,e);
@@ -4544,19 +4895,28 @@ if(R==="orbit"&&__droneMode){
     const boost=(v.has("ShiftLeft")||v.has("ShiftRight"))?2:1;
     const maxHoriz=da.clamp(16+altNow*.52,16,118)*he*boost;
     const maxVert=da.clamp(12+altNow*.36,12,68)*he*boost;
-    let inFwd=(v.has("KeyW")||v.has("ArrowUp")?1:0)-(v.has("KeyS")||v.has("ArrowDown")?1:0)+__moveStick.y;
-    let inRight=(v.has("KeyD")||v.has("ArrowRight")?1:0)-(v.has("KeyA")||v.has("ArrowLeft")?1:0)+__moveStick.x;
-    const inMag=Math.hypot(inFwd,inRight);
-    if(inMag>.015){
-      const sc=Math.max(1,inMag);inFwd/=sc;inRight/=sc;__stickActive=!0;
-    }else{inFwd=0;inRight=0;}
+    let kbFwd=(v.has("KeyW")||v.has("ArrowUp")?1:0)-(v.has("KeyS")||v.has("ArrowDown")?1:0);
+    let kbRight=(v.has("KeyD")||v.has("ArrowRight")?1:0)-(v.has("KeyA")||v.has("ArrowLeft")?1:0);
+    const kbMag=Math.hypot(kbFwd,kbRight);
+    if(kbMag>1){kbFwd/=kbMag;kbRight/=kbMag;}
+    const padFwd=__moveStick.y,padRight=__moveStick.x,padMag=Math.hypot(padFwd,padRight);
+    if(kbMag>.015||padMag>.015)__stickActive=!0;
     const kbAlt=(v.has("Space")||v.has("KeyE")?1:0)-(v.has("KeyQ")||v.has("KeyC")?1:0);
     const totAlt=da.clamp(kbAlt+__altInput,-1,1);
     const fwdX=-Math.sin(__droneYaw),fwdZ=-Math.cos(__droneYaw);
     const rgtX=Math.cos(__droneYaw),rgtZ=-Math.sin(__droneYaw);
-    const tgtVx=(fwdX*inFwd+rgtX*inRight)*maxHoriz;
-    const tgtVz=(fwdZ*inFwd+rgtZ*inRight)*maxHoriz;
-    const tgtVy=totAlt*maxVert;
+    const lookCp=Math.cos(__dronePitch);
+    const lookFx=fwdX*lookCp,lookFy=Math.sin(__dronePitch),lookFz=fwdZ*lookCp;
+    let tgtVx=(fwdX*kbFwd+rgtX*kbRight)*maxHoriz;
+    let tgtVz=(fwdZ*kbFwd+rgtZ*kbRight)*maxHoriz;
+    let tgtVy=totAlt*maxVert;
+    if(padMag>.015){
+      const padScale=padMag>1?1/padMag:1;
+      const pf=padFwd*padScale,pr=padRight*padScale;
+      tgtVx+=(lookFx*pf+rgtX*pr)*maxHoriz;
+      tgtVz+=(lookFz*pf+rgtZ*pr)*maxHoriz;
+      tgtVy+=lookFy*pf*maxVert;
+    }
     if(Math.abs(totAlt)>.015)__stickActive=!0;
     const damp=Math.min(1,ee*6.8);
     __droneVel.x+=(tgtVx-__droneVel.x)*damp;
@@ -4572,7 +4932,7 @@ if(R==="orbit"&&__droneMode){
       __droneVel.set(0,0,0);
     }
   }
-  a.rotation.order="YXZ";
+a.rotation.order="YXZ";
   a.rotation.set(__dronePitch,__droneYaw,0);
   const fdx=-Math.sin(__droneYaw),fdz=-Math.cos(__droneYaw);
   l.target.set(a.position.x+fdx*35,Math.max(0,a.position.y+Math.sin(__dronePitch)*35),a.position.z+fdz*35);
@@ -4595,9 +4955,7 @@ if(R==="orbit"&&__droneMode){
   }
   Me=l.update()===!0;
 }else{
-  // Upgraded First-Person Walk Mode (WASD + Shift/Double-tap W sprint + Mobile MC D-pad + smooth inertia + MC sprint FOV kick + smooth terrain height!)
-  a.rotation.order="YXZ";
-  a.rotation.set(st,me,0);
+  // Third-person student walk: WASD / mobile D-pad + Shift or double-tap W sprint + Space / mobile jump + orbit follow camera.
   let ue=(v.has("KeyW")||v.has("ArrowUp")?1:0)-(v.has("KeyS")||v.has("ArrowDown")?1:0)+__walkInput.fwd;
   let Ye=(v.has("KeyD")||v.has("ArrowRight")?1:0)-(v.has("KeyA")||v.has("ArrowLeft")?1:0)+__walkInput.right;
   const Tt=Math.max(1,Math.hypot(ue,Ye));
@@ -4606,10 +4964,14 @@ if(R==="orbit"&&__droneMode){
   const shiftHeld=v.has("ShiftLeft")||v.has("ShiftRight");
   const wantSprint=moving&&((shiftHeld&&(ue>=0||Math.abs(Ye)>.1))||(__wDoubleSprint&&ue>.2)||(__walkInput.sprint&&ue>.2));
   __isSprinting=wantSprint;
+  const jumpHeld=v.has("Space")||__walkJumpHeld;
+  if(__walkGrounded&&jumpHeld){
+    __walkVy=WALK_JUMP_SPEED;__walkGrounded=!1;__walkAirTime=0;__stickActive=!0;
+  }
   const spd=(wantSprint?11.6:5.4)*he;
   const tgtVx=(-Math.sin(me)*ue+Math.cos(me)*Ye)*spd;
   const tgtVz=(-Math.cos(me)*ue-Math.sin(me)*Ye)*spd;
-  const wDamp=Math.min(1,ee*12);
+  const wDamp=Math.min(1,ee*(__walkGrounded?12:6.5));
   __walkVel.x+=(tgtVx-__walkVel.x)*wDamp;
   __walkVel.z+=(tgtVz-__walkVel.z)*wDamp;
   const vMag=Math.hypot(__walkVel.x,__walkVel.z);
@@ -4617,25 +4979,41 @@ if(R==="orbit"&&__droneMode){
     const vi=__walkVel.x*ee,yi=__walkVel.z*ee;
     const ki=Math.max(1,Math.ceil(Math.hypot(vi,yi)/.2));
     for(let mo=0;mo<ki;mo++){
-      if(!to(a.position.x+vi/ki,a.position.z,e))a.position.x+=vi/ki;else __walkVel.x=0;
-      if(!to(a.position.x,a.position.z+yi/ki,e))a.position.z+=yi/ki;else __walkVel.z=0;
+      const stepX=vi/ki,stepZ=yi/ki;
+      const nx=__walkPos.x+stepX,nz=__walkPos.z;
+      if(!to(nx,nz,e)&&(__walkGrounded?no(nx,nz,e)<=__walkY+WALK_STEP_UP:no(nx,nz,e)<=__walkY+WALK_AIR_STEP))__walkPos.x=nx;else __walkVel.x=0;
+      const mx=__walkPos.x,mz=__walkPos.z+stepZ;
+      if(!to(mx,mz,e)&&(__walkGrounded?no(mx,mz,e)<=__walkY+WALK_STEP_UP:no(mx,mz,e)<=__walkY+WALK_AIR_STEP))__walkPos.z=mz;else __walkVel.z=0;
     }
     __walkBob+=ee*(wantSprint?13.5:8.8);
     Ne=!0;
   }else{
     __walkVel.x=0;__walkVel.z=0;Ne=!1;
   }
-  const gndY=no(a.position.x,a.position.z,e);
-  __walkY+=(gndY-__walkY)*Math.min(1,ee*14);
-  a.position.y=1.68+__walkY+(Ne?Math.sin(__walkBob)*(wantSprint?.046:.026):0);
+  const gndY=no(__walkPos.x,__walkPos.z,e);
+  if(!__walkGrounded){
+    __walkAirTime+=ee;
+    __walkVy-=WALK_GRAVITY*ee;
+    __walkY+=__walkVy*ee;
+    if(__walkY<=gndY&&__walkVy<=0){
+      __walkY=gndY;__walkVy=0;__walkGrounded=!0;__walkAirTime=0;
+    }
+    Ne=!0;
+  }else{
+    // 地面状态直接贴合可行走地表，不做掉落判定/缓动，避免台阶与坡面高度差造成悬空或反复腾空。
+    const dy=gndY-__walkY;
+    if(Math.abs(dy)>.0005){__walkY=gndY;Ne=!0;}
+  }
+  const speedNow=Math.hypot(__walkVel.x,__walkVel.z);
+  const movingAnim=moving&&speedNow>.25;
+  __updateWalkCamera();
+  __stepStudentAvatar(ee,movingAnim,wantSprint,speedNow);
   const tgtFov=__baseFov+(wantSprint?7:0);
   if(Math.abs(a.fov-tgtFov)>.04){
     a.fov+=(tgtFov-a.fov)*Math.min(1,ee*9);
     a.updateProjectionMatrix();
     __stickActive=!0;
   }
-  const wfx=-Math.sin(me),wfz=-Math.cos(me);
-  l.target.set(a.position.x+wfx*18,a.position.y+Math.sin(st)*18,a.position.z+wfz*18);
 }
 const __camDelta=a.position.distanceToSquared(__lastCamPos)+l.target.distanceToSquared(__lastTgtPos);
 if(__camDelta>.015||__stickActive||Ne){
@@ -4661,10 +5039,24 @@ if(__camDelta>.015||__stickActive||Ne){
 }
 if(de-Q>.25){
   Q=de;
-  const ue=R==="walk"?e.spots.find(Ye=>Math.hypot(Ye.walk[0]-a.position.x,Ye.walk[1]-a.position.z)<13):null;
+  const ue=R==="walk"?e.spots.find(Ye=>Math.hypot(Ye.walk[0]-__walkPos.x,Ye.walk[1]-__walkPos.z)<13):null;
   (ue==null?void 0:ue.id)!==(ft==null?void 0:ft.id)&&(ft=ue,t.near&&t.near(ft));
 }
 _e||p.forEach((ue,Ye)=>{const Tt=(de*.08+Ye*.16)%1;ue.scale.setScalar(.5+Tt*2.7),ue.material.opacity=.11*(1-Tt)});
 o.render(r,a),c.render(r,a),be++;
-const __active=!!(De||__droneAnim||v.size>0||Ne||Me||__stickActive);
-if(__active){te()}else if(!_e&&p.length>0&&!We&&!document.hidden&&!O&&!W){W=setTimeout(()=>{W=0,!We&&!document.hidden&&(O=requestAnimationFrame(ar))},90)}}return __declutterPins(!0),t.progress("构建完成",.98,8,"",{stage:"build",pct:1}),document.hidden||(o.render(r,a),c.render(r,a),be++,V=performance.now()),te(),t.progress(`三维场景已生成（${o.info.render.calls} 个绘制批次）`,.92,8),{focus:K,setMode:Xe,overview:it,setMovementSpeed(F){he=Math.max(.25,Math.min(4,Number(F)||1))},setKeyboard(F){Pe=!!F,Pe||He()},setEditorCameraMode(F){if(F)return pt||(pt={mode:R,keyboardEnabled:Pe,controlsEnabled:l.enabled,position:a.position.clone(),quaternion:a.quaternion.clone(),target:l.target.clone(),rotationOrder:a.rotation.order},b=p.map(ee=>ee.visible),p.forEach(ee=>{ee.visible=!1}),we(),_e=!0,se(),R="orbit",Pe=!1,De=null,He(),l.enabled=!0,i.classList.remove("walking"),a.rotation.order="XYZ",te(),pt);if(!pt)return null;const z=pt;return pt=null,R=z.mode,Pe=z.keyboardEnabled,De=null,a.position.copy(z.position),a.quaternion.copy(z.quaternion),a.rotation.order=z.rotationOrder,l.target.copy(z.target),l.enabled=z.controlsEnabled,b&&(p.forEach((ee,de)=>{var Me;ee.visible=(Me=b[de])!=null?Me:!0}),b=null),i.classList.toggle("walking",R==="walk"),R==="orbit"&&l.update(),we(),_e=!1,se(),te(),z},setTime(F){const z=F==="dusk";h.color.set(z?"#ffbf84":"#fff0d2"),h.intensity=z?1.8:2.25,h.position.set(z?-200:-100,z?80:230,110),u.intensity=z?1.15:1.6,r.background.set(z?"#e9d8bc":"#e8eee7"),r.fog.color.copy(r.background),o.toneMappingExposure=z?1.02:1.03,o.shadowMap.needsUpdate=!0,te()},setQuality(F){ie=!!F,se(),o.shadowMap.needsUpdate=!0},setLabels(F){T=!!F,__declutterPins(!0),te()},setDroneMode(enabled){const next=!!enabled;if(__droneMode===next)return;__droneMode=next;De=null;__droneAnim=null;__droneVel.set(0,0,0);l.enabled=!next&&R==="orbit";if(next){const ov=a.aspect<.9?[215,195,245]:[270,220,305];a.position.set(...ov);const ang=__droneLookAt(ov,[-40,4,0]);__droneYaw=ang.yaw;__dronePitch=ang.pitch;a.rotation.order="YXZ";a.rotation.set(__dronePitch,__droneYaw,0);}else{a.rotation.order="XYZ";l.update();}te();},setAltitudeInput(dir){__altInput=da.clamp(Number(dir)||0,-1,1);if(Math.abs(__altInput)>.02){__droneAnim=null;__setPinsMoving(!0);te();}else{__setPinsMoving(!1);}},setWalkInput(fwd,right,sprint){__walkInput.fwd=da.clamp(Number(fwd)||0,-1,1);__walkInput.right=da.clamp(Number(right)||0,-1,1);__walkInput.sprint=!!sprint;if(Math.hypot(__walkInput.fwd,__walkInput.right)>.02){__setPinsMoving(!0);te();}else{__setPinsMoving(!1);}},setMoveStick(x,y){__moveStick.x=da.clamp(Number(x)||0,-1,1);__moveStick.y=da.clamp(Number(y)||0,-1,1);if(Math.hypot(__moveStick.x,__moveStick.y)>.02){De=null;__droneAnim=null;__setPinsMoving(!0);te()}else{__setPinsMoving(!1)}},setLookStick(x,y){__lookStick.x=da.clamp(Number(x)||0,-1,1);__lookStick.y=da.clamp(Number(y)||0,-1,1);if(Math.hypot(__lookStick.x,__lookStick.y)>.02){De=null;__droneAnim=null;__setPinsMoving(!0);te()}else{__setPinsMoving(!1)}},resetNorth(){if(R==="walk"){me=0;st=0;te();return;}if(__droneMode){__droneAnim={start:performance.now(),duration:650,fromPos:a.position.clone(),toPos:a.position.clone(),fromYaw:__droneYaw,toYaw:0,fromPitch:__dronePitch,toPitch:__dronePitch};__setPinsMoving(!0);te();return;}const off=a.position.clone().sub(l.target);const rad=Math.max(15,off.length());const phi=Math.acos(da.clamp(off.y/rad,-1,1));const toPos=[l.target.x,l.target.y+rad*Math.cos(phi),l.target.z+rad*Math.sin(phi)];ne(toPos,[l.target.x,l.target.y,l.target.z],.75);__setPinsMoving(!0);},clearSelection(){lt=null;Ze.forEach(z=>z.element.classList.remove("selected"));__declutterPins(!0);},key(F,z){z?v.add(F):v.delete(F),te()},requestRender:te,capture(){return o.render(r,a),c.render(r,a),be++,o.domElement.toDataURL("image/png")},getState(){return{mode:R,movementSpeed:he,position:a.position.toArray(),near:ft==null?void 0:ft.id,labelsVisible:T,drawCalls:o.info.render.calls,triangles:o.info.render.triangles,renderCount:be,renderFps:_e?30:60,editorPerformanceMode:_e,pixelRatio:o.getPixelRatio(),shadowsEnabled:o.shadowMap.enabled,ripplesVisible:p.filter(F=>F.visible).length,rippleCount:p.length,treeCount:Ve.length,webgl:!!o.getContext()}},stopMovement:He,scene:r,camera:a,renderer:o,controls:l,container:i,get propLayer(){return Be},ensurePropAssets:j,setProps(F){return tt(F),o.shadowMap.needsUpdate=!0,te(),Be},setRoads(F){return ve(F),o.shadowMap.needsUpdate=!0,te(),q},setEditorLayers(F,z,ee){o.shadowMap.needsUpdate=!0;if(dt=!!F,dt){const de=ge();S.visible=!1,de.common.visible=!0,de.props.visible=!1,de.roads.visible=!1,tt(z!=null?z:Dl(),{merge:!1}),ve(ee!=null?ee:{items:{}},{merge:!1})}else tt(oe,{merge:at}),ve(G,{merge:at}),S.visible=!0,le&&(le.common.visible=!1,le.props.visible=!1,le.roads.visible=!1);return te(),{propLayer:Be,roadLayer:q}},get roadLayer(){return q},groundAt:(F,z)=>no(F,z,e),dispose(){We=!0,we(),ye.disconnect(),window.removeEventListener("keydown",mn),window.removeEventListener("keyup",cn),window.removeEventListener("blur",He),document.removeEventListener("visibilitychange",ce),l.removeEventListener("change",te),l.dispose(),Be==null||Be.dispose(),q==null||q.dispose(),o.dispose()}}}window.__HEPU_ENGINE__={loadCampusData:hv,loadPublishedEdits:xv,hasProps:Zx,hasRoads:tv,assetUrl:ht,createWorld:vv};})();
+const __active=!!(De||__droneAnim||v.size>0||Ne||Me||__stickActive||R==="walk");
+if(__active){te()}else if(!_e&&(p.length>0||crowns.animated)&&!We&&!document.hidden&&!O&&!W){W=setTimeout(()=>{W=0,!We&&!document.hidden&&(O=requestAnimationFrame(ar))},90)}}return __declutterPins(!0),t.progress("构建完成",.98,8,"",{stage:"build",pct:1}),document.hidden||(o.render(r,a),c.render(r,a),be++,V=performance.now()),te(),t.progress(`三维场景已生成（${o.info.render.calls} 个绘制批次）`,.92,8),{focus:K,setMode:Xe,overview:it,loadStudentModel(F){
+    if(__avatarReady)return Promise.resolve(__getStudentInfo());
+    if(__avatarLoading)return __avatarLoading;
+    __avatarLoading=__loadStudentGLB(F).then(gltf=>{
+      __attachStudentAvatar(gltf);
+      __setAvatarVisible(R==="walk");
+      if(R==="walk"){__updateWalkCamera();te();}
+      return __getStudentInfo();
+    }).catch(err=>{
+      __avatarLoading=null;
+      console.warn("学生模型载入失败",err);
+      return{loaded:!1,error:String(err&&err.message||err),height:WALK_STUDENT_HEIGHT};
+    });
+    return __avatarLoading;
+  },setJumpInput(F){__walkJumpHeld=!!F;if(__walkJumpHeld&&R==="walk"){__setPinsMoving(!0);}te();},setMovementSpeed(F){he=Math.max(.25,Math.min(4,Number(F)||1))},setKeyboard(F){Pe=!!F,Pe||He()},setEditorCameraMode(F){if(F)return pt||(pt={mode:R,keyboardEnabled:Pe,controlsEnabled:l.enabled,position:a.position.clone(),quaternion:a.quaternion.clone(),target:l.target.clone(),rotationOrder:a.rotation.order},b=p.map(ee=>ee.visible),p.forEach(ee=>{ee.visible=!1}),we(),_e=!0,se(),R="orbit",Pe=!1,De=null,He(),l.enabled=!0,i.classList.remove("walking"),a.rotation.order="XYZ",te(),pt);if(!pt)return null;const z=pt;return pt=null,R=z.mode,Pe=z.keyboardEnabled,De=null,a.position.copy(z.position),a.quaternion.copy(z.quaternion),a.rotation.order=z.rotationOrder,l.target.copy(z.target),l.enabled=z.controlsEnabled,b&&(p.forEach((ee,de)=>{var Me;ee.visible=(Me=b[de])!=null?Me:!0}),b=null),i.classList.toggle("walking",R==="walk"),R==="orbit"&&l.update(),we(),_e=!1,se(),te(),z},setTime(F){const z=F==="dusk";h.color.set(z?"#ffbf84":"#fff0d2"),h.intensity=z?1.8:2.25,h.position.set(z?-200:-100,z?80:230,110),u.intensity=z?1.15:1.6,r.background.set(z?"#e9d8bc":"#e8eee7"),r.fog.color.copy(r.background),o.toneMappingExposure=z?1.02:1.03,o.shadowMap.needsUpdate=!0,te()},setQuality(F){ie=!!F,se(),o.shadowMap.needsUpdate=!0},setLabels(F){T=!!F,__declutterPins(!0),te()},setDroneMode(enabled){const next=!!enabled;if(__droneMode===next)return;__droneMode=next;De=null;__droneAnim=null;__droneVel.set(0,0,0);l.enabled=!next&&R==="orbit";if(next){const ov=a.aspect<.9?[215,195,245]:[270,220,305];a.position.set(...ov);const ang=__droneLookAt(ov,[-40,4,0]);__droneYaw=ang.yaw;__dronePitch=ang.pitch;a.rotation.order="YXZ";a.rotation.set(__dronePitch,__droneYaw,0);}else{a.rotation.order="XYZ";l.update();}te();},setAltitudeInput(dir){__altInput=da.clamp(Number(dir)||0,-1,1);if(Math.abs(__altInput)>.02){__droneAnim=null;__setPinsMoving(!0);te();}else{__setPinsMoving(!1);}},setWalkInput(fwd,right,sprint){__walkInput.fwd=da.clamp(Number(fwd)||0,-1,1);__walkInput.right=da.clamp(Number(right)||0,-1,1);__walkInput.sprint=!!sprint;if(Math.hypot(__walkInput.fwd,__walkInput.right)>.02){__setPinsMoving(!0);te();}else{__setPinsMoving(!1);}},setMoveStick(x,y){__moveStick.x=da.clamp(Number(x)||0,-1,1);__moveStick.y=da.clamp(Number(y)||0,-1,1);if(Math.hypot(__moveStick.x,__moveStick.y)>.02){De=null;__droneAnim=null;__setPinsMoving(!0);te()}else{__setPinsMoving(!1)}},setLookStick(x,y){__lookStick.x=da.clamp(Number(x)||0,-1,1);__lookStick.y=da.clamp(Number(y)||0,-1,1);if(Math.hypot(__lookStick.x,__lookStick.y)>.02){De=null;__droneAnim=null;__setPinsMoving(!0);te()}else{__setPinsMoving(!1)}},resetNorth(){if(R==="walk"){me=0;st=-.14;__avatarYaw=0;__avatarYawTarget=0;__updateWalkCamera();te();return;}if(__droneMode){__droneAnim={start:performance.now(),duration:650,fromPos:a.position.clone(),toPos:a.position.clone(),fromYaw:__droneYaw,toYaw:0,fromPitch:__dronePitch,toPitch:__dronePitch};__setPinsMoving(!0);te();return;}const off=a.position.clone().sub(l.target);const rad=Math.max(15,off.length());const phi=Math.acos(da.clamp(off.y/rad,-1,1));const toPos=[l.target.x,l.target.y+rad*Math.cos(phi),l.target.z+rad*Math.sin(phi)];ne(toPos,[l.target.x,l.target.y,l.target.z],.75);__setPinsMoving(!0);},clearSelection(){lt=null;Ze.forEach(z=>z.element.classList.remove("selected"));__declutterPins(!0);},key(F,z){z?v.add(F):v.delete(F),te()},requestRender:te,capture(){return o.render(r,a),c.render(r,a),be++,o.domElement.toDataURL("image/png")},getState(){return{mode:R,movementSpeed:he,student:__getStudentInfo(),walkPosition:R==="walk"?[__walkPos.x,__walkY,__walkPos.z]:null,walkGrounded:R==="walk"?__walkGrounded:null,walkVerticalSpeed:R==="walk"?__walkVy:0,cameraDistance:__walkCamDist,position:a.position.toArray(),near:ft==null?void 0:ft.id,labelsVisible:T,drawCalls:o.info.render.calls,triangles:o.info.render.triangles,renderCount:be,renderFps:_e?30:60,editorPerformanceMode:_e,pixelRatio:o.getPixelRatio(),shadowsEnabled:o.shadowMap.enabled,ripplesVisible:p.filter(F=>F.visible).length,rippleCount:p.length,treeCount:Ve.length,webgl:!!o.getContext()}},stopMovement:He,scene:r,camera:a,renderer:o,controls:l,container:i,get propLayer(){return Be},ensurePropAssets:j,setProps(F){return tt(F),o.shadowMap.needsUpdate=!0,te(),Be},setRoads(F){return ve(F),o.shadowMap.needsUpdate=!0,te(),q},setEditorLayers(F,z,ee){o.shadowMap.needsUpdate=!0;if(dt=!!F,dt){const de=ge();S.visible=!1,de.common.visible=!0,de.props.visible=!1,de.roads.visible=!1,tt(z!=null?z:Dl(),{merge:!1}),ve(ee!=null?ee:{items:{}},{merge:!1})}else tt(oe,{merge:at}),ve(G,{merge:at}),S.visible=!0,le&&(le.common.visible=!1,le.props.visible=!1,le.roads.visible=!1);return te(),{propLayer:Be,roadLayer:q}},get roadLayer(){return q},groundAt:(F,z)=>no(F,z,e),dispose(){We=!0,we(),ye.disconnect(),window.removeEventListener("keydown",mn),window.removeEventListener("keyup",cn),window.removeEventListener("blur",He),document.removeEventListener("visibilitychange",ce),l.removeEventListener("change",te),l.dispose(),Be==null||Be.dispose(),q==null||q.dispose(),o.dispose()}}}window.__HEPU_ENGINE__={loadCampusData:hv,loadPublishedEdits:xv,hasProps:Zx,hasRoads:tv,assetUrl:ht,createWorld:vv};})();

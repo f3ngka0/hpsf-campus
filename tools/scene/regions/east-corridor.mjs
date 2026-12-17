@@ -9,7 +9,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { G, material, addPart, group, THREE } from "../lib/glb.mjs";
-import { organicFoliageGeo as smoothOrganicFoliageGeo, makeLeafCardCluster, getFloraCardMats } from "../lib/flora.mjs";
+import { organicFoliageGeo as smoothOrganicFoliageGeo, makeLeafCardCluster, getFloraCardMats, photoPalmTrunk } from "../lib/flora.mjs";
 import { addTextPlane } from "../lib/details.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -61,7 +61,7 @@ function makeMaterials(ctx) {
     }),
     groundBrick: material(ctx, "ground-corridor-redbrick", {
       map: COR("red_brick_paver.jpg"), normalMap: COR("red_brick_paver_normal.jpg"), normalScale: 0.80,
-      roughnessMap: COR("red_brick_paver_roughness.jpg"), color: "#f2e2da", roughness: 1.0, wrap: "REPEAT",
+      roughnessMap: COR("red_brick_paver_roughness.jpg"), color: "#cca9a2", roughness: 1.0, wrap: "REPEAT",
     }),
     groundGrass: material(ctx, "ground-corridor-grass", {
       color: "#7e9a62", roughness: 0.96,
@@ -71,7 +71,7 @@ function makeMaterials(ctx) {
       color: "#e2e2dc", roughness: 0.88, wrap: "REPEAT",
     }),
     lineYellow: material(ctx, "ground-corridor-yline", {
-      color: "#dec05c", roughness: 0.86,
+      color: "#b6a169", roughness: 0.86,
     }),
     grateDark: material(ctx, "ground-corridor-grate", {
       color: "#6c7074", roughness: 0.74,
@@ -106,9 +106,9 @@ function makeMaterials(ctx) {
     darkWin: material(ctx, "ec-dark-win", { color: "#5c6c70", roughness: 0.34, metalness: 0.14 }),
     woodFrame: material(ctx, "ec-wood-frame", { color: "#887260", roughness: 0.72 }),
     // 花池 / 石鼓凳 / 垃圾桶 / 九球路灯
-    planterTile: material(ctx, "ec-planter-maroon", { color: "#8e6a66", roughness: 0.66 }),
-    planterRim: material(ctx, "ec-planter-rim", { color: "#a4b6be", roughness: 0.58 }),
-    stoneStool: material(ctx, "ec-stone-stool", { color: "#8c8278", roughness: 0.84 }),
+    planterTile: material(ctx, "ec-planter-maroon", { color: "#733e39", roughness: 0.66 }),
+    planterRim: material(ctx, "ec-planter-rim", { color: "#6a96af", roughness: 0.58 }),
+    stoneStool: material(ctx, "ec-stone-stool", { color: "#695749", roughness: 0.84 }),
     steel: material(ctx, "ec-steel", { color: "#c8cdd2", roughness: 0.28, metalness: 0.65 }),
     lampPole: material(ctx, "ec-lamp-pole", { color: "#a29f94", roughness: 0.42, metalness: 0.42 }),
     lampNeck: material(ctx, "ec-lamp-neck", { color: "#cfc29a", roughness: 0.46, emissive: "#524a30", emissiveStrength: 0.25 }),
@@ -116,12 +116,12 @@ function makeMaterials(ctx) {
     lampGlobe: material(ctx, "ec-lamp-globe", { color: "#faf6e8", roughness: 0.30, emissive: "#ece4c8", emissiveStrength: 0.38 }),
     // 植物专用材质：日光下自然通透的亚热带低饱和绿（不再暗沉浓重）
     palmBark: material(ctx, "palm-royal-bark", {
-      map: COR("royal_palm_bark.png"), color: "#e0e1d8", roughness: 0.86, wrap: "REPEAT",
+      map: COR("../photo-tex/palm_bark.jpg"), color: "#e0e1d8", roughness: 0.86, wrap: "REPEAT",
     }),
     palmCrownshaft: material(ctx, "palm-sheath-green", { color: "#72945c", roughness: 0.62 }),
-    palmLeafLight: material(ctx, "palm-frond-light", { color: "#86a668", roughness: 0.80, doubleSided: true }),
-    palmLeafMid: material(ctx, "palm-frond-mid", { color: "#688c52", roughness: 0.82, doubleSided: true }),
-    palmLeafDark: material(ctx, "palm-frond-dark", { color: "#537442", roughness: 0.84, doubleSided: true }),
+    palmLeafLight: material(ctx, "palm-frond-light", { color: "#66834e", roughness: 0.80, doubleSided: true }),
+    palmLeafMid: material(ctx, "palm-frond-mid", { color: "#456737", roughness: 0.82, doubleSided: true }),
+    palmLeafDark: material(ctx, "palm-frond-dark", { color: "#294a32", roughness: 0.84, doubleSided: true }),
     treeBarkDark: material(ctx, "tree-bark-dark", { color: "#746a5e", roughness: 0.92 }),
     treeBarkGrey: material(ctx, "tree-bark-grey", { color: "#868076", roughness: 0.90 }),
     canopyLight: material(ctx, "canopy-leaf-light", { color: "#8aa86c", roughness: 0.85 }),
@@ -130,7 +130,7 @@ function makeMaterials(ctx) {
     canopyConifer: material(ctx, "canopy-pine-dark", { color: "#547248", roughness: 0.86 }),
     hedgeBright: material(ctx, "hedge-dwarf-green", { color: "#8aa866", roughness: 0.86 }),
     flowerRed: material(ctx, "flower-bed-red", { color: "#c26c64", roughness: 0.70 }),
-    crotonBronze: material(ctx, "leaf-croton-bronze", { color: "#8a6d56", roughness: 0.80 }),
+    crotonBronze: material(ctx, "leaf-croton-bronze", { color: "#613c35", roughness: 0.80 }),
     cycadBark: material(ctx, "cycad-trunk-dark", { color: "#7c7062", roughness: 0.92 }),
     cycadLeaf: material(ctx, "cycad-frond-green", { color: "#5c844c", roughness: 0.76, doubleSided: true }),
     soil: material(ctx, "soil-corridor", { color: "#7a6a58", roughness: 0.96 }),
@@ -155,22 +155,22 @@ function buildPavingAndMarkings(ctx, parent, M) {
     x: 123.85, y: 0.02, z: -86.3, uvScale: 10.2, uvScaleV: 4.2,
   }), M.groundConcrete);
 
-  // 2) 实训大楼西侧校道混凝土面（x ∈ [90.0, 109.5], z ∈ [-148.5, -98.0]）
-  addPart(ctx, parent, "west-road-conc", G.box(19.5, 0.08, 50.5, {
-    x: 99.75, y: 0.02, z: -123.25, uvScale: 3.2, uvScaleV: 8.4,
+  // 2) 实训大楼西侧校道混凝土面（x ∈ [90.0, 109.5], z ∈ [-146.3, -99.0]）
+  addPart(ctx, parent, "west-road-conc", G.box(19.5, 0.08, 47.3, {
+    x: 99.75, y: 0.02, z: -122.65, uvScale: 3.2, uvScaleV: 8.4,
   }), M.groundConcrete);
-  // 实训大楼北侧连接地面（x ∈ [90.0, 137.0], z ∈ [-151.0, -146.5]）
+  // 实训大楼北侧连接地面（x ∈ [90.0, 137.0], z ∈ [-151.3, -146.3]）
   addPart(ctx, parent, "north-road-conc", G.box(47.0, 0.08, 5.0, {
     x: 113.5, y: 0.02, z: -148.8, uvScale: 8.0, uvScaleV: 1.0,
   }), M.groundConcrete);
-  // 南侧椰道衔接混凝土面（x ∈ [93.2, 103.5], z ∈ [-73.8, -52.0]）
-  addPart(ctx, parent, "south-link-conc", G.box(10.3, 0.08, 21.8, {
-    x: 98.35, y: 0.02, z: -62.9, uvScale: 1.8, uvScaleV: 3.6,
+  // 南侧椰道衔接混凝土面（x ∈ [93.2, 103.5], z ∈ [-73.6, -52.0]）
+  addPart(ctx, parent, "south-link-conc", G.box(10.3, 0.08, 21.6, {
+    x: 98.35, y: 0.02, z: -62.8, uvScale: 1.8, uvScaleV: 3.6,
   }), M.groundConcrete);
 
   // 西侧校道横向混凝土排水篦子（实训大楼高层俯拍明显可见）
   addPart(ctx, parent, "west-road-drain", G.box(14.5, 0.015, 0.38, {
-    x: 101.8, y: y0 + 0.005, z: -136.5,
+    x: 101.8, y: 0.113, z: -136.5,
   }), M.grateDark);
 
   // 3) 入口大道中央单条黄色实线（z = -77.5，从校门 x=154.2 笔直通往摇篮广场 x=104.0）
@@ -178,36 +178,23 @@ function buildPavingAndMarkings(ctx, parent, M) {
     x: 129.1, y: y0 + 0.006, z: -77.5,
   }), M.lineYellow);
 
-  // 4) 实训大楼前 & 老灰楼前黄色停车位标线（DJI_0458_f2 / DJI_0443_f1 / 校门[7]）
-  // 实训大楼前垂直车位（z ∈ [-88.8, -84.0], x 从 111.5 到 135.5，每 2.4m 一条线）
-  addPart(ctx, parent, "park-top-line", G.box(24.0, 0.008, 0.11, { x: 123.5, y: y0 + 0.006, z: -88.8 }), M.lineYellow);
-  for (let i = 0; i <= 10; i++) {
-    const px = 111.5 + i * 2.4;
-    addPart(ctx, parent, `park-slot-${i}`, G.box(0.11, 0.008, 4.7, { x: px, y: y0 + 0.006, z: -86.45 }), M.lineYellow);
-  }
-  // 老灰楼前车位线（x ∈ [136.5, 143.5], z ∈ [-87.0, -83.8]）
-  for (let i = 0; i < 4; i++) {
-    addPart(ctx, parent, `park-e-slot-${i}`, G.box(0.11, 0.008, 3.2, { x: 137.0 + i * 2.2, y: y0 + 0.006, z: -85.4 }), M.lineYellow);
+  // DJI_0458_f2 的窄车位止于门厅两侧，中间没有贯穿台阶的横线。
+  for (const [i, x] of [110.4,111.54,112.68,113.82,114.96,116.1,117.24,
+    128.3,129.42,130.54,131.66,132.78,133.9,135.02].entries()) {
+    addPart(ctx,parent,"park-slot-"+i,G.box(0.055,0.006,4.42,{x,y:y0+0.004,z:-86.46}),M.lineYellow);
   }
 
-  // 5) 南侧压花红砖人行道（x ∈ [103.4, 145.0], z ∈ [-73.8, -70.4]，高出路面 14cm + 花岗岩路缘石）
-  addPart(ctx, parent, "sidewalk-red-main", G.box(41.6, 0.14, 3.4, {
-    x: 124.2, y: 0.07, z: -72.1, uvScale: 24.0, uvScaleV: 2.0,
-  }), M.groundBrick);
-  // 路缘石北缘（z = -73.8）
-  addPart(ctx, parent, "sidewalk-curb-n", G.box(41.6, 0.16, 0.22, {
-    x: 124.2, y: 0.08, z: -73.85,
-  }), M.groundCurb);
-  // 西南弧形转角人行道（连接南侧椰道 x ∈ [101.6, 103.5], z ∈ [-70.4, -52.0]）
-  addPart(ctx, parent, "sidewalk-corner-arc", G.cylinder(2.1, 2.1, 0.14, {
-    radialSegments: 16, x: 103.8, y: 0.0, z: -71.8,
-  }), M.groundBrick);
-  addPart(ctx, parent, "sidewalk-red-south", G.box(2.2, 0.14, 18.6, {
-    x: 102.5, y: 0.07, z: -61.2, uvScale: 1.4, uvScaleV: 11.0,
-  }), M.groundBrick);
-  addPart(ctx, parent, "sidewalk-curb-w", G.box(0.22, 0.16, 18.6, {
-    x: 101.35, y: 0.08, z: -61.2,
-  }), M.groundCurb);
+  // 校门[5] 转角的两段折线与路缘共用边界，整块铺装使用连续的米制 UV。
+  const edge = [[101.44,-52],[101.44,-71.90],[102.16,-73.04],[103.40,-73.75],[145,-73.75]];
+  const polygon = points => new THREE.Shape(points.map(([x,z])=>new THREE.Vector2(x,z)));
+  const pavement = G.prism(polygon([...edge,[145,-70.4],[103.4,-70.4],[103.4,-52]]),0.14);
+  const {position,uv} = pavement.attributes;
+  for (let i=0;i<position.count;i++) {
+    uv.setXY(i,(position.getX(i)-101)/1.8,(position.getZ(i)+74)/1.8);
+  }
+  addPart(ctx,parent,"sidewalk-red",pavement,M.groundBrick);
+  const outer = [[145,-73.93],[103.35,-73.93],[102.03,-73.18],[101.26,-71.95],[101.26,-52]];
+  addPart(ctx,parent,"sidewalk-curb",G.prism(polygon([...edge,...outer]),0.16),M.groundCurb);
 }
 
 /* ============= 2. L 形红琉璃瓦翘角黑板报长廊 + 南侧相邻多层老建筑群 ============= */
@@ -263,6 +250,23 @@ function buildSouthGalleryAndNeighbors(ctx, parent, M) {
     x: gx0 - 0.15, y: y0 + 3.55, z: sCZ - 0.1, rotZ: 0.42, uvScale: 1.3, uvScaleV: sLen / 1.4,
   }), M.redRoof);
 
+  // 校门[3] 低角度能看见筒瓦端头和挑檐。每一坡合批，转角沿斜脊收口。
+  const tiles = [];
+  for (const west of [false,true]) {
+    const length = west ? sLen : gLen;
+    for (let d=-0.8; d<length; d+=0.205) {
+      const u = Math.min(0.55,d);
+      const ends = [-1.03,u].map(t=>[
+        gx0+(west?t:d),y0+3.63+(t+0.15)*Math.tan(0.42),gZ+(west?d:t),
+      ]);
+      tiles.push(G.tube(ends,0.076,{tubularSegments:1,radialSegments:8}));
+      const [x,y,z] = ends[0];
+      tiles.push(G.cylinder(0.079,0.079,0.04,{base:false,radialSegments:10,
+        rotX:west?0:Math.PI/2-0.42,rotZ:west?0.42-Math.PI/2:0,x,y,z}));
+    }
+  }
+  addPart(ctx,parent,"gallery-tile-ribs",mergeGeos(tiles),M.redRidge);
+
   // C) 西北转角标志性红琉璃瓦上翘角脊（「翘角」校门[3] 近景特写！）
   const cX = gx0 - 0.95, cZ = gZ - 0.95;
   addPart(ctx, parent, "gal-corner-hip", G.tube([
@@ -292,6 +296,15 @@ function buildSouthGalleryAndNeighbors(ctx, parent, M) {
       addPart(ctx, parent, `sbw-win-w-${fi}-${ci}`, G.box(0.10, 1.5, 1.3, { x: 103.88, y: fy, z: wz }), M.darkWin);
     }
   }
+
+  const grilles = [];
+  for (const x of [106.5,110.5]) {
+    for (const y of [5.8,9.2,12.2]) {
+      for (let k=-4;k<=4;k++) grilles.push(G.box(0.022,1.55,0.03,{x:x+k*0.15,y,z:-70.01}));
+      for (const dy of [-0.6,0,0.6]) grilles.push(G.box(1.32,0.03,0.035,{x,y:y+dy,z:-70.015}));
+    }
+  }
+  addPart(ctx,parent,"gallery-window-bars",mergeGeos(grilles),M.grateDark);
 
   // 2) 中段风化灰泥 4 层老楼（x ∈ [114.2, 134.5], z ∈ [-69.9, -56.5], h = 14.4m，带拱顶窗与方窗）
   addPart(ctx, parent, "south-bldg-m", G.box(20.3, 14.4, 13.4, {
@@ -336,6 +349,22 @@ function buildNorthOldBuildings(ctx, parent, M) {
       addPart(ctx, parent, `og-hood-w-${fi}-${ci}`, G.box(0.32, 0.12, 1.05, { x: gx0 - 0.14, y: fy + 0.60, z: wz }), M.groundCurb);
     }
   }
+  // 校门[7] 交错的小窗、横向通风口与挑檐。
+  const oldFrames = [], oldGlass = [];
+  for (const y of [4.2,7.2,10.2,13.0]) {
+    for (const z of [-96.2,-93.4,-90.6,-88.8]) {
+      oldGlass.push(G.box(0.02,0.88,0.70,{x:gx0-0.09,y,z}));
+      oldFrames.push(G.box(0.04,0.88,0.032,{x:gx0-0.11,y,z}));
+      oldFrames.push(G.box(0.04,0.04,0.70,{x:gx0-0.11,y:y+0.13,z}));
+    }
+    for (const z of [-94.85,-92.0]) {
+      oldGlass.push(G.box(0.04,0.36,0.82,{x:gx0-0.02,y:y-0.5,z}));
+      oldFrames.push(G.box(0.34,0.08,1.02,{x:gx0-0.16,y:y-0.27,z}));
+    }
+  }
+  addPart(ctx,parent,"old-grey-bars",mergeGeos(oldFrames),M.woodFrame);
+  addPart(ctx,parent,"old-grey-glass",mergeGeos(oldGlass),M.darkWin);
+
   // 老灰楼南立面（面向入口大道，小挑檐木窗）
   for (const [fi, fy] of [4.2, 7.2, 10.2, 13.0].entries()) {
     for (const [ci, wx] of [139.2, 142.4].entries()) {
@@ -355,7 +384,7 @@ function buildNorthOldBuildings(ctx, parent, M) {
     x: 142.6, y: 4.7, z: -102.2, rotZ: -0.34,
   }), M.oldTileRoof);
 
-  // 3) 老灰楼前白矮院墙与花池台（z = -87.4, x ∈ [136.5, 144.2]）
+  // 3) 老灰楼前白矮院墙与花池台
   addPart(ctx, parent, "old-grey-front-wall", G.box(7.8, 2.2, 0.28, {
     x: 140.3, y: 1.1, z: -87.7, uvScale: 3.5, uvScaleV: 1.2,
   }), M.whiteTile);
@@ -368,7 +397,7 @@ function buildNorthOldBuildings(ctx, parent, M) {
 function buildMonumentWallAndTrackEdge(ctx, parent, M) {
   const y0 = 0.06;
   // 中心位于 (93.0, -78.2)：紧邻跑道外缘(maxX=92.00) 东侧 0.65m，与校门中轴(z=-77.5)几乎完全正对！
-  const mx = 93.0, mz = -78.2;
+  const mx = 93.0, mz = -77.75;
   const mLen = 11.5, mThick = 0.65, mPanelH = 2.85, mPlinthH = 0.48, mBorder = 0.40;
   const totalH = mPlinthH + mPanelH + mBorder; // 3.73m
 
@@ -396,17 +425,18 @@ function buildMonumentWallAndTrackEdge(ctx, parent, M) {
 
   // 5) 题字墙东侧弧形草坪带 + 花岗岩路缘石（DJI_0440_f2/f3 / 校门[6]）
   addPart(ctx, parent, "mon-grass-strip", G.box(3.4, 0.12, 20.5, {
-    x: 93.8, y: 0.06, z: -78.2,
+    x: 93.8, y: 0.06, z: mz,
   }), M.groundGrass);
   addPart(ctx, parent, "mon-grass-curb", G.box(0.24, 0.16, 20.6, {
-    x: 95.55, y: 0.08, z: -78.2,
+    x: 95.55, y: 0.08, z: mz,
   }), M.groundCurb);
 
   // 6) 墙脚三层立体自然花带（连续有机起伏灌木+鲜红花簇+暗红棕朱蕉，告别圆珠排列感）
+  const hedgeLeaves = [];
   const monBeds = [
-    { name: "mon-hedge", x: mx + 1.05, y: y0 + 0.19, r: 0.25, sy: 0.68, mat: M.hedgeBright, seed: 11 },
-    { name: "mon-redflw", x: mx + 0.72, y: y0 + 0.30, r: 0.29, sy: 0.75, mat: M.flowerRed, seed: 29 },
-    { name: "mon-croton", x: mx + 0.44, y: y0 + 0.46, r: 0.32, sy: 0.92, mat: M.crotonBronze, seed: 47 },
+    { name: "mon-hedge", x: mx + 1.49, y: y0 + 0.19, r: 0.25, sy: 0.68, mat: M.hedgeBright, seed: 11 },
+    { name: "mon-redflw", x: mx + 1.07, y: y0 + 0.30, r: 0.29, sy: 0.75, mat: M.canopyConifer, seed: 29 },
+    { name: "mon-croton", x: mx + 0.69, y: y0 + 0.46, r: 0.32, sy: 0.92, mat: M.crotonBronze, seed: 47 },
   ];
   for (const b of monBeds) {
     const geos = [];
@@ -414,6 +444,9 @@ function buildMonumentWallAndTrackEdge(ctx, parent, M) {
       const fz = mz - mLen / 2 + 0.35 + (i * (mLen - 0.7)) / 23;
       const jx = (((i * 37 + b.seed) % 13) - 6) * 0.014;
       const jr = 0.85 + (((i * 19 + b.seed) % 9) / 9) * 0.32;
+      hedgeLeaves.push(makeLeafCardCluster(b.x+jx,b.y+0.11,fz,b.r,0.19,0.32,{
+        cards:5,rng:makeRng(b.seed+i*7),cardScale:1.36,
+      }));
       geos.push(organicFoliageGeo(b.r * jr, {
         x: b.x + jx, y: b.y, z: fz, scaleX: 0.95, scaleY: b.sy, scaleZ: 1.25, amp: 0.26, seed: b.seed + i * 7,
       }));
@@ -421,17 +454,16 @@ function buildMonumentWallAndTrackEdge(ctx, parent, M) {
     addPart(ctx, parent, b.name, mergeGeos(geos), b.mat);
   }
 
-  // 7) 操场东缘特色椭圆圆管金属护栏（完整沿东弧从 z=-124 延至 z=-58，无双层重影）
-  const trackXAtZ = (z) => {
-    const dz = (z - (-84.0)) / 39.5;
-    const t = Math.max(0, 1 - dz * dz);
-    return 54.4 + 37.85 * Math.sqrt(t);
+  addPart(ctx,parent,"mon-leaves",mergeGeos(hedgeLeaves),getFloraCardMats(ctx,"shrub").mid);
+
+  // 与北侧钢管栏共用外道圆心和半径，按弧长等分，不让接头切入跑道。
+  const radius=43.95, start=Math.asin(-38/radius), stop=Math.asin(35.7/radius);
+  const onRail=i=>{
+    const a=start+(stop-start)*i/31;
+    return [48.5+radius*Math.cos(a),-84+radius*Math.sin(a)];
   };
-  const railZStep = 2.4;
-  let rIdx = 0;
-  for (let z = -122.0; z <= -58.0; z += railZStep) {
-    const zNext = z + railZStep;
-    const x1 = trackXAtZ(z), x2 = trackXAtZ(zNext);
+  for (let rIdx=0;rIdx<31;rIdx++) {
+    const [x1,z]=onRail(rIdx),[x2,zNext]=onRail(rIdx+1);
     const xm = (x1 + x2) / 2, zm = (z + zNext) / 2;
     const dx = x2 - x1, dz = zNext - z;
     const len = Math.hypot(dx, dz);
@@ -440,12 +472,26 @@ function buildMonumentWallAndTrackEdge(ctx, parent, M) {
     addPart(ctx, parent, `rail-post-${rIdx}`, G.cylinder(0.025, 0.025, 0.92, {
       radialSegments: 6, x: x1, y: y0, z,
     }), M.railMetal);
-    // 上下水平圆管 + 中间标志性折线横杆（实拍操场围栏特征）
-    addPart(ctx, parent, `rail-top-${rIdx}`, G.box(0.04, 0.04, len, { x: xm, y: y0 + 0.88, z: zm, rotY }), M.railMetal);
-    addPart(ctx, parent, `rail-bot-${rIdx}`, G.box(0.04, 0.04, len, { x: xm, y: y0 + 0.36, z: zm, rotY }), M.railMetal);
-    addPart(ctx, parent, `rail-mid-${rIdx}`, G.box(0.03, 0.03, len * 0.72, { x: xm, y: y0 + 0.62, z: zm, rotY }), M.railMetal);
-    rIdx++;
+    // 尺寸参考和操场背面近照可见，椭圆单元之间留出短连接，内部是弯折的单根管。
+    const point = (u,y) => [xm+u*Math.sin(rotY),y0+y,zm+u*Math.cos(rotY)];
+    const half = len/2, end = half-0.29;
+    const pipes = [
+      G.tube([point(-half,0.34),point(half,0.34)],0.022,{tubularSegments:1,radialSegments:6}),
+      G.tube([point(-half,0.9),point(-end-0.20,0.9)],0.022,{tubularSegments:1,radialSegments:6}),
+      G.tube([point(end+0.20,0.9),point(half,0.9)],0.022,{tubularSegments:1,radialSegments:6}),
+      G.tube([point(-0.54,1.10),point(-0.42,0.91),point(0.42,0.91),point(0.54,0.71)],
+        0.018,{tubularSegments:6,radialSegments:6,tension:0}),
+    ];
+    const loop = [];
+    for (const sign of [1,-1]) for (let k=0;k<=8;k++) {
+      const a = Math.PI*k/8;
+      loop.push(point(sign*(end+0.20*Math.sin(a)),0.90+sign*0.20*Math.cos(a)));
+    }
+    pipes.push(G.tube(loop,0.022,{closed:true,tubularSegments:54,radialSegments:6,tension:0}));
+    addPart(ctx,parent,"rail-loop-"+rIdx,mergeGeos(pipes),M.railMetal);
   }
+  const [x,z]=onRail(31);
+  addPart(ctx,parent,"rail-end",G.cylinder(.025,.025,.92,{radialSegments:6,x,y:y0,z}),M.railMetal);
 }
 
 /* ============= 5. 独一无二植物、大王椰子、圆花池、石鼓凳、苏铁、垃圾桶与九球庭院灯 ============= */
@@ -453,49 +499,61 @@ function buildUniquePlantsAndFurniture(ctx, parent, M) {
   const y0 = 0.06;
 
   // A) 6 株南侧红砖人行道大王椰子 + 6 个雕花石鼓凳（校门[3][4][5][7] / DJI_0458_f2）
+  // 从岗亭走向报栏转角。校门[5] 近端老株根盘外露，远端叶冠向车道倾斜。
   const southPalms = [
-    { x: 138.5, z: -72.0, h: 16.2, r: 0.34, leanX: -0.25, leanZ: -0.18, seed: 101 },
-    { x: 132.0, z: -72.0, h: 15.6, r: 0.33, leanX: 0.18, leanZ: -0.22, seed: 202 },
-    { x: 125.5, z: -72.0, h: 16.8, r: 0.36, leanX: -0.15, leanZ: -0.12, seed: 303 },
-    { x: 119.0, z: -72.0, h: 15.9, r: 0.34, leanX: 0.22, leanZ: -0.28, seed: 404 },
-    { x: 112.5, z: -72.0, h: 16.5, r: 0.35, leanX: -0.18, leanZ: -0.20, seed: 505 },
-    { x: 105.6, z: -72.0, h: 15.4, r: 0.34, leanX: 0.14, leanZ: -0.32, seed: 606 },
+    // x, z, 高, 半径, 干顶偏移 x/z, 冠幅半径, 外层下垂量, 叶数, 方位角
+    [137.45,-72.04,15.25,0.31,-0.31,-0.44,3.30,3.10,34,0.15],
+    [131.84,-72.19,16.32,0.35, 0.23,-0.36,3.65,3.48,38,0.74],
+    [125.60,-71.97,16.88,0.36,-0.15,-0.25,3.25,2.73,32,1.50],
+    [119.12,-72.11,15.94,0.34, 0.21,-0.41,3.56,3.40,36,2.44],
+    [112.38,-72.02,16.53,0.35,-0.18,-0.23,3.32,3.05,35,1.87],
+    [105.83,-72.16,15.42,0.39, 0.34,-0.33,3.73,3.61,39,0.48],
   ];
   for (const [i, p] of southPalms.entries()) {
-    buildHeroRoyalPalm(ctx, group(ctx, `palm-south-${i}`, parent), p, M);
+    const [x,z] = p;
+    const tree = group(ctx, "palm-south-"+i, parent);
+    addPart(ctx, tree, "earth", G.cylinder(0.62,0.67,0.026,{x,y:0.132,z,radialSegments:24}),M.soil);
+    buildHeroRoyalPalm(ctx, tree, p, 0.15, 101*(i+1), M);
   }
-  // 6 个深棕圆雕石鼓凳（穿插在人行道大王椰子之间，校门[3][5] 特写）
-  const stoolXs = [135.2, 128.8, 122.2, 115.8, 109.0, 104.2];
-  for (const [i, sx] of stoolXs.entries()) {
-    const sy = 0.14;
-    addPart(ctx, parent, `stool-base-${i}`, G.cylinder(0.28, 0.32, 0.14, { radialSegments: 14, x: sx, y: sy, z: -72.1 }), M.stoneStool);
-    addPart(ctx, parent, `stool-mid-${i}`, G.cylinder(0.24, 0.26, 0.22, { radialSegments: 14, x: sx, y: sy + 0.14, z: -72.1 }), M.stoneStool);
-    addPart(ctx, parent, `stool-top-${i}`, G.cylinder(0.30, 0.28, 0.12, { radialSegments: 14, x: sx, y: sy + 0.36, z: -72.1 }), M.stoneStool);
+  // 靠树侧放置石鼓，凳体收腰、上沿圆角，鼓身有竖向凹槽。
+  for (const [i, x] of [136.54,130.97,124.71,118.13,111.51,104.89].entries()) {
+    const drum = G.lathe([[0,0],[0.28,0],[0.29,0.065],[0.24,0.12],[0.262,0.28],
+      [0.23,0.355],[0.28,0.39],[0.28,0.43],[0.25,0.46],[0,0.46]], {segments:48});
+    const pos = drum.attributes.position;
+    for (let k=0;k<pos.count;k++) {
+      if (pos.getY(k)<0.1 || pos.getY(k)>0.36) continue;
+      const f = 1 - 0.05 * Math.cos(12 * Math.atan2(pos.getX(k),pos.getZ(k)));
+      pos.setXYZ(k,pos.getX(k)*f,pos.getY(k),pos.getZ(k)*f);
+    }
+    drum.computeVertexNormals();
+    addPart(ctx, parent, "stone-drum-"+i, drum.translate(x,0.14,southPalms[i][1]+0.1), M.stoneStool);
   }
 
   // B) 4 株北侧广场大王椰子（两两成对：实训大楼前 2 株 + 老灰楼前 2 株），配低矮圆形红砖蓝边花池！
+  // 两对之间是实训楼门厅正前方的空地。DJI_0458_f2 中最东花池在减速带西侧。
   const northPalms = [
-    { x: 114.8, z: -82.6, h: 16.6, r: 0.36, leanX: -0.20, leanZ: 0.15, seed: 707 },
-    { x: 122.2, z: -82.6, h: 17.2, r: 0.37, leanX: 0.16, leanZ: 0.18, seed: 808 },
-    { x: 137.0, z: -82.6, h: 16.0, r: 0.35, leanX: -0.14, leanZ: 0.12, seed: 909 },
-    { x: 142.2, z: -82.6, h: 16.9, r: 0.36, leanX: 0.22, leanZ: 0.10, seed: 1010 },
+    [110.8,-82.67,16.60,0.34,-0.35,0.15,3.14,3.10,34,0.42],
+    [116.4,-82.57,17.22,0.32, 0.16,0.38,3.53,3.41,36,1.27],
+    [133.2,-82.48,15.86,0.33,-0.16,0.08,3.41,2.61,37,2.18],
+    [138.2,-82.59,16.74,0.36, 0.56,0.21,3.48,3.65,40,0.86],
   ];
-  for (const [i, p] of northPalms.entries()) {
-    buildCircularTiledPlanter(ctx, group(ctx, `planter-north-${i}`, parent), p.x, p.z, y0, M, p.seed);
-    buildHeroRoyalPalm(ctx, group(ctx, `palm-north-${i}`, parent), { ...p, baseY: y0 + 0.30 }, M);
+  for (const [i,p] of northPalms.entries()) {
+    const seed = (i+7)*101;
+    buildCircularTiledPlanter(ctx, group(ctx, "planter-north-"+i, parent), p[0], p[1], y0, M, seed);
+    buildHeroRoyalPalm(ctx, group(ctx, "palm-north-"+i, parent), p, y0+0.26, seed, M);
   }
 
   // C) 转角标志性大苏铁（紧靠红瓦翘角 (103.4, -71.2)，校门[3] 前景主角！）
-  buildCycad(ctx, group(ctx, "corner-cycad", parent), 103.5, -71.3, 0.14, M);
+  buildCycad(ctx, group(ctx, "corner-cycad", parent), 103.0, -71.85, 0.14, M);
 
   // D) 转角不锈钢双立柱翻斗垃圾桶（紧靠红砖人行道圆弧路缘 (104.5, -73.4)，校门[4][5] 前景！）
-  buildStainlessTrashBin(ctx, group(ctx, "corner-trashbin", parent), 104.5, -73.4, 0.14, M);
+  buildStainlessTrashBin(ctx, group(ctx, "corner-trashbin", parent), 104.5, -73.32, 0.14, M);
 
   // E) 3 盏标志性九球莲花庭院灯（实训大楼[18] / 校门[4][5][7][8]：全部位于大道北侧 z≈-82.8..-83.2！）
   const lamps = [
-    [127.8, -83.2],
-    [138.5, -82.8],
-    [144.2, -82.8],
+    [118.65, -82.2],
+    [131.1, -82.3],
+    [140.4, -82.4],
   ];
   for (const [i, [lx, lz]] of lamps.entries()) {
     buildNineGlobeLamp(ctx, group(ctx, `lamp-nine-${i}`, parent), lx, lz, y0, M);
@@ -523,9 +581,10 @@ function buildUniquePlantsAndFurniture(ctx, parent, M) {
   addPart(ctx, parent, "sw-grass-bush-0", organicFoliageGeo(1.08, { x: 95.0, y: 0.65, z: -68.2, scaleY: 0.78, amp: 0.20, seed: 501 }), M.canopyMid);
   addPart(ctx, parent, "sw-grass-bush-1", organicFoliageGeo(0.88, { x: 94.2, y: 0.54, z: -66.0, scaleY: 0.80, amp: 0.20, seed: 509 }), M.canopyLight);
 
-  // G) 老灰楼前白墙下 2 株浓密深绿圆锥常绿乔木（校门[4][5][7][8]）
-  buildConicalTree(ctx, group(ctx, "conical-oldgrey-0", parent), 138.8, -87.0, 6.4, 1.9, 2101, M);
-  buildConicalTree(ctx, group(ctx, "conical-oldgrey-1", parent), 142.2, -87.0, 6.9, 2.05, 2202, M);
+  // G) 老灰楼前白墙下 2 株常绿乔木（校门[4][5][7][8]）
+  // 校门[4][7] 正西看老楼时两株左右分开，树冠上宽下窄。
+  buildCourtyardTree(ctx, group(ctx,"oldgrey-south",parent),136.03,-89.66,5.10,1.53,2101,M);
+  buildCourtyardTree(ctx, group(ctx,"oldgrey-north",parent),136.19,-94.18,4.28,1.27,2202,M);
 
   // H) 校门外两侧街面行道树（DJI_0458_f1 / 校门[0]）
   buildUniqueBroadleafTree(ctx, group(ctx, "street-tree-s", parent), { x: 158.0, z: -61.5, h: 10.5, crownR: 3.8, airy: false, seed: 2303 }, M);
@@ -534,95 +593,71 @@ function buildUniquePlantsAndFurniture(ctx, parent, M) {
 
 /* ========================= 植物与家具精细生成器 ========================= */
 
-/** 1:1 英雄级大王椰子（粗壮微鼓灰环纹干 + 标志性绿色光滑叶鞘颈 + 34~38 片自然拱垂羽状叶） */
-function buildHeroRoyalPalm(ctx, parent, { x, z, h = 16.0, r = 0.35, leanX = 0, leanZ = 0, baseY = 0.10, seed = 1 }, M) {
+// 连续截面的树干，避免独立圆台接缝。老株根盘加宽，顶部沿二次曲线倾斜。
+function buildHeroRoyalPalm(ctx, parent, profile, baseY, seed, M) {
+  const [x,z,h,r,leanX,leanZ,span,drop,count,azimuth] = profile;
+  const shaftH = 1.65, trunkH = h - shaftH - 1.6;
+  const trunk=photoPalmTrunk({x,z,r,leanX,leanZ,baseY,trunkH,azimuth});
+  addPart(ctx,parent,"trunk",trunk,M.palmBark);
+  const topX = x+leanX, topZ = z+leanZ;
+  addPart(ctx,parent,"crownshaft",G.cylinder(r*0.62,r*0.74,shaftH,{
+    radialSegments:16,x:topX,y:baseY+trunkH,z:topZ,
+  }),M.palmCrownshaft);
+  buildFronds(ctx,parent,[topX,baseY+trunkH+shaftH-0.12,topZ],{
+    span,drop,count,azimuth,seed,cycad:false,
+  },[M.palmLeafLight,M.palmLeafMid,M.palmLeafDark]);
+}
+
+// 叶轴与成对的小羽片共用一条曲线。按螺旋角错开叶层，避免所有垂叶挤在同一侧。
+function buildFronds(ctx,parent,origin,{span,drop,count,azimuth,seed,cycad},mats) {
   const rng = makeRng(seed);
-  const shaftH = 1.65; // 绿色光滑叶鞘颈高
-  const trunkH = h - shaftH - 1.6;
-  const segs = 10;
-
-  // 1) 略带自然弯曲的灰白环纹主干（由 10 段渐变圆台拼接，根盘膨大、中段略鼓）
-  for (let i = 0; i < segs; i++) {
-    const t0 = i / segs, t1 = (i + 1) / segs;
-    const yA = baseY + t0 * trunkH, yB = baseY + t1 * trunkH;
-    const radAt = (t) => {
-      const flare = t < 0.08 ? 1.38 - t * 4.5 : 1.0;
-      const belly = 1.0 + 0.08 * Math.sin(t * Math.PI);
-      return r * flare * belly * (1 - 0.28 * t);
+  const buckets = mats.map(() => ({pos:[],idx:[]}));
+  const pairs = cycad ? 32 : 23;
+  const v = new THREE.Vector3(...origin);
+  for (let i=0;i<count;i++) {
+    const age = i/(count-1);
+    const angle = azimuth + i*2.39996 + 0.22*rng();
+    const out = new THREE.Vector3(Math.cos(angle),0,Math.sin(angle));
+    const lateral = new THREE.Vector3(-out.z,0,out.x);
+    const length = span*(0.45+0.55*Math.sin(2.2*age))*(0.91+0.17*rng());
+    const arch = (cycad?0.86:2.48)*(1-0.89*age);
+    const fall = drop*age**1.6*(0.83+0.3*rng());
+    const bend = (rng()-0.5)*span*0.32;
+    const bucket = buckets[Math.min(2,Math.floor((age*0.8+rng()*0.2)*3))];
+    const {pos,idx} = bucket;
+    const point = t => {
+      const p = v.clone().addScaledVector(out,length*t).addScaledVector(lateral,bend*t*t);
+      // 嫩叶从顶心抽出，老叶的叶柄沿树冠向下错开。
+      p.y += arch*Math.sin(2.2*t)-fall*t*t + (0.1-age)*(cycad?0.22:0.54);
+      return p;
     };
-    const rBot = radAt(t0), rTop = radAt(t1);
-    const xA = x + leanX * t0 * t0, zA = z + leanZ * t0 * t0;
-    const xB = x + leanX * t1 * t1, zB = z + leanZ * t1 * t1;
-    const xm = (xA + xB) / 2, zm = (zA + zB) / 2;
-    addPart(ctx, parent, `t-${i}`, G.cylinder(rTop, rBot, (yB - yA) + 0.06, {
-      radialSegments: 10, x: xm, y: yA, z: zm, uvScale: 1.0, uvScaleV: 0.65,
-    }), M.palmBark);
-  }
-
-  // 2) 标志性大王椰子绿色光滑叶鞘颈（crownshaft）
-  const topX = x + leanX, topZ = z + leanZ;
-  const shaftBaseY = baseY + trunkH;
-  addPart(ctx, parent, "crownshaft", G.cylinder(r * 0.62, r * 0.78, shaftH, {
-    radialSegments: 10, x: topX, y: shaftBaseY, z: topZ,
-  }), M.palmCrownshaft);
-
-  // 3) 34~38 片浓密多层羽状拱形椰叶（合并成浅/中/深三色 BufferGeometry，低 drawcall 高逼真度）
-  const crownY = shaftBaseY + shaftH - 0.15;
-  const frondCount = 34 + Math.floor(rng() * 5);
-  const span = 3.2 + rng() * 0.65;
-  const buckets = [
-    { pos: [], uv: [], idx: [], mat: M.palmLeafLight, name: "fronds-light" },
-    { pos: [], uv: [], idx: [], mat: M.palmLeafMid, name: "fronds-mid" },
-    { pos: [], uv: [], idx: [], mat: M.palmLeafDark, name: "fronds-dark" },
-  ];
-
-  for (let f = 0; f < frondCount; f++) {
-    const tier = f < 8 ? 0 : f < 22 ? 1 : 2; // 0=顶部上扬, 1=中层大拱, 2=下层浓垂
-    const angle = (f / frondCount) * Math.PI * 2 + rng() * 0.28;
-    const ux = Math.cos(angle), uz = Math.sin(angle);
-    const wx = -uz, wz = ux;
-    const bkt = buckets[(f + Math.floor(rng() * 2)) % 3];
-    const fLen = span * (tier === 0 ? 0.68 : tier === 1 ? 1.0 : 0.94) * (0.88 + rng() * 0.24);
-    const archH = tier === 0 ? 1.85 : tier === 1 ? 0.85 : 0.15;
-    const droop = tier === 0 ? 0.45 : tier === 1 ? 1.85 : 2.85;
-
-    // 沿叶轴布 16 对斜垂小羽片（每片宽 0.11m，形成饱满蓬松的大王椰子羽冠）
-    const pairs = 16;
-    for (let k = 0; k < pairs; k++) {
-      const t = 0.08 + 0.88 * (k / (pairs - 1));
-      const rr = t * fLen;
-      const ry = crownY + archH * Math.sin(t * Math.PI * 0.72) - droop * t * t;
-      const px = topX + ux * rr, pz = topZ + uz * rr;
-      const leafLen = (0.48 + 0.52 * Math.sin(t * Math.PI)) * (0.72 + rng() * 0.22);
-      const hw = 0.055;
-
-      for (const side of [-1, 1]) {
-        const sAng = 0.68 + rng() * 0.25;
-        const dx = ux * Math.cos(sAng) + wx * side * Math.sin(sAng);
-        const dz = uz * Math.cos(sAng) + wz * side * Math.sin(sAng);
-        const dy = tier === 0 ? 0.12 - t * 0.45 : -(0.45 + 0.55 * t);
-        const tipX = px + dx * leafLen, tipZ = pz + dz * leafLen, tipY = ry + dy * leafLen;
-        const base = bkt.pos.length / 3;
-        bkt.pos.push(
-          px - ux * hw, ry + 0.02, pz - uz * hw,
-          px + ux * hw, ry + 0.02, pz + uz * hw,
-          tipX + ux * hw * 0.35, tipY, tipZ + uz * hw * 0.35,
-          tipX - ux * hw * 0.35, tipY, tipZ - uz * hw * 0.35,
-        );
-        bkt.uv.push(0, 0, 1, 0, 1, 1, 0, 1);
-        bkt.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    function quad(a,b,c,d) {
+      const k=pos.length/3;
+      for (const p of [a,b,c,d]) pos.push(p.x,p.y,p.z);
+      idx.push(k,k+1,k+2,k,k+2,k+3);
+    }
+    const side = (p,w) => p.clone().addScaledVector(lateral,w);
+    const width = t => (cycad?0.012:0.035)*(1-0.86*t);
+    let prev = point(0);
+    for (let k=1;k<=pairs;k++) {
+      const t = k/pairs, p = point(t), w = width(t), w0 = width(t-1/pairs);
+      quad(side(prev,-w0),side(prev,w0),side(p,w),side(p,-w));
+      if (k>1) for (const sign of [-1,1]) {
+        const size = (cycad?0.235:0.83)*(0.4+0.64*Math.sin(t*Math.PI))*(0.84+0.26*rng());
+        const tip = side(p,sign*size*(cycad?0.94:0.74)).addScaledVector(out,size*(cycad?0.23:0.62));
+        tip.y -= size*(cycad?0.18:0.27+0.72*age+0.12*rng());
+        const hw = (cycad?0.005:0.018);
+        quad(prev,p,tip.clone().addScaledVector(out,hw),tip.clone().addScaledVector(out,-hw));
       }
+      prev=p;
     }
   }
-
-  for (const b of buckets) {
-    if (!b.pos.length) continue;
+  for (const [i,{pos,idx}] of buckets.entries()) {
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(b.pos, 3));
-    geo.setAttribute("uv", new THREE.Float32BufferAttribute(b.uv, 2));
-    geo.setIndex(b.idx);
+    geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+    geo.setIndex(idx);
     geo.computeVertexNormals();
-    addPart(ctx, parent, b.name, geo, b.mat);
+    addPart(ctx,parent,"fronds-"+i,geo,mats[i]);
   }
 }
 
@@ -669,17 +704,19 @@ function mergeGeos(list) {
 /** 低矮圆形红砖蓝边大花池（实训大楼前 & 老灰楼前大王椰子标配，有机低灌木与红叶中心丛） */
 function buildCircularTiledPlanter(ctx, parent, x, z, y0, M, seed) {
   const rng = makeRng(seed + 77);
-  const r = 1.48, h = 0.34;
+  const r = 1.32, h = 0.27;
   addPart(ctx, parent, "wall", G.cylinder(r, r + 0.04, h, { radialSegments: 28, x, y: y0, z }), M.planterTile);
-  addPart(ctx, parent, "rim", G.cylinder(r + 0.10, r + 0.10, 0.08, { radialSegments: 28, x, y: y0 + h, z }), M.planterRim);
+  addPart(ctx, parent, "rim", G.lathe([[r+0.07,0],[r+0.07,0.075],[r-0.13,0.075],[r-0.13,0]], { segments: 40, x, y: y0 + h, z }), M.planterRim);
   addPart(ctx, parent, "soil", G.cylinder(r - 0.08, r - 0.08, 0.04, { radialSegments: 24, x, y: y0 + h - 0.03, z }), M.soil);
-  const bushA = [], bushB = [], centerR = [];
+  const bushA = [], bushB = [], centerR = [], leafTips = [];
   for (let i = 0; i < 14; i++) {
     const a = (i / 14) * Math.PI * 2 + rng() * 0.25;
-    const dist = 0.88 + rng() * 0.28;
-    const g = organicFoliageGeo(0.32 + rng() * 0.10, {
+    const dist = 0.85 + rng() * 0.14;
+    const g = organicFoliageGeo(0.30 + rng() * 0.09, {
       x: x + Math.cos(a) * dist, y: y0 + h + 0.14, z: z + Math.sin(a) * dist, scaleY: 0.68, amp: 0.25, seed: seed + i * 11, detail: 1,
     });
+    leafTips.push(makeLeafCardCluster(x+Math.cos(a)*dist,y0+h+0.23,z+Math.sin(a)*dist,
+      0.32,0.19,0.32,{cards:7,rng,cardScale:1.35}));
     if (i % 3 === 0) bushA.push(g); else bushB.push(g);
   }
   for (let i = 0; i < 8; i++) {
@@ -688,42 +725,20 @@ function buildCircularTiledPlanter(ctx, parent, x, z, y0, M, seed) {
       x: x + Math.cos(a) * 0.56, y: y0 + h + 0.24, z: z + Math.sin(a) * 0.56, scaleY: 0.92, amp: 0.28, seed: seed + 90 + i * 7, detail: 1,
     }));
   }
+  addPart(ctx,parent,"leaf-tips",mergeGeos(leafTips),getFloraCardMats(ctx,"shrub").light);
   addPart(ctx, parent, "rim-bush-a", mergeGeos(bushA), M.hedgeBright);
   addPart(ctx, parent, "rim-bush-b", mergeGeos(bushB), M.canopyMid);
   addPart(ctx, parent, "center-red", mergeGeos(centerR), M.crotonBronze);
 }
 
 /** 标志性转角大苏铁（放射状深绿硬质羽叶，校门[3] 近景） */
-function buildCycad(ctx, parent, x, z, y0, M) {
+export function buildCycad(ctx, parent, x, z, y0, M) {
   addPart(ctx, parent, "trunk", G.cylinder(0.22, 0.28, 0.95, { radialSegments: 10, x, y: y0, z }), M.cycadBark);
-  const pos = [], uv = [], idx = [];
-  const nFronds = 26;
-  for (let i = 0; i < nFronds; i++) {
-    const tier = i < 10 ? 0 : 1;
-    const a = (i / nFronds) * Math.PI * 2 + tier * 0.2;
-    const ux = Math.cos(a), uz = Math.sin(a);
-    const wx = -uz, wz = ux;
-    const len = tier === 0 ? 1.15 : 1.55;
-    const tipY = y0 + 0.92 + (tier === 0 ? 0.55 : -0.15);
-    const midX = x + ux * len * 0.55, midZ = z + uz * len * 0.55, midY = y0 + 0.92 + (tier === 0 ? 0.52 : 0.34);
-    const tipX = x + ux * len, tipZ = z + uz * len;
-    const wMid = 0.24;
-    const b = pos.length / 3;
-    pos.push(
-      x, y0 + 0.90, z,
-      midX + wx * wMid, midY, midZ + wz * wMid,
-      tipX, tipY, tipZ,
-      midX - wx * wMid, midY, midZ - wz * wMid,
-    );
-    uv.push(0, 0, 1, 0.5, 0.5, 1, 0, 0.5);
-    idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-  geo.setIndex(idx);
-  geo.computeVertexNormals();
-  addPart(ctx, parent, "fronds", geo, M.cycadLeaf);
+  const mature = material(ctx,"ec-cycad-deep",{color:"#344e24",doubleSided:true});
+  const aged = material(ctx,"ec-cycad-aged",{color:"#87883d",doubleSided:true});
+  buildFronds(ctx,parent,[x,y0+0.93,z],{
+    span:1.27,drop:0.89,count:42,azimuth:0.58,seed:63,cycad:true,
+  },[M.cycadLeaf,mature,aged]);
 }
 
 /** 不锈钢双立柱翻斗垃圾桶（校门[4][5] 实拍同款） */
@@ -740,13 +755,20 @@ function buildNineGlobeLamp(ctx, parent, x, z, y0, M) {
   // 八角喇叭形不锈钢底座
   addPart(ctx, parent, "base-low", G.cylinder(0.24, 0.34, 0.16, { radialSegments: 8, x, y: y0, z }), M.steel);
   addPart(ctx, parent, "base-cone", G.cylinder(0.11, 0.24, 0.72, { radialSegments: 8, x, y: y0 + 0.16, z }), M.steel);
-  // 主灯杆（高约 5.6m）
-  addPart(ctx, parent, "pole", G.cylinder(0.065, 0.095, 4.4, { radialSegments: 10, x, y: y0 + 0.88, z }), M.lampPole);
+  // 校门[7][8] 灯顶低于椰冠，灯杆和灯颈采用同一高度基准。
+  addPart(ctx, parent, "pole", G.cylinder(0.065, 0.095, 3.08, { radialSegments: 10, x, y: y0 + 0.88, z }), M.lampPole);
   // 倒梯形半透明暖黄六角灯笼颈（实拍极有辨识度！）
-  const neckY = y0 + 5.28;
-  addPart(ctx, parent, "neck-lantern", G.cylinder(0.34, 0.12, 1.05, { radialSegments: 6, x, y: neckY, z }), M.lampNeck);
+  const neckY = y0 + 3.96;
+  addPart(ctx, parent, "neck-lantern", G.cylinder(0.34, 0.12, 1.05, { radialSegments: 6, openEnded:true, x, y: neckY, z }), M.lampNeck);
   addPart(ctx, parent, "neck-cap", G.cylinder(0.42, 0.34, 0.12, { radialSegments: 6, x, y: neckY + 1.05, z }), M.lampPole);
 
+  const cage = [];
+  for (let i=0;i<6;i++) {
+    const a = i*Math.PI/3;
+    const corner = (r,y) => [x+Math.sin(a)*r,neckY+y,z+Math.cos(a)*r];
+    cage.push(G.tube([corner(0.12,0),corner(0.34,1.05)],0.017,{radialSegments:6,tubularSegments:1}));
+  }
+  addPart(ctx,parent,"neck-frame",mergeGeos(cage),M.lampPole);
   const headY = neckY + 1.15;
   // 1) 顶心主球（高出 1.25m）
   addPart(ctx, parent, "center-stem", G.cylinder(0.03, 0.04, 1.15, { radialSegments: 8, x, y: headY, z }), M.lampPole);
@@ -780,7 +802,8 @@ function buildNineGlobeLamp(ctx, parent, x, z, y0, M) {
 function buildUniqueBroadleafTree(ctx, parent, { x, z, h = 12.0, crownR = 3.8, airy = false, seed = 1 }, M) {
   const rng = makeRng(seed);
   const barkMat = seed % 2 === 0 ? M.treeBarkDark : M.treeBarkGrey;
-  const forkY = h * (0.28 + rng() * 0.09);
+  const wallTree = seed === 1111 || seed === 1222;
+  const forkY = h * (wallTree ? 0.22 : 0.28 + rng() * 0.09);
   const rBase = 0.22 + (h / 14) * 0.14;
   const leanX = (rng() - 0.5) * 0.50, leanZ = (rng() - 0.5) * 0.50;
 
@@ -793,12 +816,12 @@ function buildUniqueBroadleafTree(ctx, parent, { x, z, h = 12.0, crownR = 3.8, a
   addPart(ctx, parent, "root-flare", G.cylinder(rBase * 0.88, rBase * 1.38, 0.72, { radialSegments: 8, x, y: 0.0, z }), barkMat);
 
   const gLight = [], gMid = [], gDark = [];
-  const nBranches = 5 + (seed % 2);
-  const crownBaseY = forkY + h * 0.14;
+  const nBranches = wallTree ? 9 : 5 + (seed % 2);
+  const crownBaseY = forkY + h * (wallTree ? 0.09 : 0.14);
   for (let b = 0; b < nBranches; b++) {
     const ang = (b / nBranches) * Math.PI * 2 + rng() * 0.52;
     const reach = crownR * (0.55 + rng() * 0.38);
-    const tipY = forkY + h * (0.36 + rng() * 0.22);
+    const tipY = forkY + h * ((wallTree && b % 2 ? 0.14 : 0.36) + rng() * 0.22);
     const tx = x + leanX + Math.cos(ang) * reach;
     const tz = z + leanZ + Math.sin(ang) * reach;
     const mx = x + leanX + Math.cos(ang) * reach * 0.52;
@@ -825,7 +848,7 @@ function buildUniqueBroadleafTree(ctx, parent, { x, z, h = 12.0, crownR = 3.8, a
 
     // 每条主枝生成 3~4 簇交错真叶卡片（彻底告别实心叶球）
     const ecCrownCenter = [x + leanX, forkY + h * 0.34, z + leanZ];
-    const nClusters = airy ? 3 : 4;
+    const nClusters = wallTree ? (airy ? 4 : 7) : (airy ? 3 : 4);
     for (let c = 0; c < nClusters; c++) {
       const ca = ang + (rng() - 0.5) * 1.45;
       const cd = (0.15 + rng() * 0.85) * (crownR * 0.48);
@@ -861,26 +884,24 @@ function buildUniqueBroadleafTree(ctx, parent, { x, z, h = 12.0, crownR = 3.8, a
   if (gDark.length) addPart(ctx, parent, "canopy-dark", mergeGeos(gDark), ecCardMats.dark);
 }
 
-/** 老灰楼前浓密深绿圆锥常绿乔木（层叠尖簇松柏/榕树感，非圆球堆叠） */
-function buildConicalTree(ctx, parent, x, z, h, rMax, seed, M) {
+function buildCourtyardTree(ctx, parent, x, z, h, r, seed, M) {
   const rng = makeRng(seed);
-  addPart(ctx, parent, "trunk", G.cylinder(0.12, 0.18, h * 0.35, { radialSegments: 7, x, y: 0.35, z }), M.treeBarkDark);
-  const gA = [], gB = [];
-  for (let lv = 0; lv < 7; lv++) {
-    const t = lv / 6;
-    const ly = 1.45 + t * (h - 1.8);
-    const lr = rMax * (1.0 - t * 0.72);
-    const nCl = lv < 5 ? 6 : 3;
-    for (let k = 0; k < nCl; k++) {
-      const a = (k / nCl) * Math.PI * 2 + lv * 0.55 + rng() * 0.35;
-      const d = lr * 0.42;
-      const geo = organicFoliageGeo(lr * 0.52, {
-        x: x + Math.cos(a) * d, y: ly + (rng() - 0.5) * 0.3, z: z + Math.sin(a) * d,
-        scaleX: 1.05, scaleY: 0.85, scaleZ: 1.05, amp: 0.30, seed: seed + lv * 23 + k * 7, detail: 1,
-      });
-      if ((lv + k) % 2 === 0) gA.push(geo); else gB.push(geo);
+  const branches = [G.cylinder(0.085,0.16,1.48,{x,y:0.06,z,radialSegments:9})];
+  const leaves = [];
+  for (let i=0; i<11; i++) {
+    const a = i*2.4+0.3*rng();
+    const reach = (0.32+0.64*rng())*r;
+    const dx = reach*Math.cos(a), dz = reach*Math.sin(a);
+    const y = h*(0.83+0.22*rng())-reach*0.45;
+    branches.push(G.tube([[x,1.21,z],[x+dx*0.65,1.92,z+dz*0.65],[x+dx,y,z+dz]],
+      0.045,{tubularSegments:6,radialSegments:5}));
+    for (let j=0; j<4; j++) {
+      const t = 0.43+0.17*j, w = 0.49+0.19*rng();
+      leaves.push(makeLeafCardCluster(x+dx*t,1.17+(y-1.17)*t,z+dz*t,w,0.72,w,{
+        cards:7,rng,cardScale:1.32,crownCenter:[x,2.6,z],
+      }));
     }
   }
-  addPart(ctx, parent, "cone-a", mergeGeos(gA), M.canopyConifer);
-  addPart(ctx, parent, "cone-b", mergeGeos(gB), M.canopyDark);
+  addPart(ctx,parent,"forks",mergeGeos(branches),M.treeBarkDark);
+  addPart(ctx,parent,"foliage",mergeGeos(leaves),getFloraCardMats(ctx,"shrub").dark);
 }

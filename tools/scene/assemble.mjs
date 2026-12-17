@@ -13,13 +13,14 @@ import path from "node:path";
 import zlib from "node:zlib";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { NodeIO } from "@gltf-transform/core";
+import { Document, NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
-import { meshopt, prune } from "@gltf-transform/functions";
+import { copyToDocument, meshopt, prune, unpartition } from "@gltf-transform/functions";
 import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
+import { cutGround } from "./lib/cut-ground.mjs";
 import { createContext, group } from "./lib/glb.mjs";
 import { findCoincidentFaces } from "./lib/diagnose.mjs";
-import { b91encode } from "./data/campus-codec.mjs";
+import { b91decode, b91encode } from "./data/campus-codec.mjs";
 import { optimizeCampusDoc } from "./optimize_glb.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -32,6 +33,9 @@ function parseArgs(argv) {
   for (let i = 2; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--regions") out.regions = argv[++i].split(",").filter(Boolean);
+    else if (a === "--parts") out.parts = new Set(argv[++i].split(",").filter(Boolean));
+    else if (a === "--site-plan") out.plan = JSON.parse(fs.readFileSync(argv[++i],"utf8"));
+    else if (a === "--from-site") out.fromSite = true;
     else if (a === "--remove") out.remove = argv[++i].split(",").filter(Boolean);
     else if (a === "--no-compress") out.compress = false;
     else if (a === "--no-optimize") out.optimize = false;
@@ -42,7 +46,93 @@ function parseArgs(argv) {
     else if (a === "--shift-x") out.shiftX = Number(argv[++i]);
     else throw new Error(`unknown arg ${a}`);
   }
+  if (out.parts && (!out.fromSite || out.regions.length!==1 || !out.parts.size))
+    throw Error("--parts requires one --from-site region and named meshes");
+  // A list replaces named subtrees only. A null entry rebuilds the whole region.
+  if(out.plan){
+    if(!out.fromSite || out.parts || argv.includes("--regions"))throw Error("Use --site-plan with --from-site alone");
+    out.regions=Object.keys(out.plan);
+    for(const names of Object.values(out.plan)){
+      if(names!==null && (!Array.isArray(names)||!names.length||names.some(n=>typeof n!=="string"||!n)))
+        throw Error("Expected a nonempty list of part names or null");
+    }
+  }
+  if (out.fromSite) {
+    if (!out.compress || out.remove.length || !out.regions.length) throw new Error("Site updates require compressed, named replacement regions only");
+    out.optimize = false;
+  }
   return out;
+}
+
+// Rebuild just the requested root nodes. The published model contains revisions
+// that are not reproducible from the legacy campus and current region sources.
+async function replaceSiteRegions(io, updates, regions, plan) {
+  const source = fs.readFileSync(path.resolve(HERE, "../../models/campus.glb.gz.js"), "utf8");
+  const meta = JSON.parse(source.match(/__HEPU_GLB_META__=(\{.*?\});/)[1]);
+  const bytes = zlib.gunzipSync(b91decode(source.match(/__HEPU_GLB__campus="([^"]*)"/)[1]));
+  if (crypto.createHash("sha256").update(bytes).digest("hex") !== meta.sha256) throw new Error("Site model checksum mismatch");
+  const base = await io.readBinary(bytes);
+  // Named subtree updates retain the published parent transforms, sibling geometry
+  // and terrain. In particular, don't replay a whole region's ground cuts.
+  for(const {regionId} of regions){
+    if(!plan?.[regionId])continue;
+    const parts=new Set(plan[regionId]);
+    const collect=doc=>{
+      const found=new Map();
+      const root=doc.getRoot().listScenes()[0].listChildren().find(n=>n.getName()===regionId);
+      if(!root)throw Error("Missing region "+regionId);
+      root.traverse(n=>{
+        const name=n.getName();
+        if(!parts.has(name))return;
+        if(found.has(name)||(!n.getMesh()&&!n.listChildren().length))throw Error("Expected unique mesh or group "+name);
+        for(let p=n.getParentNode();p&&p!==root;p=p.getParentNode()){
+          if(parts.has(p.getName()))throw Error("Overlapping replacement groups for "+name);
+        }
+        found.set(name,n);
+      });
+      for(const name of parts)if(!found.has(name))throw Error("Missing mesh "+name);
+      return found;
+    };
+    const old=collect(base),next=collect(updates);
+    const copied=copyToDocument(base,updates,[...next.values()]);
+    for(const [key,node] of old){
+      const parent=node.getParentNode(),replacement=next.get(key);
+      if(parent.getWorldMatrix().some((v,i)=>Math.abs(v-replacement.getParentNode().getWorldMatrix()[i])>1e-6))
+        throw Error("Changed parent transform for "+key);
+      parent.removeChild(node).addChild(copied.get(replacement));
+    }
+  }
+  const whole=regions.filter(({regionId})=>!plan?.[regionId]);
+  for (const { mod } of whole) {
+    for (const cut of mod.REGION.groundCuts ?? []) cutGround(base,cut);
+    for (const clip of mod.REGION.siteClips ?? []) clipLegacyPrimitives(base, base.getRoot(), clip);
+  }
+  const scene = base.getRoot().listScenes()[0];
+  const replacements = updates.getRoot().listScenes()[0].listChildren().filter(n=>!plan?.[n.getName()]);
+  const mapping = copyToDocument(base, updates, replacements);
+  for (const region of replacements) {
+    // An independently surveyed landmark may be a child of a larger site region.
+    const {siteParent:owner,siteReplaces=[],siteAlongside} = regions.find(r=>r.regionId===region.getName()).mod.REGION;
+    if (owner && regions.some(r=>r.regionId===owner)) throw Error("Replace parent or child separately");
+    const parent = owner ? scene.listChildren().find(n=>n.getName()===owner) : scene;
+    if (!parent) throw Error("Missing site parent "+owner);
+    const matches = parent.listChildren().filter(n => n.getName() === region.getName());
+    // A survey can consolidate several legacy meshes. Require the entire old
+    // set on first use, and only the new root on subsequent builds.
+    const old = parent.listChildren().filter(n=>siteReplaces.includes(n.getName()));
+    // A new off-site block may adjoin a surveyed street without replacing its road mesh.
+    const firstAddition = siteAlongside && !owner && !siteReplaces.length && !matches.length &&
+      parent.listChildren().filter(n=>n.getName()===siteAlongside).length===1;
+    if (matches.length===1 && !old.length) {
+      parent.removeChild(matches[0]);
+    } else if (!owner && !matches.length && siteReplaces.length && old.length===siteReplaces.length &&
+               siteReplaces.every(id=>old.some(n=>n.getName()===id))) {
+      for (const node of old) parent.removeChild(node);
+    } else if (!firstAddition) throw new Error("Unexpected site roots for "+region.getName());
+    parent.addChild(mapping.get(region));
+  }
+  await base.transform(prune({ keepLeaves: true }), unpartition());
+  return base;
 }
 
 function loadLegacyRaw() {
@@ -51,24 +141,7 @@ function loadLegacyRaw() {
   const meta = JSON.parse(wrapper.match(/window\.__HEPU_GLB_META__=(\{.*?\});/)[1]);
   if (meta.encoding !== "gzip-b91") throw new Error(`unsupported legacy encoding ${meta.encoding}`);
   const payload = wrapper.match(/window\.__HEPU_GLB__campus="([^"]*)"/)[1];
-  return zlib.gunzipSync(Buffer.from(decodeB91(payload)));
-}
-
-// local copy of the basE91 decoder (avoid importing through codec for a single helper)
-function decodeB91(s) {
-  const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$%&()*+,./:;<=>?@[]^_`{|}~'";
-  const L = new Int16Array(128).fill(-1);
-  for (let k = 0; k < 91; k++) L[A.charCodeAt(k)] = k;
-  const o = new Uint8Array(Math.ceil(s.length * 0.82) + 4);
-  let p = 0, v = -1, b = 0, n = 0;
-  for (let i = 0; i < s.length; i++) {
-    const c = L[s.charCodeAt(i)];
-    if (c < 0) continue;
-    if (v < 0) v = c;
-    else { v += c * 91; b |= v << n; n += (v & 8191) > 88 ? 13 : 14; do { o[p++] = b & 255; b >>>= 8; n -= 8; } while (n > 7); v = -1; }
-  }
-  if (v >= 0) o[p++] = (b | (v << n)) & 255;
-  return o.subarray(0, p);
+  return zlib.gunzipSync(Buffer.from(b91decode(payload)));
 }
 
 function countMeshStats(root) {
@@ -100,9 +173,7 @@ async function main() {
   await MeshoptDecoder.ready;
   await MeshoptEncoder.ready;
 
-  const raw = loadLegacyRaw();
-  console.log(`[legacy] ${LEGACY_RAW} ${mb(raw.length)} MB`);
-  let doc = await io.readBinary(new Uint8Array(raw));
+  let doc = args.fromSite ? new Document() : await io.readBinary(new Uint8Array(loadLegacyRaw()));
   const root = doc.getRoot();
   const before = countMeshStats(root);
 
@@ -113,7 +184,7 @@ async function main() {
   }
 
   // --- remove legacy nodes -------------------------------------------------
-  const removeNames = [
+  const removeNames = args.fromSite ? [] : [
     ...new Set([...args.remove, ...loadedRegions.flatMap(({ mod }) => mod.REGION?.removeNodes ?? [])]),
   ];
   const removed = [];
@@ -127,19 +198,20 @@ async function main() {
   console.log(`[remove] ${removed.length ? removed.join(", ") : "(none)"}`);
 
   // --- 从合并节点里剥掉指定材质图元（例如 planting 里的烘焙 palm13-*） -----
-  const legacyStrip = loadedRegions.flatMap(({ mod }) => mod.REGION?.legacyStripPrimitives ?? []);
+  const legacyRegions = args.fromSite ? [] : loadedRegions;
+  const legacyStrip = legacyRegions.flatMap(({ mod }) => mod.REGION?.legacyStripPrimitives ?? []);
   for (const strip of legacyStrip) stripLegacyPrimitives(root, strip);
 
   // --- legacy node edits（region 声明的局部裁剪：不删整节点） -------------
   // 例: REGION.legacyEdits = [{ node: "north-boundary-wall", worldZMax: -82 }]
   // 仅支持无旋转节点，沿世界 z 按比例缩短：保留世界 z <= worldZMax 的一段。
-  const legacyEdits = loadedRegions.flatMap(({ mod }) => mod.REGION?.legacyEdits ?? []);
+  const legacyEdits = legacyRegions.flatMap(({ mod }) => mod.REGION?.legacyEdits ?? []);
   for (const edit of legacyEdits) trimLegacyZ(root, edit);
 
   // --- legacy 局部裁剪（按世界空间盒删三角形，不删整节点） -----------------
   // 例: REGION.legacyClips = [{ node: "sports-surfaces", materials: ["sport-rail"],
   //      box: [x0,x1,z0,z1,y0,y1] }]
-  const legacyClips = loadedRegions.flatMap(({ mod }) => mod.REGION?.legacyClips ?? []);
+  const legacyClips = legacyRegions.flatMap(({ mod }) => [...(mod.REGION?.legacyClips ?? []), ...(mod.REGION?.siteClips ?? [])]);
   for (const clip of legacyClips) clipLegacyPrimitives(doc, root, clip);
 
   // --- append regions -----------------------------------------------------
@@ -184,6 +256,8 @@ async function main() {
     if (ext) ext.dispose();
   }
 
+  if (args.fromSite) doc = await replaceSiteRegions(io, doc, loadedRegions,
+    args.parts ? {[args.regions[0]]:[...args.parts]} : args.plan);
   const glb = await io.writeBinary(doc);
   const glbBytes = Buffer.from(glb);
   const glbPath = path.join(OUT_DIR, args.glb);
@@ -205,7 +279,7 @@ async function main() {
   const jsPath = path.join(OUT_DIR, args.js);
   fs.writeFileSync(jsPath, wrapper);
 
-  const stats = countMeshStats(root);
+  const stats = countMeshStats(doc.getRoot());
   console.log(`[out] ${glbPath} ${mb(glbBytes.length)} MB`);
   console.log(`[out] ${jsPath} ${mb(wrapper.length)} MB chars (gzip ${mb(gz.length)} MB, payload ${mb(payload.length)} MB)`);
   console.log(`[stats] before: ${before.nodes} nodes / ${before.prims} prims / ~${before.tris} tris`);
@@ -275,7 +349,7 @@ function clipLegacyPrimitives(doc, root, { node: name, materials = null, box }) 
         node.getMesh().removePrimitive(prim);
         prim.dispose();
       } else {
-        prim.setIndices(doc.createAccessor("clip-indices").setType("SCALAR").setArray(new Uint32Array(keep)));
+        prim.setIndices(doc.createAccessor("clip-indices").setBuffer(idx.getBuffer()).setType("SCALAR").setArray(new a.constructor(keep)));
       }
       total += removed;
     }

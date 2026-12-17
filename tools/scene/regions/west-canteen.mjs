@@ -312,7 +312,7 @@ export function build(doc, ctx, root) {
     // 院西侧一排车位短横线
     ...Array.from({ length: 5 }, (_, i) => tx(worldBox(0.10, 0.010, 2.2, 1, 1), -246.5 + i * 3.2, GROUND_Y + 0.013, 71.4)),
     // 西门入口道路白色虚线中线 + 北侧斜车位标线（实拍 DJI_0297_f3, #03, #05）
-    ...Array.from({ length: 9 }, (_, i) => tx(worldBox(2.4, 0.010, 0.14, 1, 1), -204.0 - i * 4.8, GROUND_Y + 0.013, 125.8)),
+    ...Array.from({ length: 7 }, (_, i) => tx(worldBox(2.4, 0.010, 0.14, 1, 1), -213.6 - i * 4.8, GROUND_Y + 0.013, 125.8)),
     tx(worldBox(24.0, 0.010, 0.12, 1, 1), -233.5, GROUND_Y + 0.013, 125.6),
     ...Array.from({ length: 8 }, (_, i) =>
       tx(worldBox(0.11, 0.010, 4.2, 1, 1), -222.5 - i * 2.9, GROUND_Y + 0.013, 123.5, 0, -0.28, 0)
@@ -324,13 +324,18 @@ export function build(doc, ctx, root) {
   ];
   addPart(ctx, groundGrp, "wc-court-road-lines", mergeGeos(courtLines), M.roadWhite);
 
-  // 桥西端衔接黄色中心实线（从东坡石拱桥西端 [-187.4, 117.4] 顺畅延伸至 [-201.0, 121.6]）
-  const yStart = [-187.4, 117.4], yEnd = [-201.0, 121.6];
-  const yLen = Math.hypot(yEnd[0] - yStart[0], yEnd[1] - yStart[1]);
-  const yAng = Math.atan2(-(yEnd[1] - yStart[1]), yEnd[0] - yStart[0]);
-  addPart(ctx, groundGrp, "wc-bridge-west-yellow",
-    tx(worldBox(yLen, 0.012, 0.18, 1, 1), (yStart[0] + yEnd[0]) * 0.5, GROUND_Y + 0.014, (yStart[1] + yEnd[1]) * 0.5, 0, yAng, 0),
-    M.roadYellow);
+  // 按桥面切向起笔，缓弯接西门车道，避免桥端留下断头线。
+  const bend=new THREE.CubicBezierCurve3(
+    new THREE.Vector3(-187.45,0,117.36),new THREE.Vector3(-201,0,121.48),
+    new THREE.Vector3(-208,0,122),new THREE.Vector3(-211,0,125.8));
+  const left=[],right=[];
+  for(let i=0;i<=20;i++){
+    const {x,z}=bend.getPoint(i/20),t=bend.getTangent(i/20);
+    left.push([x-.085*t.z,z+.085*t.x]);
+    right.push([x+.085*t.z,z-.085*t.x]);
+  }
+  addPart(ctx,groundGrp,"wc-bridge-west-yellow",
+    flatPoly([...left,...right.reverse()],GROUND_Y+.006,GROUND_Y+.02),M.roadYellow);
 
   // =========================================================================
   // 2. 学生食堂三层主楼（鹅黄外墙、三圈水平挑檐、9跨宽窗、东西双外挂楼梯、

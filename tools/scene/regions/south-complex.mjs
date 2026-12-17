@@ -4,9 +4,10 @@
 // + 综合楼（按实拍比例放大：5层淡粉白色+东北角5层圆柱玻璃转角主楼与圆形柱廊+底层骑楼+西北翼楼）
 // + 南侧学生宿舍 5 号楼（衔接第二轮小卖部+西大门+中国邮政报刊亭+大车棚+社会主义核心价值观宣传牌）
 // + 附中学生宿舍 4 号楼（南苑4层白蓝条宿舍）+ 南侧林荫大道
+import { build as buildDongpoWell } from "./dongpo-well-1to1.mjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { G, material, addPart, group } from "../lib/glb.mjs";
+import { THREE, G, material, addPart, group } from "../lib/glb.mjs";
 import { addTextPlane } from "../lib/details.mjs";
 import { mergeGeos, organicFoliageGeo, buildBroadleafBatch } from "../lib/flora.mjs";
 import { makeVehicleMaterials, buildScooterBatch, buildBicycleBatch, buildPushcartBatch } from "../lib/vehicles.mjs";
@@ -81,12 +82,6 @@ function makeMaterials(ctx) {
     }),
     lineYellow: material(ctx, "ground-sou-yline", { color: "#dec05c", roughness: 0.86 }),
     lineWhite: material(ctx, "ground-sou-wline", { color: "#ecece6", roughness: 0.82 }),
-    // 东坡井材质（晴天温润砖红，不发暗黑）
-    wellRed: material(ctx, "sou-well-red", { color: "#b0665c", roughness: 0.78 }),
-    wellStone: material(ctx, "sou-well-stone", { color: "#b8b4aa", roughness: 0.84 }),
-    wellStele: material(ctx, "sou-well-stele", { map: CEN("well_stele.png"), roughness: 0.66, wrap: "CLAMP_TO_EDGE" }),
-    wellIntro: material(ctx, "sou-well-intro", { map: CEN("well_intro.png"), roughness: 0.62, wrap: "CLAMP_TO_EDGE" }),
-    wellHeritage: material(ctx, "sou-well-heritage", { map: CEN("well_heritage.png"), roughness: 0.56, wrap: "CLAMP_TO_EDGE" }),
     woodRed: material(ctx, "sou-wood-red", { color: "#8e584e", roughness: 0.72 }),
     // 附中教学楼 & 校训大石头
     whitePlaster: material(ctx, "sou-white-plaster", { color: "#f2f3ee", roughness: 0.72, emissive: "#262724" }),
@@ -165,7 +160,7 @@ function makeMaterials(ctx) {
 export function build(doc, ctx, parent) {
   const M = makeMaterials(ctx);
   buildSouthRoadsAndPromenade(ctx, group(ctx, "south-roads-promenade", parent), M);
-  buildDongpoWell(ctx, group(ctx, "dongpo-well-1to1", parent), M);
+  buildDongpoWell(doc, ctx, group(ctx, "dongpo-well-1to1", parent));
   buildFuzhongTeachingAndBoulders(ctx, group(ctx, "fuzhong-teaching-1to1", parent), M);
   buildComprehensiveBuilding(ctx, group(ctx, "comprehensive-bldg-1to1", parent), M);
   buildSouthDormsAndShed(ctx, group(ctx, "south-dorms-shed-1to1", parent), M);
@@ -176,13 +171,14 @@ export function build(doc, ctx, parent) {
 function buildSouthRoadsAndPromenade(ctx, parent, M) {
   const yRoadTop = 0.08;
 
-  // A) 南侧东西向主校道西段（无缝衔接第二轮 x=18.0 向西延至 x=-98.0，z ∈ [91.5, 99.0]，顶面严格 y=0.08）
-  addPart(ctx, parent, "sou-ew-road-conc", G.box(116.0, 0.08, 7.5, {
-    x: -40.0, y: 0.04, z: 95.25, uvScale: 19.5, uvScaleV: 1.3,
+  // x=-92.8 以西的汇入口和黄线由 grove-dongpo-lake 随坡放样。
+  addPart(ctx, parent, "sou-ew-road-conc", G.box(110.8, 0.08, 7.5, {
+    x: -37.4, y: 0.04, z: 95.25, uvScale: 19.5, uvScaleV: 1.3,
   }), M.groundConcrete);
-  addPart(ctx, parent, "sou-ew-road-yline", G.box(116.0, 0.010, 0.15, {
-    x: -40.0, y: yRoadTop + 0.006, z: 95.25,
-  }), M.lineYellow);
+  addPart(ctx,parent,"sou-ew-road-yline",mergeGeos([
+    G.box(89,.01,.15,{x:-48.3,y:yRoadTop+.006,z:95.25}),
+    G.box(7.9,.01,.15,{x:14.05,y:yRoadTop+.006,z:95.25})
+  ]),M.lineYellow);
 
   // 附中教学楼东北角校训石前的标志性白色斑马线（综合楼 TWpBcUs4... 权重高实拍！）
   const zebras = [];
@@ -192,7 +188,7 @@ function buildSouthRoadsAndPromenade(ctx, parent, M) {
   addPart(ctx, parent, "sou-zebra-crosswalk", mergeGeos(zebras), M.lineWhite);
 
   // B) 东西主路北侧灰方砖人行道：
-  //    - 沿湖路口 x∈[-98.0, -92.8] 保持水泥路面齐平贯通（DJI_0436_f2 左侧路口！）
+  //    - 沿湖路口在游乐场西南角与主路接坡。
   //    - 儿童游乐场南侧 x∈[-92.8, -52.8] 为 3.0m 宽灰方砖人行道（z∈[88.5, 91.5]）+ 贴墙花岗岩边条（实拍 BMU1NaGoy...）
   //    - 球场与东坡井前 x∈[-52.8, -3.6] 拓宽为 5.7m 宽灰方砖林荫大道（z∈[85.8, 91.5]），路口 x∈[-3.6, 11.0] 干净断开！
   addPart(ctx, parent, "sou-play-walk-n", G.box(40.0, 0.16, 3.0, {
@@ -255,81 +251,6 @@ function buildSouthRoadsAndPromenade(ctx, parent, M) {
   }), M.groundCurb);
 }
 
-/* ==================== 2. 东坡井（东坡井全部实拍 1:1 复古砖红十字镂空井栏与「東坡井」碑） ==================== */
-function buildDongpoWell(ctx, parent, M) {
-  const cx = -25.6, cz = 89.1;
-  const w = 5.4, d = 3.8, x0 = cx - w / 2, x1 = cx + w / 2, z0 = cz - d / 2, z1 = cz + d / 2;
-
-  // 井院内石板地面
-  addPart(ctx, parent, "well-floor", G.box(w - 0.3, 0.16, d - 0.3, {
-    x: cx, y: 0.08, z: cz, uvScale: 3.0, uvScaleV: 2.2,
-  }), M.groundGreyTile);
-
-  // 标志性圆形石井栏 + 顶部圆形铁箅安全网（东坡井 TWpCRTZj... 实拍！）
-  addPart(ctx, parent, "well-mouth-stone", G.cylinder(0.62, 0.66, 0.56, {
-    x: cx, y: 0.16, z: cz + 0.15, radialSegments: 18,
-  }), M.wellStone);
-  addPart(ctx, parent, "well-mouth-grate", G.cylinder(0.60, 0.60, 0.06, {
-    x: cx, y: 0.72, z: cz + 0.15, radialSegments: 16,
-  }), M.steelSilver);
-
-  // 四周砖红矮围栏（北、东、西三面完整 + 南面留 1.9m 入口）+ 四角及入口方砖柱墩
-  const redParts = [];
-  // 栏杆底座与顶压条（中间留镂空）
-  const addRailSeg = (rx, rz, rw, rd) => {
-    redParts.push(G.box(rw, 0.24, rd, { x: rx, y: 0.24, z: rz }));
-    redParts.push(G.box(rw + 0.04, 0.16, rd + 0.04, { x: rx, y: 0.82, z: rz }));
-    // 中间花格石柱
-    const isX = rw > rd;
-    const len = isX ? rw : rd;
-    const n = Math.max(2, Math.floor(len / 0.48));
-    for (let i = 0; i < n; i++) {
-      const off = -len / 2 + (i + 0.5) * (len / n);
-      redParts.push(G.box(isX ? 0.18 : rw * 0.75, 0.44, isX ? rd * 0.75 : 0.18, {
-        x: isX ? rx + off : rx, y: 0.54, z: isX ? rz : rz + off,
-      }));
-    }
-  };
-  addRailSeg(cx, z0, w, 0.26); // 北
-  addRailSeg(x0, cz, 0.26, d); // 西
-  addRailSeg(x1, cz, 0.26, d); // 东
-  addRailSeg(x0 + 0.9, z1, 1.7, 0.26); // 南左
-  addRailSeg(x1 - 0.9, z1, 1.7, 0.26); // 南右
-
-  // 6 根砖红方角柱与入口柱（带四角锥顶）
-  const pillars = [
-    [x0, z0], [x1, z0], [x0, z1], [x1, z1], [cx - 0.95, z1], [cx + 0.95, z1],
-  ];
-  for (const [px, pz] of pillars) {
-    redParts.push(G.box(0.42, 1.05, 0.42, { x: px, y: 0.58, z: pz }));
-    redParts.push(G.cylinder(0.08, 0.30, 0.22, { x: px, y: 1.10, z: pz, radialSegments: 4, rotY: Math.PI / 4 }));
-  }
-
-  // 北侧中央标志性砖红「東坡井」碑座（高 2.25m）
-  redParts.push(G.box(1.55, 2.05, 0.65, { x: cx, y: 1.12, z: z0 - 0.05 }));
-  redParts.push(G.box(1.75, 0.22, 0.82, { x: cx, y: 2.22, z: z0 - 0.05 }));
-  addPart(ctx, parent, "well-red-masonry", mergeGeos(redParts), M.wellRed);
-
-  // 碑心「東坡井」石刻（朝南面对游人！）
-  addTextPlane(ctx, parent, "well-stele-face", {
-    x: cx, y: 1.25, z: z0 + 0.29, w: 0.88, h: 1.62, facing: "z+", mat: M.wellStele, offset: 0.01,
-  });
-
-  // 西侧红木「东坡井简介」牌架 + 东侧白色「文物保护单位」立牌（东坡井实拍！）
-  addPart(ctx, parent, "well-wood-l", G.box(0.10, 1.75, 0.10, { x: cx - 1.95, y: 0.95, z: z0 - 0.35 }), M.woodRed);
-  addPart(ctx, parent, "well-wood-r", G.box(0.10, 1.75, 0.10, { x: cx - 1.05, y: 0.95, z: z0 - 0.35 }), M.woodRed);
-  addPart(ctx, parent, "well-wood-top", G.box(1.35, 0.12, 0.12, { x: cx - 1.50, y: 1.68, z: z0 - 0.35 }), M.woodRed);
-  addTextPlane(ctx, parent, "well-intro-face", {
-    x: cx - 1.50, y: 1.15, z: z0 - 0.28, w: 1.02, h: 0.72, facing: "z+", mat: M.wellIntro, offset: 0.01,
-  });
-
-  addPart(ctx, parent, "well-herit-p1", G.cylinder(0.03, 0.03, 1.25, { x: cx + 1.15, y: 0.14, z: z0 - 0.35, radialSegments: 8 }), M.steelSilver);
-  addPart(ctx, parent, "well-herit-p2", G.cylinder(0.03, 0.03, 1.25, { x: cx + 1.85, y: 0.14, z: z0 - 0.35, radialSegments: 8 }), M.steelSilver);
-  addTextPlane(ctx, parent, "well-herit-face", {
-    x: cx + 1.50, y: 1.15, z: z0 - 0.28, w: 1.05, h: 0.72, facing: "z+", mat: M.wellHeritage, offset: 0.01,
-  });
-}
-
 /* ==================== 3. 附中教学楼（1F 贯通穿堂大通道 + 浅蓝门廊/竖向白格栅 + 2F/3F 南北外廊 + 东北角两块校训石） ==================== */
 function buildFuzhongTeachingAndBoulders(ctx, parent, M) {
   const x0 = -55.5, x1 = -4.2, w = x1 - x0, cx = (x0 + x1) / 2;
@@ -361,9 +282,14 @@ function buildFuzhongTeachingAndBoulders(ctx, parent, M) {
   // 屋顶挑檐与天蓝压顶线 + 屋顶红瓦天窗（DJI_0980_f3 航拍右下清晰可见！）
   addPart(ctx, parent, "fz-roof", G.box(w + 1.2, 0.26, d + 1.2, { x: cx, y: H + 0.13, z: cz }), M.roofFlat);
   addPart(ctx, parent, "fz-roof-trim", G.box(w + 1.3, 0.28, d + 1.3, { x: cx, y: H - 0.08, z: cz }), M.skyBlueTrim);
-  for (const [si, sx] of [-44.0, -30.0, -16.0].entries()) {
-    addPart(ctx, parent, `fz-skylight-${si}`, G.box(6.5, 0.65, 2.2, { x: sx, y: H + 0.55, z: cz }), M.roofTileRed);
+  const monitors=[],tiles=[];
+  for(const pair of [-34.8,-10.4])for(const offset of [-1.16,1.16]){
+    const x=pair+offset;
+    monitors.push(G.box(1.78,.38,5.85,{x,y:H+.43,z:cz}));
+    for(const side of [-1,1])tiles.push(G.box(1.13,.13,6.14,{x:x+side*.51,y:H+.76,z:cz,rotZ:-side*.37}));
   }
+  addPart(ctx,parent,"fz-roof-monitors",mergeGeos(monitors),M.compStepDark);
+  addPart(ctx,parent,"fz-roof-tiles",mergeGeos(tiles),M.roofTileRed);
 
   // B) 贯通穿堂通道地坪、内墙踢脚线、黑板报、吸顶灯与北侧 4 级花岗岩宽台阶门廊（#59, #37, #10, #28, #30）
   // 1) 门廊与穿堂暖米色瓷砖通铺地面（y = 0.48）+ 南侧整排 1F 敞开走廊地面
@@ -392,19 +318,20 @@ function buildFuzhongTeachingAndBoulders(ctx, parent, M) {
 
   // 4) 门廊西侧标志性白色阶梯矮墙 + 7 根竖向白色混凝土格栅柱（#59 右侧 & #10 / #28 实拍！）
   const porchDetails = [
-    G.box(3.55, 0.92, 0.24, { x: -19.75, y: 0.94, z: 100.52 }),
-    G.box(1.95, 1.38, 0.24, { x: -18.95, y: 1.17, z: 100.52 }),
+    G.box(3.55,.54,.28,{x:-19.75,y:.75,z:100.52}),
+    G.box(2.36,.45,.28,{x:-20.345,y:1.245,z:100.52}),
+    G.box(1.19,.45,.28,{x:-20.93,y:1.695,z:100.52}),
     // 门廊东侧尽头低矮翼墙（#59 左侧 & #27）
     G.box(0.24, 0.96, 2.15, { x: -9.55, y: 0.96, z: 101.72 }),
   ];
   for (let i = 0; i < 7; i++) {
-    porchDetails.push(G.box(0.11, 2.40, 0.22, { x: -21.05 + i * 0.44, y: 2.16, z: 100.52 }));
+    porchDetails.push(G.box(.11,2.36,.29,{x:-21.05+i*.44,y:2.18,z:100.52}));
   }
   // 2F/3F 穿堂东侧外立面 5 根白色竖向遮阳格栅（#59 上部左侧！）
   for (let i = 0; i < 5; i++) {
     for (let fl = 1; fl <= 2; fl++) {
-      porchDetails.push(G.box(0.12, 2.75, 0.26, {
-        x: -12.6 + i * 0.46, y: fl * flH + 1.85, z: 102.62,
+      porchDetails.push(G.box(.14,3.5,.42,{
+        x:-12.44+i*.48,y:fl*flH+1.775,z:102.51,
       }));
     }
   }
@@ -431,8 +358,8 @@ function buildFuzhongTeachingAndBoulders(ctx, parent, M) {
     x: pX1 - 0.04, y: 1.72, z: 112.4, w: 1.05, h: 2.46, facing: "x-", mat: M.compDoorWood, offset: 0.02,
   });
   const passLamps = [];
-  for (const lz of [101.6, 105.5, 109.5, 113.5]) {
-    passLamps.push(G.cylinder(0.20, 0.20, 0.06, { x: entX, y: 3.46, z: lz, radialSegments: 12 }));
+  for (const lz of [101.6,105.5,109.5,113.5]) {
+    passLamps.push(G.cylinder(.2,.2,.065,{x:entX,y:lz<103?3.26:3.49,z:lz,radialSegments:12}));
   }
   addPart(ctx, parent, "fz-pass-lamps", mergeGeos(passLamps), M.lampGlow);
 
@@ -470,7 +397,8 @@ function buildFuzhongTeachingAndBoulders(ctx, parent, M) {
     const px = x0 + 0.6 + b * 4.55;
     for (let fl = 0; fl < floors; fl++) {
       if (fl === 0 && px > pX0 - 1.2 && px < pX1 + 1.2) continue;
-      southCols.push(G.box(0.32, flH - 0.15, 0.32, { x: px, y: fl * flH + flH / 2, z: zS - 0.22 }));
+      const colH=flH+(fl===floors-1?.55:0);
+      southCols.push(G.box(.32,colH,.32,{x:px,y:fl*flH+colH/2,z:zS-.22}));
     }
   }
   // 1F 穿堂南出口左右紧贴方柱
@@ -530,68 +458,79 @@ function buildFuzhongTeachingAndBoulders(ctx, parent, M) {
     x: x1 + 0.06, y: 1.75, z: cz - 1.2, w: 5.4, h: 1.35, facing: "x+", mat: M.chalkDark, offset: 0.02,
   });
 
-  // E) 东北角标志性两块校训大石头（高立「合师附中」+ 卧石「和谐博学 笃行创新」）+ 绿地花坛（#57, #62, #64 实拍！）
-  const bx = -5.6, bz = 101.2;
-  addPart(ctx, parent, "fz-boulder-bed", G.box(6.0, 0.22, 2.6, { x: -6.4, y: 0.11, z: bz }), M.groundGrass);
-  addPart(ctx, parent, "fz-boulder-tall", organicFoliageGeo(1.15, {
-    x: bx - 1.5, y: 1.45, z: bz - 0.1, scaleX: 0.82, scaleY: 1.32, scaleZ: 0.65, amp: 0.16, seed: 9501, detail: 2, flatBottom: 0.85,
-  }), M.boulderRock);
-  addTextPlane(ctx, parent, "fz-boulder-tall-txt", {
-    x: bx - 1.5, y: 1.55, z: bz - 0.82, w: 1.05, h: 1.65, facing: "z-", mat: M.boulderFuzhong, offset: 0.02,
-  });
-  addPart(ctx, parent, "fz-boulder-wide", organicFoliageGeo(1.05, {
-    x: bx + 0.65, y: 0.92, z: bz - 0.25, scaleX: 1.18, scaleY: 0.82, scaleZ: 0.68, amp: 0.15, seed: 9502, detail: 2, flatBottom: 0.85,
-  }), M.boulderRock);
-  addTextPlane(ctx, parent, "fz-boulder-wide-txt", {
-    x: bx + 0.65, y: 0.95, z: bz - 0.95, w: 1.65, h: 1.05, facing: "z-", mat: M.boulderMotto, offset: 0.02,
-  });
+  const boardZ=cz-1.2;
+  const frames=[G.box(.86,.12,5.86,{x:x1+.39,y:2.66,z:boardZ})];
+  for(const z of [boardZ-2.72,boardZ,boardZ+2.72])
+    frames.push(G.box(.13,1.46,.065,{x:x1+.083,y:1.75,z}));
+  for(const y of [1.04,2.46])frames.push(G.box(.18,.075,5.54,{x:x1+.09,y,z:boardZ}));
+  addPart(ctx,parent,"fz-east-chalk-frame",mergeGeos(frames),M.skyBlueTrim);
+  addPart(ctx,parent,"fz-east-conduit",mergeGeos([G.box(.05,.055,d,{x:x1+.12,y:3.09,z:cz}),G.box(.05,2.94,.055,{x:x1+.12,y:1.62,z:105.16})]),M.ironDark);
+  addPart(ctx,parent,"fz-east-notice",G.box(.1,1.21,.76,{x:x1+.48,y:.765,z:105.73}),M.skyBlueTrim);
+  addTextPlane(ctx,parent,"fz-east-notice-face",{x:x1+.54,y:.77,z:105.73,w:.68,h:1.02,facing:"x+",mat:M.fzBlueSign,offset:.01});
+
+  // 从北向南看，左边为低卧石，右边为立石。题字贴在各自的平切面上。
+  const bed = new THREE.Shape();
+  bed.moveTo(-9.22,102.78); bed.lineTo(-9.22,99.28);bed.lineTo(-5.61,99.28);
+  bed.quadraticCurveTo(-3.76,99.34,-3.78,101.18);bed.lineTo(-3.78,102.78);bed.closePath();
+  addPart(ctx,parent,"fz-boulder-bed",G.prism(bed,.105,{y:.156}),M.groundGrass);
+  function inscribedStone(name,x,z,outline,depth,w,h,y,mat){
+    const shape=new THREE.Shape(outline.map(([u,v])=>new THREE.Vector2(u,v)));
+    const stone=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSegments:2,bevelThickness:.135,bevelSize:.145});
+    stone.translate(x,.24,z);
+    addPart(ctx,parent,name,stone,M.boulderRock);
+    addTextPlane(ctx,parent,name+"-txt",{x,y,z:z-.135,w,h,facing:"z-",mat,offset:.009});
+  }
+  inscribedStone("fz-boulder-tall",-7.61,100.15,[[-.88,0],[-.71,1.57],[-.51,2.1],[.03,2.34],[.54,2.17],[.82,1.54],[.74,0]],.95,.93,1.78,1.45,M.boulderFuzhong);
+  inscribedStone("fz-boulder-wide",-5.68,100.02,[[-1.07,0],[-1.05,.88],[-.81,1.18],[.16,1.12],[.83,.95],[1.04,.77],[1.15,0]],.81,1.67,.68,.846,M.boulderMotto);
 }
 
 /* ==================== 4. 综合楼（敞开式圆厅大柱廊 + 东西双开放楼梯口 + 骑楼底层门窗 + 内院四层红色校训标语） ==================== */
 function buildComprehensiveBuilding(ctx, parent, M) {
-  const floors = 5, flH = 3.75, H = floors * flH + 0.85; // 19.6m
-  const rotX = -9.2, rotZ = 132.5, rotR = 6.2; // 东北角标志性 5 层圆柱形玻璃主楼中心
+  // DJI 907、908 和 1071 可见主楼架空层上五排窗，带标语的西翼少一层。
+  const floors = 6, flH = 3.75, H = floors * flH + 0.85;
+  const rotX = -9.2, rotZ = 132.5, rotR = 6.2;
+  const metal = material(ctx,"sou-comp-frame",{color:"#c7c6bd",roughness:0.49});
+  const glass = material(ctx,"sou-comp-foyer-glass",{color:"#829795",roughness:0.32,metalness:0.14});
+  const shade = material(ctx,"sou-comp-foyer-shadow",{color:"#536663",roughness:0.4});
+  const curtain = material(ctx,"sou-comp-drape",{color:"#d7c9ac",roughness:0.88});
 
   // A) 东北角 1F 完全敞开式圆形柱廊大厅（#53, #12, #14, #44, #71 实拍：彻底拆除原实心圆柱，右侧直通内院！）
   // 1) 3 级圆形花岗岩台阶 + 暖米色圆形地砖大平台（y = 0.48）
+  // 只在外露的弧段放样，西端接北廊，南端在东楼梯间前截平。
   for (let s = 0; s < 3; s++) {
-    addPart(ctx, parent, `comp-rot-step-${s}`, G.cylinder(rotR + 2.1 - s * 0.35, rotR + 2.1 - s * 0.35, 0.16, {
-      x: rotX, y: s * 0.16, z: rotZ, radialSegments: 28,
-    }), M.compStep);
+    const r = 8.12 - s * .32, x0 = -13.45, z1 = 136;
+    const start = -Math.acos((x0 - rotX) / r), end = Math.asin((z1 - rotZ) / r);
+    const edge = [new THREE.Vector2(x0, z1)];
+    for (let i=0;i<=40;i++) {
+      const a = start + (end - start) * i / 40;
+      edge.push(new THREE.Vector2(rotX + r * Math.cos(a), rotZ + r * Math.sin(a)));
+    }
+    addPart(ctx,parent,`comp-rot-step-${s}`,G.prism(new THREE.Shape(edge),.11,{y:.15+s*.11}),s===2?M.compFloor:M.compStepDark);
   }
-  addPart(ctx, parent, "comp-rot-floor", G.cylinder(rotR + 1.38, rotR + 1.38, 0.05, {
-    x: rotX, y: 0.46, z: rotZ, radialSegments: 28,
-  }), M.compFloor);
-
-  // 2) 顶部宽大圆形挑檐（R = 7.55m）+ 底面井字格白混凝土吊顶梁（#53, #14 清晰可见！）
-  addPart(ctx, parent, "comp-rot-1f-canopy", G.cylinder(rotR + 1.35, rotR + 1.35, 1.05, {
-    x: rotX, y: flH + 0.10, z: rotZ, radialSegments: 28,
-  }), M.compPink);
-  const cofferBeams = [];
-  for (const off of [-2.5, 0.0, 2.5]) {
-    cofferBeams.push(G.box(9.2, 0.26, 0.24, { x: rotX, y: flH - 0.04, z: rotZ + off }));
-    cofferBeams.push(G.box(0.24, 0.26, 9.2, { x: rotX + off, y: flH - 0.04, z: rotZ }));
+  const circle = (r,y,h) => G.cylinder(r,r,h,{x:rotX,y,z:rotZ,radialSegments:64});
+  addPart(ctx,parent,"comp-rot-1f-canopy",circle(7.51,3.85,.87),M.compPink);
+  addPart(ctx,parent,"comp-rot-canopy-lips",mergeGeos([circle(7.59,3.82,.10),circle(7.57,4.53,.09),circle(7.61,4.69,.09)]),M.compStepDark);
+  const cofferBeams = [], lights = [];
+  for (const off of [-5,-2.5,0,2.5,5]) {
+    const len=2*Math.sqrt(7.4**2-(Math.abs(off)+.12)**2);
+    cofferBeams.push(G.box(len,.25,.24,{x:rotX,y:3.74,z:rotZ+off}),G.box(.24,.25,len,{x:rotX+off,y:3.74,z:rotZ}));
+    lights.push(G.box(.14,.08,1.14,{x:rotX+1.25,y:3.81,z:rotZ+off+1.22}));
   }
-  addPart(ctx, parent, "comp-rot-coffer", mergeGeos(cofferBeams), M.whitePlaster);
-
-  // 3) 圆形柱廊 4 根独立大圆柱（仅绕东北-东-北弧面，彻底让开南侧东楼梯口踏步！#53, #14）
+  addPart(ctx,parent,"comp-rot-coffer",mergeGeos(cofferBeams),M.whitePlaster);
+  addPart(ctx,parent,"comp-rot-lights",mergeGeos(lights),metal);
   const rotCols = [], rotCaps = [];
-  for (let i = 0; i < 4; i++) {
-    const a = -Math.PI * 0.60 + i * (Math.PI * 0.24);
-    const cx = rotX + Math.cos(a) * (rotR + 0.85);
-    const cz = rotZ + Math.sin(a) * (rotR + 0.85);
-    rotCols.push(G.cylinder(0.32, 0.34, flH - 0.25, { x: cx, y: 0.48, z: cz, radialSegments: 14 }));
-    rotCaps.push(G.cylinder(0.42, 0.42, 0.22, { x: cx, y: 0.48, z: cz, radialSegments: 14 }));
-    rotCaps.push(G.cylinder(0.42, 0.42, 0.24, { x: cx, y: flH - 0.05, z: cz, radialSegments: 14 }));
+  for (const angle of [-106,-65,-24,17]) {
+    const a=angle*Math.PI/180;
+    const pos={x:rotX+6.92*Math.cos(a),z:rotZ+6.92*Math.sin(a),radialSegments:24};
+    rotCols.push(G.cylinder(.306,.33,3.19,{...pos,y:.48}));
+    for(const [y,top,bottom,h] of [[.48,.47,.48,.12],[.60,.34,.45,.14],[3.49,.42,.31,.16],[3.65,.51,.43,.10],[3.75,.54,.54,.12]])
+      rotCaps.push(G.cylinder(top,bottom,h,{...pos,y}));
   }
-  // 圆厅内侧靠近北通道的一根独立方柱 + 悬挂式电子屏横箱（#53 中右）
-  rotCols.push(G.box(0.46, flH - 0.25, 0.46, { x: -8.6, y: 0.48 + (flH - 0.25) / 2, z: 129.6 }));
-  addPart(ctx, parent, "comp-rot-cols", mergeGeos(rotCols), M.compPink);
-  addPart(ctx, parent, "comp-rot-caps", mergeGeos(rotCaps), M.compPeach);
-  addPart(ctx, parent, "comp-rot-led", G.box(0.22, 0.46, 2.35, { x: -7.5, y: 3.15, z: 129.8 }), M.ironDark);
-  // 东南角台阶旁小白色方花池与灌木（#53 左下角，紧邻东南圆厅大柱与东楼梯口交界）
-  addPart(ctx, parent, "comp-rot-planter", G.box(1.15, 0.44, 1.35, { x: -2.55, y: 0.46, z: 135.8 }), M.whiteTile);
-  addPart(ctx, parent, "comp-rot-bush", organicFoliageGeo(0.54, { x: -2.55, y: 0.96, z: 135.8, scaleY: 0.78, seed: 9691, detail: 1 }), M.hedgeBox);
+  rotCols.push(G.box(.48,3.38,.48,{x:-8.6,y:2.17,z:129.6}));
+  addPart(ctx,parent,"comp-rot-cols",mergeGeos(rotCols),M.compPink);
+  addPart(ctx,parent,"comp-rot-caps",mergeGeos(rotCaps),M.compPeach);
+  addPart(ctx,parent,"comp-rot-led",mergeGeos([G.box(.22,.5,2.52,{x:-7.5,y:3.18,z:129.8}),
+    ...[128.85,130.75].map(z=>G.box(.04,.44,.04,{x:-7.5,y:3.63,z}))]),M.ironDark);
 
   // 4) 圆厅后方内退展墙（x = -13.0, z ∈ [130.6, 136.0]，北侧 z<130.6 完全敞开直通内院！）
   //    东面挂标志性金框国画山水大壁画 + 木质展板 + 左侧深色室内通道大门（#53, #71 实拍！）
@@ -605,41 +544,55 @@ function buildComprehensiveBuilding(ctx, parent, M) {
     x: -12.96, y: 2.22, z: 132.85, w: 3.85, h: 1.92, facing: "x+", mat: M.compMural, offset: 0.02,
   });
   // 壁画前方立式宣传展板架（#53 实拍）
-  addPart(ctx, parent, "comp-rot-board1", G.box(0.14, 1.25, 1.55, { x: -12.45, y: 1.15, z: 132.1 }), M.woodFrame);
-  addPart(ctx, parent, "comp-rot-board2", G.box(0.14, 1.25, 1.35, { x: -12.45, y: 1.15, z: 133.8 }), M.compStairNotice);
+  const easels=[];
+  for(const z of [132.04,133.72]) {
+    easels.push(G.box(.08,.9,1.5,{x:-12.28,y:1.36,z,rotZ:.12}));
+    for(const dz of [-.61,.61]) for(const side of [-1,1])
+      easels.push(G.box(.05,1.39,.06,{x:-12.23+side*.16,y:1.14,z:z+dz,rotZ:side*.23}));
+  }
+  addPart(ctx,parent,"comp-rot-easels",mergeGeos(easels),M.woodFrame);
   // 展墙南侧室内通道暗门洞（#53 壁画左侧！）
   addPart(ctx, parent, "comp-rot-inner-door", G.box(0.28, 2.55, 1.28, {
     x: -12.92, y: 1.76, z: 135.42,
   }), M.lobbyShadow);
 
-  // 5) 2F~5F 圆柱形玻璃幕墙主体 + 12 根竖向粉白弧形肋柱 + 层间圈梁
-  addPart(ctx, parent, "comp-rot-glass", G.cylinder(rotR - 0.12, rotR - 0.12, H - flH - 0.6, {
-    x: rotX, y: flH + 0.5, z: rotZ, radialSegments: 24,
-  }), M.compWin);
-  const rotRibs = [];
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
-    rotRibs.push(G.box(0.36, H - flH, 0.44, {
-      x: rotX + Math.cos(a) * rotR, y: flH + (H - flH) / 2, z: rotZ + Math.sin(a) * rotR, rotY: -a,
-    }));
+  // 圆厅上部逐开间放置玻璃、窗内护栏、顶层帘褶和通高肋。
+  const ribs=[],frames=[],panes=[],darkPanes=[],folds=[];
+  const da=Math.PI/12, width=2*rotR*Math.tan(da/2);
+  function panel(a,r,y,w,h,d) {
+    return G.box(w,h,d,{x:rotX+Math.cos(a)*r,y,z:rotZ+Math.sin(a)*r,rotY:Math.PI/2-a});
   }
-  for (let fl = 2; fl <= 5; fl++) {
-    rotRibs.push(G.cylinder(rotR + 0.12, rotR + 0.12, 0.62, {
-      x: rotX, y: fl * flH - 0.15, z: rotZ, radialSegments: 24,
-    }));
+  for(let j=0;j<24;j++) {
+    const a=j*da;
+    ribs.push(panel(a-da/2,rotR+.09,(H+4.65)/2,.19,H-4.65,.32));
+    for(let f=1;f<floors;f++) {
+      const y=f*flH+.96;
+      ((j+f*2)%5===0?darkPanes:panes).push(panel(a,rotR,y+1.34,width+.012,2.78,.08));
+      if(f===5) {
+        for(let k=-5;k<=5;k++) {
+          if(Math.abs(k)<[2,0,3,1][j%4])continue;
+          const h=2.51+Math.sin(k*4+j)*.065;
+          folds.push(panel(a+k*da/12,rotR+.048,y+2.69-h/2,.14,h,k%2?.034:.064));
+        }
+      }
+      frames.push(panel(a,rotR+.12,y+.99,width,.055,.055));
+      for(let k=-4;k<=4;k++)frames.push(panel(a+k*da/10,rotR+.115,y+.48,.022,1,.025));
+    }
   }
-  addPart(ctx, parent, "comp-rot-ribs", mergeGeos(rotRibs), M.compPink);
-  addPart(ctx, parent, "comp-rot-roof", G.cylinder(rotR - 0.25, rotR - 0.25, 0.22, {
-    x: rotX, y: H + 0.05, z: rotZ, radialSegments: 24,
-  }), M.roofFlat);
+  for(let f=2;f<=floors;f++) {
+    ribs.push(circle(rotR+.1,f*flH-.14,f===floors?1:1.12));
+    frames.push(circle(rotR+.14,f*flH+.06,.055));
+  }
+  ribs.push(circle(rotR+.22,H-.07,.16));
+  for(const [name,parts,mat] of [["ribs",ribs,M.compPink],["glass",panes,glass],["shadows",darkPanes,shade],["rail",frames,metal],["curtains",folds,curtain]])
+    addPart(ctx,parent,"comp-rot-"+name,mergeGeos(parts),mat);
+  addPart(ctx,parent,"comp-rot-roof",circle(rotR-.18,H+.09,.06),M.roofFlat);
 
-  // B) 东翼 5 层主楼（x ∈ [-15.0, -3.2], z ∈ [136.0, 172.5]：含 Bay 0 敞开大楼梯口 + Bay 1~6 骑楼门窗与落水管！）
+  // B) 东翼六层。楼梯间与南侧四个开间共用柱网。
   const ewX0 = -15.0, ewX1 = -3.2, ewW = ewX1 - ewX0, ewCX = (ewX0 + ewX1) / 2;
   const ewZ0 = 136.0, ewZ1 = 172.5, ewD = ewZ1 - ewZ0, ewCZ = (ewZ0 + ewZ1) / 2;
-  const eBays = 7, eBayD = ewD / eBays; // 5.214m/跨
-  const stair1Z1 = ewZ0 + eBayD; // 141.214m
-
-  // 1F 内退实体墙：Bay 0 (z ∈ [136.0, 141.21]) 敞开做真实楼梯间，Bay 1~6 (z ∈ [141.21, 172.5]) 为骑楼办公室房间！
+  const eBays = 5, eBayD = ewD / eBays;
+  const stair1Z1 = ewZ0 + eBayD;
   addPart(ctx, parent, "comp-ew-1f-rooms", G.box(ewW - 2.9, flH, ewZ1 - stair1Z1, {
     x: ewCX - 1.45, y: flH / 2 + 0.24, z: (stair1Z1 + ewZ1) / 2,
   }), M.creamWall);
@@ -648,46 +601,51 @@ function buildComprehensiveBuilding(ctx, parent, M) {
     x: ewX1 - 2.88, y: 0.66, z: (stair1Z1 + ewZ1) / 2,
   }), M.dadoTan);
   // 骑楼 1F 暖米色瓷砖走道地面（y = 0.48）+ 东侧 3 级花岗岩连续台阶（#50, #48, #49）
-  addPart(ctx, parent, "comp-ew-arcade-floor", G.box(3.1, 0.38, ewD, {
-    x: ewX1 - 1.45, y: 0.29, z: ewCZ,
+  addPart(ctx, parent, "comp-ew-arcade-floor", G.box(3.0, 0.38, ewD, {
+    x: ewX1 - 1.5, y: 0.29, z: ewCZ,
   }), M.compFloor);
   const ewSteps = [];
   for (let s = 0; s < 3; s++) {
-    const sh = 0.14 * (3 - s);
-    ewSteps.push(G.box(0.36, sh, ewD, { x: ewX1 + 0.14 + s * 0.34, y: 0.06 + sh / 2, z: ewCZ }));
+    const sh = (.32/3) * (3-s);
+    ewSteps.push(G.box(.34,sh,ewD,{x:ewX1+.17+s*.34,y:.16+sh/2,z:ewCZ}));
   }
   addPart(ctx, parent, "comp-ew-steps", mergeGeos(ewSteps), M.compStep);
 
-  // ★ 东翼敞开式主楼梯口 #1（Bay 0: z ∈ [136.0, 141.21]，#50, #48, #53, #70 实拍！）
-  // 楼梯间后墙、北侧间隔墙 + 中间休息平台 + 12 级 3D 踏步 + 深色金属扶手 + 上跑斜板 + 两具红灭火器 + 绿公告板
+  // 两处楼梯进深接近、净宽不同，首跑分处中栏两侧。
   addPart(ctx, parent, "comp-st1-back", G.box(0.35, flH, eBayD, { x: -11.4, y: flH / 2 + 0.24, z: (ewZ0 + stair1Z1) / 2 }), M.creamWall);
   addPart(ctx, parent, "comp-st1-nwall", G.box(7.8, flH, 0.28, { x: -7.5, y: flH / 2 + 0.24, z: ewZ0 + 0.16 }), M.creamWall);
-  addPart(ctx, parent, "comp-st1-floor", G.box(5.4, 0.38, eBayD, { x: -8.6, y: 0.29, z: (ewZ0 + stair1Z1) / 2 }), M.compFloor);
-  const st1Steps = [], st1Rails = [];
-  const nTreads = 11;
-  for (let t = 0; t < nTreads; t++) {
-    const ty = 0.48 + (t + 0.5) * 0.165;
-    const tx = -4.65 - t * 0.36;
-    st1Steps.push(G.box(0.38, 0.17, 1.95, { x: tx, y: ty, z: 137.45 }));
-    st1Rails.push(G.cylinder(0.022, 0.022, 0.92, { x: tx, y: ty + 0.08, z: 138.40, radialSegments: 6 }));
+  addPart(ctx,parent,"comp-st1-floor",G.box(5.1,.38,eBayD,{x:-8.75,y:.29,z:(ewZ0+stair1Z1)/2}),M.compFloor);
+  function returnStair(id,frontX,midZ,width,side,landing) {
+    const steps=[],rails=[],slabs=[],run=3.74,rise=flH/2,backX=frontX-run;
+    steps.push(G.box(landing,.22,width*2+.16,{x:backX-landing/2,y:.48+rise-.11,z:midZ}));
+    for(const sign of [-1,1]){
+      const z=midZ+side*sign*(width/2+.08),railZ=midZ+side*sign*.09;
+      const y=.48+rise*(sign+1)/2;
+      for(let i=0;i<11;i++){
+        const x=(sign===-1?frontX:backX)+sign*(i+.5)*run/11,top=y+(i+1)*rise/11;
+        steps.push(G.box(run/11,.21,width,{x,y:top-.105,z}));
+        rails.push(G.cylinder(.021,.021,.89,{x,y:top,z:railZ,radialSegments:6}));
+      }
+      const rotZ=sign*Math.atan2(rise,run),len=Math.hypot(run,rise);
+      slabs.push(G.box(len,.18,width,{x:frontX-run/2,y:y+rise/2-.16,z,rotZ}));
+      rails.push(G.box(len,.064,.065,{x:frontX-run/2,y:y+rise/2+.97,z:railZ,rotZ}));
+    }
+    addPart(ctx,parent,id+"-steps",mergeGeos(steps),M.compStepDark);
+    addPart(ctx,parent,id+"-rails",mergeGeos(rails),M.ironDark);
+    addPart(ctx,parent,id+"-soffits",mergeGeos(slabs),M.creamWall);
   }
-  // 中间休息平台 + 顶部上跑斜梯腹板（#50 清晰可见斜底板！）
-  st1Steps.push(G.box(2.8, 0.24, eBayD - 0.4, { x: -9.85, y: 2.25, z: (ewZ0 + stair1Z1) / 2 }));
-  addPart(ctx, parent, "comp-st1-steps", mergeGeos(st1Steps), M.compStepDark);
-  // 扶手斜杠
-  st1Rails.push(G.box(4.25, 0.055, 0.055, { x: -6.5, y: 2.34, z: 138.40, rotZ: -0.43 }));
-  addPart(ctx, parent, "comp-st1-rails", mergeGeos(st1Rails), M.ironDark);
-  addPart(ctx, parent, "comp-st1-upper-soffit", G.box(4.45, 0.24, 2.25, {
-    x: -6.65, y: 3.12, z: 139.85, rotZ: 0.38,
-  }), M.creamWall);
-  // 楼梯口墙边两具红色灭火器 + 北柱旁绿色教室分布公告板（#50, #48 实拍！）
-  addPart(ctx, parent, "comp-st1-ext1", G.cylinder(0.085, 0.085, 0.56, { x: -5.45, y: 1.05, z: 141.05, radialSegments: 10 }), M.fireRed);
-  addPart(ctx, parent, "comp-st1-ext2", G.cylinder(0.085, 0.085, 0.56, { x: -5.75, y: 1.05, z: 141.05, radialSegments: 10 }), M.fireRed);
+  returnStair("comp-st1",-4.72,139.38,2.76,1,2.8);
+  const extinguishers=[];
+  for(const [x,z] of [[-5.45,143.13],[-5.75,143.13],[-37.5,118.94],[-37.82,118.94]]){
+    extinguishers.push(G.cylinder(.088,.088,.52,{x,z,y:1.04,radialSegments:10}),
+      G.cylinder(.032,.088,.065,{x,z,y:1.56}),G.box(.13,.04,.05,{x,z,y:1.64}));
+  }
+  addPart(ctx,parent,"comp-extinguishers",mergeGeos(extinguishers),M.fireRed);
   addTextPlane(ctx, parent, "comp-st1-notice", {
-    x: -3.18, y: 1.98, z: ewZ0 + 0.02, w: 0.56, h: 0.92, facing: "x+", mat: M.compStairNotice, offset: 0.02,
+    x: -3.13, y: 1.98, z: ewZ0 + 0.02, w: 0.56, h: 0.92, facing: "x+", mat: M.compStairNotice, offset: 0.02,
   });
 
-  // 2F~5F 整层挑出覆盖骑楼 + 屋顶
+  // 二层以上悬挑至柱列。
   addPart(ctx, parent, "comp-ew-upper", G.box(ewW, H - flH, ewD, {
     x: ewCX, y: flH + (H - flH) / 2, z: ewCZ, uvScale: ewD / 4.2, uvScaleV: 4.0,
   }), M.compPink);
@@ -695,14 +653,30 @@ function buildComprehensiveBuilding(ctx, parent, M) {
     x: ewCX, y: H + 0.04, z: ewCZ,
   }), M.roofFlat);
 
-  // 骑楼柱列、2F~5F 四联窗与竖向壁柱、白色落水管、花池绿植 & 1F 办公室灰蓝门+防盗网大窗（#50, #48, #49, #00）
-  const ewCols = [], ewCaps = [], ewWins = [], ewPlanters = [], ewBushes = [], ewPipes = [], ewBlueTrims = [];
+  const ewCols=[],ewCaps=[],ewWins=[],ewPlanters=[],ewBushes=[],ewPipes=[],trims=[],redBushes=[];
+  const redLeaf=material(ctx,"sou-burgundy-leaf",{color:"#743835",roughness:.96});
+  function planter(x,z,r,seed,red=false){
+    ewPlanters.push(G.box(.88,.45,1.66,{x,y:.39,z}),G.box(.98,.095,1.77,{x,y:.625,z}));
+    for(const [dz,scale] of [[-.44,.78],[0,1],[.44,.83]]) {
+      (red?redBushes:ewBushes).push(organicFoliageGeo(r*scale,{x:x+.06*Math.sin(seed+dz),z:z+dz,y:.68+r*scale*.48,scaleY:.91,seed:seed+Math.round(dz*100),detail:2}));
+    }
+  }
+  planter(-2.64,135.78,.51,9691);
+  // 铝窗横亮和窗台沿两侧折返
+  function ribbon(x,y,z,w,dir){
+    const north=dir===0;
+    const at=(u,v,d)=>north?{x:x+u,y:y+v,z:z-d}:{x:x+dir*d,y:y+v,z:z+u,rotY:Math.PI/2};
+    ewWins.push(G.box(w,1.95,.1,at(0,0,.025)));
+    trims.push(G.box(w+.17,.095,.22,at(0,-1,.078)),G.box(w+.23,.12,.26,at(0,1.08,.082)),G.box(w,.048,.044,at(0,.51,.089)));
+    const count=Math.round(w/.82);
+    for(let k=0;k<=count;k++)trims.push(G.box(.042,1.95,.044,at(w*(k/count-.5),0,.089)));
+  }
   const wallX = ewX1 - 2.9; // -6.1m（骑楼内退门窗墙面）
   for (let i = 0; i <= eBays; i++) {
     const pz = ewZ0 + i * eBayD;
     ewCols.push(G.box(0.50, flH - 0.15, 0.52, { x: ewX1 - 0.30, y: 0.48 + (flH - 0.15) / 2, z: pz }));
     ewCaps.push(G.box(0.62, 0.24, 0.64, { x: ewX1 - 0.30, y: 0.60, z: pz }));
-    ewCaps.push(G.box(0.62, 0.24, 0.64, { x: ewX1 - 0.30, y: flH + 0.18, z: pz }));
+    ewCaps.push(G.box(0.62, 0.24, 0.64, { x: ewX1 - 0.30, y: flH - 0.10, z: pz }));
     // 上部立面竖向凸出壁柱（#50 清晰可见）
     ewCols.push(G.box(0.16, H - flH, 0.44, { x: ewX1 + 0.04, y: flH + (H - flH) / 2, z: pz }));
     // 隔跨安装白色 PVC 雨水落水管（#50, #49）
@@ -711,45 +685,44 @@ function buildComprehensiveBuilding(ctx, parent, M) {
     }
     if (i < eBays) {
       const bz = ewZ0 + (i + 0.5) * eBayD;
-      // 2F~5F 宽四联窗（东面与西面）
-      for (let fl = 1; fl < floors; fl++) {
-        const fy = fl * flH + 1.95;
-        ewWins.push(G.box(0.10, 1.95, 3.65, { x: ewX1 + 0.03, y: fy, z: bz }));
-        ewWins.push(G.box(0.10, 1.95, 3.65, { x: ewX0 - 0.02, y: fy, z: bz }));
+      for(let fl=1;fl<floors;fl++){
+        const y=fl*flH+2.23;
+        ribbon(ewX1,y,bz,i===0?4.24:5.04,1);
+        ribbon(ewX0,y,bz,4.92,-1);
       }
-      // 1F 骑楼柱间白瓷砖花池与绿植（#50, #49）
-      if (i > 0) {
-        ewPlanters.push(G.box(0.82, 0.44, 1.55, { x: ewX1 + 0.22, y: 0.44, z: ewZ0 + i * eBayD + 0.95 }));
-        ewBushes.push(organicFoliageGeo(0.56, { x: ewX1 + 0.22, y: 0.95, z: ewZ0 + i * eBayD + 0.95, scaleY: 0.78, seed: 9601 + i * 7, detail: 1 }));
-      }
-      // 1F Bay 1~6 真实办公室灰蓝漆门 + 防盗网教室大窗（#00 实测门宽 98cm、窗台高 92cm，#48/#49/#50）
-      if (i >= 1) {
-        const doorFirst = (i % 2 === 1);
-        const doorZ = doorFirst ? bz - 1.68 : bz + 1.68;
-        const winZ  = doorFirst ? bz + 0.72 : bz - 0.72;
+      if(i>0){
+        planter(ewX1+.59,pz,[0,.54,.49,.55,.66][i],9601+i*7,i===2);
+        const doorFirst = i % 2 === 1;
+        const doorZ = doorFirst ? bz - 2.32 : bz + 2.32;
+        const winZ  = doorFirst ? bz + .78 : bz - .78;
+        trims.push(G.box(.2,.085,3.68,{x:wallX+.08,y:1.38,z:winZ}));
+        for(let bar=-11;bar<=11;bar++)trims.push(G.box(.024,1.72,.021,{x:wallX+.108,y:2.26,z:winZ+bar*.15}));
         addTextPlane(ctx, parent, `comp-ew-1f-door-${i}`, {
           x: wallX + 0.02, y: 0.48 + 1.28, z: doorZ, w: 1.06, h: 2.56, facing: "x+", mat: M.compDoorGrey, offset: 0.02,
         });
         addTextPlane(ctx, parent, `comp-ew-1f-win-${i}`, {
-          x: wallX + 0.02, y: 0.48 + 1.78, z: winZ, w: 2.68, h: 1.72, facing: "x+", mat: M.compWinBarred, offset: 0.02,
+          x: wallX + 0.02, y: 0.48 + 1.78, z: winZ, w: 3.52, h: 1.72, facing: "x+", mat: M.compWinBarred, offset: 0.02,
         });
       }
     }
   }
-  // 东立面浅蓝水平装饰细线（#50, #51）
-  for (let fl = 1; fl <= 4; fl++) {
-    ewBlueTrims.push(G.box(0.14, 0.14, ewD + 0.1, { x: ewX1 + 0.05, y: fl * flH + 0.15, z: ewCZ }));
+  for(let fl=1;fl<=floors;fl++){
+    const y=fl*flH+.12;
+    trims.push(G.box(.17,.11,ewD+.16,{x:ewX1+.07,y,z:ewCZ}),G.box(ewW+.18,.11,.19,{x:ewCX,y,z:ewZ1+.06}));
   }
+  const vents=[];
+  for(let fl=0;fl<floors;fl++)for(const x of [-4.42,-6.54,-8.72]){
+    const y=fl*flH+2.19;
+    vents.push(G.box(.83,1.65,.08,{x,y,z:ewZ1+.02}));
+    trims.push(G.box(1.02,.1,.22,{x,y:y+.89,z:ewZ1+.06}),G.box(.83,.04,.05,{x,y:y+.42,z:ewZ1+.08}));
+  }
+  addPart(ctx,parent,"comp-ew-gable-openings",mergeGeos(vents),shade);
+  ewPipes.push(G.cylinder(.067,.067,H,{x:-3.53,z:ewZ1+.22,y:.17}));
+  planter(-3.39,172.57,.61,9660);
   addPart(ctx, parent, "comp-ew-cols", mergeGeos(ewCols), M.compPink);
   addPart(ctx, parent, "comp-ew-caps", mergeGeos(ewCaps), M.compPeach);
-  addPart(ctx, parent, "comp-ew-wins", mergeGeos(ewWins), M.compWin);
   addPart(ctx, parent, "comp-ew-pipes", mergeGeos(ewPipes), M.whitePlaster);
-  addPart(ctx, parent, "comp-ew-bluetrims", mergeGeos(ewBlueTrims), M.skyBlueTrim);
-  addPart(ctx, parent, "comp-ew-planters", mergeGeos(ewPlanters), M.whiteTile);
-  addPart(ctx, parent, "comp-ew-bushes", mergeGeos(ewBushes), M.hedgeBox);
-
-  // C) 北翼 5 层主楼（x ∈ [-45.5, -13.5], z ∈ [129.0, 141.0]：含北侧 1F 敞开内院骑楼门窗！）
-  // 1F 内退房间块（z ∈ [131.4, 141.0]）+ 2F~5F 整层挑出至 z = 129.0
+  // C) 北翼沿内院开三跨。
   addPart(ctx, parent, "comp-nw-1f", G.box(32.0, flH, 9.6, {
     x: -29.5, y: flH / 2 + 0.24, z: 136.2,
   }), M.creamWall);
@@ -774,7 +747,7 @@ function buildComprehensiveBuilding(ctx, parent, M) {
     const px = -33.2 + i * 5.2;
     nwArcadeCols.push(G.box(0.46, flH - 0.15, 0.46, { x: px, y: 0.48 + (flH - 0.15) / 2, z: 129.25 }));
     nwArcadeCaps.push(G.box(0.58, 0.22, 0.58, { x: px, y: 0.59, z: 129.25 }));
-    nwArcadeCaps.push(G.box(0.58, 0.22, 0.58, { x: px, y: flH + 0.16, z: 129.25 }));
+    nwArcadeCaps.push(G.box(0.58, 0.22, 0.58, { x: px, y: flH - 0.095, z: 129.25 }));
     if (i < 3) {
       const bx = px + 2.6;
       addTextPlane(ctx, parent, `comp-nw-1f-win-${i}`, {
@@ -787,7 +760,7 @@ function buildComprehensiveBuilding(ctx, parent, M) {
   }
 
   // D) 西北前突 5 层翼楼（x ∈ [-45.5, -34.5], z ∈ [118.5, 129.5]：含敞开西楼梯口 #2 + 1F 门窗 + 2F~5F 四排红色校训校风标语 + 2F/3F 连廊天桥！#13, #32, #36, #65, #76）
-  const spH = H - 0.8;
+  const spH = 5 * flH + .85;
   // 1F 内退房间块（仅 z ∈ [122.3, 129.5]，留出北端 z ∈ [118.5, 122.3] 为敞开式楼梯间 #2！）
   addPart(ctx, parent, "comp-sp-1f-rooms", G.box(8.6, flH, 7.2, {
     x: -41.2, y: flH / 2 + 0.24, z: 125.9,
@@ -808,23 +781,7 @@ function buildComprehensiveBuilding(ctx, parent, M) {
   addPart(ctx, parent, "comp-st2-back", G.box(0.35, flH, 3.8, { x: -41.8, y: flH / 2 + 0.24, z: 120.4 }), M.creamWall);
   addPart(ctx, parent, "comp-st2-nwall", G.box(5.2, flH, 0.28, { x: -39.2, y: flH / 2 + 0.24, z: 118.65 }), M.creamWall);
   addPart(ctx, parent, "comp-st2-floor", G.box(5.0, 0.38, 3.8, { x: -39.3, y: 0.29, z: 120.4 }), M.compFloor);
-  const st2Steps = [], st2Rails = [];
-  for (let t = 0; t < 11; t++) {
-    const ty = 0.48 + (t + 0.5) * 0.165;
-    const tx = -36.55 - t * 0.36;
-    st2Steps.push(G.box(0.38, 0.17, 1.65, { x: tx, y: ty, z: 121.35 }));
-    st2Rails.push(G.cylinder(0.022, 0.022, 0.90, { x: tx, y: ty + 0.08, z: 120.52, radialSegments: 6 }));
-  }
-  st2Steps.push(G.box(1.8, 0.24, 3.5, { x: -40.85, y: 2.25, z: 120.4 }));
-  addPart(ctx, parent, "comp-st2-steps", mergeGeos(st2Steps), M.compStepDark);
-  st2Rails.push(G.box(4.2, 0.055, 0.055, { x: -38.4, y: 2.34, z: 120.52, rotZ: -0.43 }));
-  addPart(ctx, parent, "comp-st2-rails", mergeGeos(st2Rails), M.ironDark);
-  addPart(ctx, parent, "comp-st2-upper-soffit", G.box(4.3, 0.24, 1.75, {
-    x: -38.45, y: 3.12, z: 119.55, rotZ: 0.38,
-  }), M.creamWall);
-  // 楼梯口内两具红灭火器（#32 & #65 清晰可见！）
-  addPart(ctx, parent, "comp-st2-ext1", G.cylinder(0.085, 0.085, 0.56, { x: -37.5, y: 1.05, z: 118.92, radialSegments: 10 }), M.fireRed);
-  addPart(ctx, parent, "comp-st2-ext2", G.cylinder(0.085, 0.085, 0.56, { x: -37.82, y: 1.05, z: 118.92, radialSegments: 10 }), M.fireRed);
+  returnStair("comp-st2",-36.32,120.53,1.61,-1,1.68);
 
   // 西北翼楼东立面 1F 骑楼台阶、方柱、2 扇深棕教室木门 + 2 扇防盗网大窗（#13 实拍！）
   for (let s = 0; s < 3; s++) {
@@ -834,7 +791,7 @@ function buildComprehensiveBuilding(ctx, parent, M) {
   for (const pz of [118.85, 122.45, 126.0, 129.25]) {
     nwArcadeCols.push(G.box(0.46, flH - 0.15, 0.46, { x: -34.72, y: 0.48 + (flH - 0.15) / 2, z: pz }));
     nwArcadeCaps.push(G.box(0.58, 0.22, 0.58, { x: -34.72, y: 0.59, z: pz }));
-    nwArcadeCaps.push(G.box(0.58, 0.22, 0.58, { x: -34.72, y: flH + 0.16, z: pz }));
+    nwArcadeCaps.push(G.box(0.58, 0.22, 0.58, { x: -34.72, y: flH - 0.095, z: pz }));
   }
   addPart(ctx, parent, "comp-court-cols", mergeGeos(nwArcadeCols), M.compPink);
   addPart(ctx, parent, "comp-court-caps", mergeGeos(nwArcadeCaps), M.compPeach);
@@ -845,36 +802,39 @@ function buildComprehensiveBuilding(ctx, parent, M) {
   addTextPlane(ctx, parent, "comp-sp-1f-win1",  { x: -36.88, y: 0.48 + 1.76, z: 124.95, w: 2.35, h: 1.68, facing: "x+", mat: M.compWinBarred, offset: 0.02 });
   addTextPlane(ctx, parent, "comp-sp-1f-win2",  { x: -36.88, y: 0.48 + 1.76, z: 127.45, w: 2.15, h: 1.68, facing: "x+", mat: M.compWinBarred, offset: 0.02 });
   addTextPlane(ctx, parent, "comp-sp-1f-door2", { x: -36.88, y: 0.48 + 1.28, z: 128.95, w: 0.96, h: 2.54, facing: "x+", mat: M.compDoorWood, offset: 0.02 });
-  // 楼梯口旁绿/红灌木盆栽（#13, #32）
-  const courtBushes = [
-    organicFoliageGeo(0.58, { x: -34.2, y: 0.92, z: 122.4, scaleY: 0.85, seed: 9681, detail: 1 }),
-    organicFoliageGeo(0.62, { x: -34.2, y: 0.88, z: 126.0, scaleY: 0.76, seed: 9682, detail: 1 }),
-    organicFoliageGeo(0.58, { x: -34.2, y: 0.92, z: 129.2, scaleY: 0.84, seed: 9683, detail: 1 }),
-  ];
-  addPart(ctx, parent, "comp-court-bushes", mergeGeos(courtBushes), M.hedgeBox);
-
-  // 2F~5F 北翼与西北翼四联窗 + 西北翼东立面 4 排标志性红字校训/校风/教风/学风标语（#13, #36, #76）
-  const nwWins = [], spBlueTrims = [];
-  for (let fl = 1; fl < floors; fl++) {
-    const fy = fl * flH + 2.05;
-    for (let i = 0; i < 4; i++) {
-      nwWins.push(G.box(3.6, 1.92, 0.10, { x: -32.2 + i * 5.2, y: fy, z: 128.98 }));
-    }
-    // 西北翼东立面 3 跨窗户（z = 120.3, 124.0, 127.6）
-    for (const wz of [120.25, 124.0, 127.65]) {
-      nwWins.push(G.box(0.10, 1.88, 2.75, { x: -34.48, y: fy, z: wz }));
-    }
-    spBlueTrims.push(G.box(0.12, 0.14, 11.2, { x: -34.46, y: fl * flH + 0.12, z: 124.0 }));
+  planter(-34.04,122.43,.66,9681,true);
+  planter(-34.04,126,.61,9682);
+  planter(-34.04,128.97,.62,9683);
+  for(const [i,x] of [-33,-28,-22.8,-17.6].entries()){
+    ewPlanters.push(G.box(1.43,.46,.85,{x,y:.37,z:128.48}));
+    ewBushes.push(organicFoliageGeo([.57,.54,.62,.69][i],{x,y:.83,z:128.48,scaleX:1.25,scaleY:.88,seed:9696+i,detail:2}));
   }
-  addPart(ctx, parent, "comp-nw-wins", mergeGeos(nwWins), M.compWin);
-  addPart(ctx, parent, "comp-sp-bluetrims", mergeGeos(spBlueTrims), M.skyBlueTrim);
+  addPart(ctx,parent,"comp-planters",mergeGeos(ewPlanters),M.whiteTile);
+  addPart(ctx,parent,"comp-shrubs",mergeGeos(ewBushes),M.hedgeBox);
+  addPart(ctx,parent,"comp-red-shrubs",mergeGeos(redBushes),redLeaf);
+  const piers=[];
+  for(let fl=1;fl<floors;fl++){
+    const y=fl*flH+2.23;
+    for(const x of [-30.6,-25.4,-20.2])ribbon(x,y,129,4.12,0);
+    if(fl===5){
+      for(const x of [-42.8,-37.62])ribbon(x,y,129,3.94,0);
+      continue;
+    }
+    for(const z of [120.25,124,127.65])ribbon(-34.5,y,z,2.73,1);
+    trims.push(G.box(.15,.09,11.2,{x:-34.46,y:fl*flH+.035,z:124}));
+  }
+  for(const x of [-33.2,-28,-22.8,-17.6])piers.push(G.box(.46,H-flH+.24,.25,{x,y:(H+flH+.24)/2,z:128.94}));
+  for(const z of [118.68,122.18,125.86,129.12])piers.push(G.box(.22,spH-flH+.24,.36,{x:-34.46,y:(spH+flH+.24)/2,z}));
+  addPart(ctx,parent,"comp-court-piers",mergeGeos(piers),M.compPink);
+  addPart(ctx,parent,"comp-ribbon-windows",mergeGeos(ewWins),M.compWin);
+  addPart(ctx,parent,"comp-sills-frames",mergeGeos(trims),metal);
 
   // 4 排红色浮雕标语（从 2F 到 5F：学风 / 教风 / 校风 / 校训）
   const sloganMats = [M.compSlogan2, M.compSlogan3, M.compSlogan4, M.compSlogan5];
   for (let i = 0; i < 4; i++) {
     const sy = (i + 1) * flH + 0.68;
     addTextPlane(ctx, parent, `comp-sp-slogan-${i + 2}f`, {
-      x: -34.45, y: sy, z: 124.0, w: 10.4, h: 1.05, facing: "x+", mat: sloganMats[i], offset: 0.03,
+      x: -34.35, y: sy, z: 124.0, w: 10.4, h: 0.94, facing: "x+", mat: sloganMats[i], offset: 0.03,
     });
   }
 
@@ -894,16 +854,12 @@ function buildComprehensiveBuilding(ctx, parent, M) {
   addPart(ctx, parent, "comp-fz-bridge-rails", mergeGeos(bridgeRails), M.steelSilver);
 
   // F) 综合楼南端与四号宿舍楼之间的后院金属栅栏（#46 备注：“正对地方有个铁栅栏，旁边紧挨综合楼”）
-  const yardFence = [
-    G.box(0.08, 2.35, 0.08, { x: -12.2, y: 1.25, z: 172.65 }),
-    G.box(0.08, 2.35, 0.08, { x: -12.2, y: 1.25, z: 175.25 }),
-    G.box(0.05, 0.05, 2.8, { x: -12.2, y: 0.35, z: 173.95 }),
-    G.box(0.05, 0.05, 2.8, { x: -12.2, y: 2.35, z: 173.95 }),
-  ];
-  for (let fz = 172.8; fz <= 175.15; fz += 0.22) {
-    yardFence.push(G.box(0.025, 2.1, 0.025, { x: -12.2, y: 1.35, z: fz }));
-  }
-  addPart(ctx, parent, "comp-back-fence", mergeGeos(yardFence), M.ironDark);
+  const yardFence=[];
+  for(const z of [172.59,173.95,175.31])yardFence.push(G.box(.085,2.35,.085,{x:-5.72,y:1.32,z}));
+  for(let y=.28;y<2.5;y+=.14)yardFence.push(G.box(.016,.018,2.9,{x:-5.72,y,z:173.95}));
+  for(let z=172.61;z<175.4;z+=.145)yardFence.push(G.box(.017,2.26,.017,{x:-5.72,y:1.35,z}));
+  addPart(ctx,parent,"comp-back-fence",mergeGeos(yardFence),M.ironDark);
+  addPart(ctx,parent,"comp-alley",G.box(11.8,.12,2.9,{x:-9.1,y:.06,z:173.95}),M.groundConcrete);
 }
 
 /* ==================== 5. 南侧宿舍 5 号楼（一楼齐平内嵌小卖部！）+ 路口拐角报刊亭 + 西墙表彰板报 + 大车棚车辆 + 4 号楼 ==================== */
@@ -918,7 +874,7 @@ function buildSouthDormsAndShed(ctx, parent, M) {
   }), M.whitePlaster);
   addPart(ctx, parent, "dorm5-roof", G.box(d5w - 0.5, 0.18, d5d - 0.5, { x: d5cx, y: d5H + 0.04, z: d5cz }), M.roofFlat);
   // 2F/3F 浅蓝水平装饰腰带（西半段及西山墙可见，东半段一楼上方为小卖部招牌！）
-  addPart(ctx, parent, "dorm5-band-1-w", G.box(38.5, 0.44, d5d + 0.1, { x: 32.75, y: 3.65, z: d5cz }), M.skyBlueTrim);
+  addPart(ctx, parent, "dorm5-band-1-w", G.box(38.55, 0.44, d5d + 0.1, { x: 32.725, y: 3.65, z: d5cz }), M.skyBlueTrim);
   addPart(ctx, parent, "dorm5-band-2", G.box(d5w + 0.1, 0.34, d5d + 0.1, { x: d5cx, y: 7.35, z: d5cz }), M.skyBlueTrim);
 
   // 宿舍 2~3 层窗户 + 西半段 1 层窗户 + 空调外机（齐平立面，绝不冲突）
@@ -956,7 +912,20 @@ function buildSouthDormsAndShed(ctx, parent, M) {
     });
   }
   // 9 间底商门面：银白卷帘门与亮黄「美汁源」海报交替平嵌在 5 号楼一楼墙面 + 门口红色冷柜 + 西端 4 具灭火器
-  const bays = 9, bayW = (shLen - 0.8) / bays;
+  const bays=9,bayW=(shLen-.8)/bays;
+  const uprights=[],lamps=[],fire=[];
+  for(let i=0;i<=bays;i++){
+    const x=shX0+.4+i*bayW;
+    uprights.push(G.box(.24,3.27,.23,{x,y:1.795,z:d5z0-.09}));
+    if(i<bays)lamps.push(G.box(1.23,.075,.15,{x:x+bayW*.5,y:3.402,z:d5z0-.44}));
+  }
+  for(let i=0;i<4;i++){
+    const x=shX0+.68+i*.215,z=d5z0-.26;
+    fire.push(G.cylinder(.098,.098,.55,{x,y:.16,z}),G.box(.14,.08,.055,{x,y:.745,z}));
+  }
+  addPart(ctx,parent,"shop-piers",mergeGeos(uprights),material(ctx,"sou-shop-yellow",{color:"#deb250"}));
+  addPart(ctx,parent,"shop-lights",mergeGeos(lamps),M.whitePlaster);
+  addPart(ctx,parent,"shop-fire",mergeGeos(fire),M.fireRed);
   for (let i = 0; i < bays; i++) {
     const bx = shX0 + 0.4 + (i + 0.5) * bayW;
     const isPoster = (i === 2 || i === 3 || i === 5 || i === 6);
@@ -975,14 +944,13 @@ function buildSouthDormsAndShed(ctx, parent, M) {
   addPart(ctx, parent, "post-kiosk-body", G.box(2.75, 2.58, 2.55, { x: kx, y: 0.16 + 1.29, z: kz }), M.postRoof);
   addPart(ctx, parent, "post-kiosk-roof1", G.box(3.25, 0.14, 3.05, { x: kx, y: 2.80, z: kz }), M.groundCurb);
   addPart(ctx, parent, "post-kiosk-roof2", G.box(2.85, 0.16, 2.65, { x: kx, y: 2.95, z: kz }), M.postRoof);
-  // 北立面（朝南校道：浅米色「中国邮政 CHINA POST 报刊亭」+ 绿卷帘门）
   addTextPlane(ctx, parent, "post-kiosk-north", {
-    x: kx, y: 1.45, z: kz - 1.29, w: 2.72, h: 2.52, facing: "z-", mat: M.postKiosk, offset: 0.01,
+    x: kx, y: 1.45, z: kz - 1.29, w: 2.72, h: 2.52, facing: "z-", mat: M.postKioskSide, offset: 0.01,
   });
-  // 西立面（朝综合楼南北路：深绿「中国邮政 CHINA POST」+ 绿卷帘门）
   addTextPlane(ctx, parent, "post-kiosk-west", {
-    x: kx - 1.39, y: 1.45, z: kz, w: 2.52, h: 2.52, facing: "x-", mat: M.postKioskSide, offset: 0.01,
+    x: kx - 1.39, y: 1.45, z: kz, w: 2.52, h: 2.52, facing: "x-", mat: M.postKiosk, offset: 0.01,
   });
+  addPart(ctx,parent,"post-corners",mergeGeos([10.61,13.39].flatMap(x=>[103,105.6].map(z=>G.box(.082,2.6,.082,{x,y:1.45,z})))),M.steelSilver);
 
   // D) 紧挨报刊亭往南挂在 5 号楼西山墙上的两块宽幅绿色表彰板报（用户图 1 实测 279 / 674+882！x = 13.5, z ∈ [106.2, 114.6]）
   addPart(ctx, parent, "dorm5-west-plinth", G.box(0.85, 0.36, 9.2, { x: 13.12, y: 0.34, z: 110.4 }), M.groundCurb);
@@ -994,15 +962,20 @@ function buildSouthDormsAndShed(ctx, parent, M) {
   // E) 5 号楼西侧大门院墙（z∈[115.0, 121.6]）+ 蓝顶门卫心理健康宣传屋（z∈[121.6, 126.6]）（用户图 3 & 宿舍 TWpCWkxjaGp... 实拍！）
   addPart(ctx, parent, "dorm5-gate-wall", G.box(0.42, 2.45, 2.4, { x: 13.5, y: 1.38, z: 116.2 }), M.whitePlaster);
   addPart(ctx, parent, "dorm5-gate-pier", G.box(0.52, 2.75, 0.56, { x: 13.5, y: 1.52, z: 117.55 }), M.whitePlaster);
-  // 双扇铁艺镂空大门（竖杆+框，不画实心板）
-  const d5GateBars = [
-    G.box(0.06, 0.06, 3.6, { x: 13.5, y: 0.28, z: 119.6 }),
-    G.box(0.06, 0.06, 3.6, { x: 13.5, y: 2.38, z: 119.6 }),
-  ];
-  for (let gz = 117.95; gz <= 121.25; gz += 0.24) {
-    d5GateBars.push(G.box(0.028, 2.25, 0.028, { x: 13.5, y: 1.36, z: gz }));
+  const gateBars=[];
+  for(const side of [-1,1]){
+    const mid=119.6+side*.9;
+    for(const off of [-.87,.87])gateBars.push(G.box(.065,1.86,.065,{x:13.5,y:1.15,z:mid+off}));
+    for(const y of [.27,.63,1.73])gateBars.push(G.box(.066,.066,1.8,{x:13.5,y,z:mid}));
+    for(let k=-4;k<=4;k++){
+      const z=mid+k*.19,h=1.94-.12*side*k/4;
+      gateBars.push(G.box(.027,h,.027,{x:13.5,y:.24+h/2,z}));
+    }
+    gateBars.push(G.box(.06,.065,1.82,{x:13.5,y:2.12,z:mid,rotX:side*.15}));
+    for(let k=-1;k<=1;k++)for(const dir of [-1,1])for(const v of [-1,1])
+      gateBars.push(G.box(.03,.61,.03,{x:13.455,y:1.18+v*.27,z:mid+.55*k+dir*.139,rotX:-dir*v*.477}));
   }
-  addPart(ctx, parent, "dorm5-gate-steel", mergeGeos(d5GateBars), M.steelSilver);
+  addPart(ctx,parent,"dorm5-gate-steel",mergeGeos(gateBars),material(ctx,"sou-iron-gate",{color:"#694c40",roughness:.85}));
 
   // 门卫/心理健康宣传小屋（x ∈ [13.5, 19.2], z ∈ [121.6, 126.6]，浅蓝斜屋顶，西墙挂「抗击疫情·中学生如何维护心理健康」！）
   addPart(ctx, parent, "dorm5-guard-room", G.box(5.7, 2.85, 5.0, { x: 16.35, y: 1.58, z: 124.1 }), M.whitePlaster);
@@ -1019,8 +992,17 @@ function buildSouthDormsAndShed(ctx, parent, M) {
   addPart(ctx, parent, "big-shed-roof-s", G.box(cW + 0.6, 0.10, cD * 0.54, { x: cCX, y: 3.18, z: cCZ + cD * 0.25, rotX: 0.14 }), M.shedRoof);
   const shPosts = [];
   for (let px = cX0 + 0.5; px <= cX1 - 0.3; px += 4.0) {
-    for (const pz of [cZ0 + 0.4, cCZ, cZ1 - 0.4]) {
-      shPosts.push(G.cylinder(0.055, 0.055, 2.96, { x: px, y: 0.16, z: pz, radialSegments: 8 }));
+    for(const pz of [cZ0+.4,cCZ,cZ1-.4]){
+      const h=pz===cCZ?3.31:2.61;
+      shPosts.push(G.cylinder(.055,.055,h,{x:px,y:.16,z:pz,radialSegments:8}));
+    }
+    shPosts.push(G.box(.08,.08,cD,{x:px,y:2.74,z:cCZ}));
+    for(const side of [-1,1]){
+      shPosts.push(G.box(.1,.105,cD*.535,{x:px,y:3.084,z:cCZ+side*cD*.25,rotX:side*.14}));
+      for(let k=0;k<5;k++){
+        const h=.66-k*.122;
+        shPosts.push(G.box(.052,h,.052,{x:px,y:2.76+h/2,z:cCZ+side*(.3+k*.86)}));
+      }
     }
   }
   addPart(ctx, parent, "big-shed-posts", mergeGeos(shPosts), M.steelSilver);
@@ -1149,7 +1131,7 @@ function buildSouthDormsAndShed(ctx, parent, M) {
       d4GateDark.push(G.box(0.028, 2.58, 0.028, { x: gx, y: 1.46, z: d4z0 + 0.12 }));
     }
   }
-  addPart(ctx, parent, "dorm4-gate-frame", mergeGeos(d4GateDark), M.ironDark);
+  addPart(ctx, parent, "dorm4-gate-frame", mergeGeos(d4GateDark), M.steelSilver);
   // 中间双扇铁门下半截实心浅灰银钢板（#47 & #52 最核心特征！）
   addPart(ctx, parent, "dorm4-gate-leaf-l", G.box(1.18, 1.28, 0.04, {
     x: gateCX - 0.63, y: 0.84, z: d4z0 + 0.12,
@@ -1182,12 +1164,25 @@ function buildSouthDormsAndShed(ctx, parent, M) {
       d4Vents.push(G.box(0.58, 0.58, 0.08, { x: wx - 1.55, y: fy + 0.32, z: d4z0 - 0.03 }));
       if (fl >= 1 || wx < 0) {
         d4Acs.push(G.box(0.72, 0.50, 0.32, { x: wx - 0.65, y: fy - 1.02, z: d4z0 - 0.18 }));
+        d4Vents.push(G.cylinder(.172,.172,.035,{x:wx-.73,y:fy-1.02,z:d4z0-.365,rotX:Math.PI/2,radialSegments:14}));
       }
     }
   }
   addPart(ctx, parent, "dorm4-wins", mergeGeos(d4Wins), M.dormWin);
   addPart(ctx, parent, "dorm4-vents", mergeGeos(d4Vents), M.ironDark);
   addPart(ctx, parent, "dorm4-acs", mergeGeos(d4Acs), M.acBody);
+  const pipes=[],pots=[],plants=[];
+  for(const x of [gateX0-.3,shaftCX-2.08,shaftCX+2.04,gateX1+4.19]){
+    pipes.push(G.cylinder(.057,.057,d4H,{x,y:.12,z:d4z0-.17}));
+  }
+  for(const y of [3.18,3.28,6.97])pipes.push(G.box(d4w,.04,.04,{x:d4cx,y,z:d4z0-.21}));
+  addPart(ctx,parent,"dorm4-service-pipes",mergeGeos(pipes),M.compStepDark);
+  for(const [i,[x,z,r]] of [[-2.37,173.86,.26],[-3.16,173.54,.17],[1.49,174.85,.24],[1.95,174.71,.18],[10.72,174.66,.31]].entries()){
+    pots.push(G.cylinder(r,.71*r,r*1.57,{x,y:.085,z}));
+    plants.push(organicFoliageGeo(r*1.49,{x,y:.11+2.66*r,z,scaleY:i===1?1.62:1.18,seed:9851+i,detail:2}));
+  }
+  addPart(ctx,parent,"dorm4-pots",mergeGeos(pots),M.woodFrame);
+  addPart(ctx,parent,"dorm4-potted-plants",mergeGeos(plants),M.hedgeBox);
 
   // H) 5 号楼南侧背景建筑（替代旧 south-unmarked-east，保持晴天自然背景完整）
   addPart(ctx, parent, "south-bg-east", G.box(44.0, 18.0, 12.0, {
@@ -1207,7 +1202,7 @@ function buildSouthFlora(ctx, parent, M) {
     { x: -45.0, z: 99.45, baseY: 0.16, h: 9.6,  crownR: 2.6, seed: 9705 },
     { x: -34.0, z: 99.45, baseY: 0.16, h: 9.8,  crownR: 2.6, seed: 9706 },
     { x: -23.5, z: 99.45, baseY: 0.16, h: 9.6,  crownR: 2.5, seed: 9707 },
-    { x: -7.8,  z: 99.45, baseY: 0.16, h: 8.4,  crownR: 2.3, seed: 9708 }, // 校训石旁乔木，彻底不碰窗与屋顶！
+    { x:-8.66,z:101.49,baseY:.25,h:11.85,crownR:2.91,leanX:-.84,leanZ:-2.58,airy:true,seed:9708 },
     // 2) 北侧人行道规整单排行道树（游乐场南沿 4 株 + 东坡井步道北沿 3 株，彻底让开东坡井与球场视线！）
     { x: -85.0, z: 90.4,  baseY: 0.16, h: 10.4, crownR: 3.2, seed: 9719 },
     { x: -75.0, z: 90.4,  baseY: 0.16, h: 10.8, crownR: 3.3, seed: 9720 },
@@ -1217,13 +1212,28 @@ function buildSouthFlora(ctx, parent, M) {
     { x: -15.5, z: 86.5,  baseY: 0.16, h: 11.2, crownR: 3.4, seed: 9710 },
     { x: -5.5,  z: 86.5,  baseY: 0.16, h: 10.8, crownR: 3.3, seed: 9711 },
     { x: 11.5,  z: 88.8,  baseY: 0.16, h: 11.2, crownR: 3.5, seed: 9723 },
-    // 3) 综合楼圆楼北侧与东侧道路浓荫乔木（DJI_0980_f3 实拍！）
-    { x: -1.8,  z: 120.5, h: 11.5, crownR: 4.2, seed: 9712 },
-    { x: 11.8,  z: 122.0, h: 10.8, crownR: 3.9, seed: 9713 },
-    { x: 11.8,  z: 129.0, h: 11.4, crownR: 4.1, seed: 9714 },
-    { x: 11.8,  z: 136.5, h: 11.0, crownR: 3.9, seed: 9715 },
-    { x: 11.5,  z: 156.0, h: 12.0, crownR: 4.3, seed: 9716 },
-    { x: 10.8,  z: 168.5, h: 11.6, crownR: 4.1, seed: 9717 },
+    // 校道西侧的入口树与东侧车棚外树列之间留出圆厅正面视线。
+    {x:-1.96,z:119.57,baseY:.14,h:11.68,crownR:3.9,leanX:.69,leanZ:.34,seed:9712},
+    {x:10.94,z:121.86,baseY:.16,h:9.83,crownR:3.36,leanX:-.86,leanZ:-.47,seed:9713},
+    {x:11.52,z:128.55,baseY:.16,h:11.72,crownR:4.21,leanX:-1.14,leanZ:.75,seed:9714},
+    {x:11.16,z:137.82,baseY:.16,h:10.68,crownR:4.05,leanX:-.61,leanZ:-.54,seed:9715},
+    {x:11.85,z:146.32,baseY:.08,h:12.28,crownR:4.52,leanX:-.96,leanZ:-.48,seed:9718},
+    {x:11.28,z:154.56,baseY:.08,h:11.34,crownR:4.28,leanX:-1.4,leanZ:.56,seed:9716},
+    {x:11.97,z:162.49,baseY:.08,h:12.87,crownR:4.62,leanX:-.28,leanZ:.18,seed:9730},
+    {x:10.84,z:169.45,baseY:.08,h:10.82,crownR:3.64,leanX:-.74,leanZ:.42,seed:9717},
+    {x:15.93,z:170.84,baseY:.08,h:15.57,crownR:3.35,leanX:.87,leanZ:.39,airy:true,seed:9731},
   ];
+  const pits=[],edges=[];
+  for(const {x,z,baseY,seed} of southTrees){
+    if(seed===9708||x< -92.8)continue;
+    const w=seed<9712?1.11:1.38;
+    pits.push(G.box(w,.08,w,{x,y:baseY-.018,z}));
+    for(const side of [-1,1]){
+      edges.push(G.box(.09,.105,w+.18,{x:x+side*(w/2+.045),y:baseY-.01,z}));
+      edges.push(G.box(w,.105,.09,{x,y:baseY-.01,z:z+side*(w/2+.045)}));
+    }
+  }
+  addPart(ctx,parent,"sou-tree-beds",mergeGeos(pits),M.groundGrass);
+  addPart(ctx,parent,"sou-tree-borders",mergeGeos(edges),M.groundCurb);
   buildBroadleafBatch(ctx, parent, "sou-broadleaf", southTrees, M);
 }

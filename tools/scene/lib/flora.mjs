@@ -226,7 +226,26 @@ export function organicFoliageGeo(r, {
   return g;
 }
 
-/** 批量构建独一无二的英雄级大王椰子阵列（合批输出，40 棵仅占 5 个 drawcall！） */
+/** 校门和椰道共用的弯干与树皮采样。 */
+export function photoPalmTrunk({x,z,r,leanX,leanZ,baseY,trunkH,azimuth}) {
+  const trunk = new THREE.CylinderGeometry(1,1,trunkH,18,36,true);
+  const {position,uv} = trunk.attributes;
+  for (let i=0;i<position.count;i++) {
+    const t = uv.getY(i);
+    const rad = r*(1+0.09*Math.sin(t*Math.PI)-0.28*t+0.46*Math.exp(-42*t));
+    const root = Math.sin(uv.getX(i)*Math.PI*12+azimuth)*0.035*Math.exp(-20*t);
+    position.setXYZ(i,x+leanX*t*t+(rad+root)*position.getX(i), baseY+t*trunkH,
+      z+leanZ*t*t+(rad+root)*position.getZ(i));
+    // 原图树干左缘随高度向右倾斜。底部保留深色苔斑，树冠下重复取浅色树皮。
+    const v = t < 0.36 ? 0.94 - t*2 : 0.22-0.16*Math.abs(Math.sin((t-0.36)*14));
+    const u0 = Math.max(0.06,0.77-v*1.26);
+    const u1 = Math.min(0.97,1.48-v*0.7);
+    uv.setXY(i,u0+(u1-u0)*Math.abs(Math.sin(uv.getX(i)*Math.PI*2+azimuth)),v);
+  }
+  trunk.computeVertexNormals();
+  return trunk;
+}
+
 export function buildRoyalPalmBatch(ctx, parent, namePrefix, palms, M) {
   const trunkGeos = [];
   const shaftGeos = [];
@@ -243,7 +262,9 @@ export function buildRoyalPalmBatch(ctx, parent, namePrefix, palms, M) {
     const trunkH = Math.max(4.0, h - shaftH - 1.5);
     const segs = 5;
 
-    for (let i = 0; i < segs; i++) {
+    if (p.photoBark) {
+      trunkGeos.push(photoPalmTrunk({x,z,r,leanX,leanZ,baseY,trunkH,azimuth:seed*2.4}));
+    } else for (let i = 0; i < segs; i++) {
       const t0 = i / segs, t1 = (i + 1) / segs;
       const yA = baseY + t0 * trunkH, yB = baseY + t1 * trunkH;
       const radAt = (t) => {
@@ -269,16 +290,17 @@ export function buildRoyalPalmBatch(ctx, parent, namePrefix, palms, M) {
     const span = 2.95 + rng() * 0.65;
 
     for (let f = 0; f < frondCount; f++) {
-      const tier = f < 5 ? 0 : f < 13 ? 1 : 2;
+      const tier = p.hangingFronds ? f%3 : f < 5 ? 0 : f < 13 ? 1 : 2;
       const angle = (f / frondCount) * Math.PI * 2 + rng() * 0.30;
       const ux = Math.cos(angle), uz = Math.sin(angle);
       const wx = -uz, wz = ux;
       const bkt = frondBuckets[(f + Math.floor(rng() * 2)) % 3];
-      const fLen = span * (tier === 0 ? 0.68 : tier === 1 ? 1.0 : 0.92) * (0.88 + rng() * 0.24);
+      const reach = p.hangingFronds ? [0.61,0.76,0.51][tier] : [0.68,1,0.92][tier];
+      const fLen = span * reach * (0.88 + rng() * 0.24);
       const archH = tier === 0 ? 1.75 : tier === 1 ? 0.82 : 0.18;
-      const droop = tier === 0 ? 0.42 : tier === 1 ? 1.75 : 2.65;
+      const droop = p.hangingFronds ? [0.58,2.37,3.53][tier] : [0.42,1.75,2.65][tier];
 
-      const pairs = 7;
+      const pairs = p.hangingFronds ? 18 : 7;
       for (let k = 0; k < pairs; k++) {
         const t = 0.08 + 0.88 * (k / (pairs - 1));
         const rr = t * fLen;
@@ -334,6 +356,7 @@ export function buildBroadleafBatch(ctx, parent, namePrefix, trees, M) {
     const topX = x + leanX + (rng() - 0.5) * 0.45;
     const topZ = z + leanZ + (rng() - 0.5) * 0.45;
     const crownCenter = [topX, baseY + h * 0.62, topZ];
+    const starts = [leafL.length,leafM.length,leafD.length];
 
     barkGeos.push(G.tube([
       [x, baseY, z],
@@ -387,6 +410,24 @@ export function buildBroadleafBatch(ctx, parent, namePrefix, trees, M) {
         { cards: airy ? 4 : 5, rng, crownCenter, cardScale: 1.58 },
       );
       (k % 2 === 0 ? leafL : leafM).push(geo);
+    }
+    // Fit one ellipsoid across all three material buckets, never per spray.
+    const crown = [leafL,leafM,leafD].flatMap((bucket,i)=>bucket.slice(starts[i]));
+    const bounds = new THREE.Box3();
+    for(const g of crown){
+      g.computeBoundingBox();
+      bounds.union(g.boundingBox);
+    }
+    const center=bounds.getCenter(new THREE.Vector3());
+    const size=bounds.getSize(new THREE.Vector3()).clampScalar(0.1, Infinity);
+    const radiiSq=size.multiply(size);
+    const n=new THREE.Vector3();
+    for(const g of crown){
+      const {position,normal}=g.attributes;
+      for(let i=0;i<position.count;i++){
+        n.fromBufferAttribute(position,i).sub(center).divide(radiiSq).normalize();
+        normal.setXYZ(i,n.x,n.y,n.z);
+      }
     }
   }
 

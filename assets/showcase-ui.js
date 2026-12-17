@@ -20,6 +20,7 @@
     download: '<path d="M12 4v11m0 0-4-4m4 4 4-4M4 19h16"/>',
     check: '<path d="m5 12.5 4.2 4.2L19 7"/>',
     walk: '<circle cx="13.5" cy="4.5" r="2"/><path d="M9.5 21.5 11.5 15l3 2.5 1 4M7 13.5l2.2-4.5 4.3-.8 2.3 4.3 3.2.8M12 8.5l-1.3 6.5-4.7 3.5"/>',
+    jump: '<path d="M12 19V6M7 11l5-5 5 5"/><path d="M5 21h14"/>',
     bolt: '<path d="M13 2 4.5 13H11l-1 9 8.5-11H12Z"/>',
     chevUp: '<path d="m6 14 6-6 6 6"/>',
     chevDoubleUp: '<path d="m6 17 6-6 6 6M6 11l6-6 6 6"/>',
@@ -132,7 +133,7 @@
             <button id="radar-expand" class="radar-expand" title="展开校园总览图 (M)" aria-label="展开校园总览图">${icon("mapExpand")}</button>
           </div>
           <div class="radar-orbs" role="group" aria-label="视角、光影与设置">
-            <button class="orb-btn" id="btn-walk" title="进入走路模式（地面第一人称漫步）" aria-label="切换走路模式" aria-pressed="false">
+            <button class="orb-btn" id="btn-walk" title="进入第三人称漫步（校园学生视角）" aria-label="切换第三人称漫步" aria-pressed="false">
               <span class="orb-ic">${icon("walk")}</span>
             </button>
             <button class="orb-btn" id="btn-time" title="切换暮色黄昏 / 午后晴空" aria-label="切换光影天气">
@@ -148,7 +149,7 @@
         <!-- Lightweight Settings Popover -->
         <div class="settings-pop" id="settings-pop" hidden role="menu" aria-label="校园漫游设置">
           <label class="pop-switch" role="menuitemcheckbox" aria-checked="false">
-            <span class="pop-item-left">${icon("walk")}<span>走路模式</span></span>
+            <span class="pop-item-left">${icon("walk")}<span>第三人称漫步</span></span>
             <input type="checkbox" id="toggle-walk" />
             <span class="pop-track" aria-hidden="true"><i></i></span>
           </label>
@@ -175,7 +176,7 @@
           <button class="pop-item" id="btn-fullscreen" role="menuitem">
             <span class="pop-item-left"><span class="fs-ic">${icon("expand")}</span><span id="fs-lbl">全屏浏览</span></span>
           </button>
-          <div class="pop-hint">WASD 飞行/漫步 · Shift 加速 · 空格/Q 升降 · 拖动转视角</div>
+          <div class="pop-hint">空中：WASD 飞行 · 空格/Q 升降 ｜ 漫步：WASD 行走 · Shift 加速 · 空格跳跃</div>
         </div>
       </aside>
 
@@ -201,9 +202,9 @@
         </footer>
       </section>
 
-      <!-- Mobile Drone-Style Dual Virtual Joysticks + Altitude Throttle -->
-      <div class="drone-sticks" id="drone-sticks" aria-label="无人机飞控摇杆">
-        <div class="stick-wrap left" id="stick-move" role="application" aria-label="左摇杆：定高前后左右飞行">
+      <!-- Mobile Minecraft-Spectator Free-Flight: left stick flies along gaze, drag scene to look, right buttons ascend/descend -->
+      <div class="drone-sticks spectator-controls" id="drone-sticks" aria-label="旁观飞行控制">
+        <div class="stick-wrap left" id="stick-move" role="application" aria-label="左摇杆：朝视线方向飞行，左右平移">
           <div class="stick-base">
             <span class="stick-dir n"></span>
             <span class="stick-dir s"></span>
@@ -211,26 +212,20 @@
             <span class="stick-dir e"></span>
             <div class="stick-knob" id="knob-move"></div>
           </div>
-          <span class="stick-caption">飞行</span>
+          <span class="stick-caption">朝视线飞行</span>
         </div>
 
-        <div class="drone-alt-ctrl" id="drone-alt-ctrl" role="group" aria-label="无人机高度升降">
-          <button class="alt-btn" id="btn-alt-up" aria-label="长按爬升">▲</button>
+        <div class="spectator-alt" id="drone-alt-ctrl" role="group" aria-label="上升与下降">
+          <button class="alt-btn" id="btn-alt-up" type="button" aria-label="上升">${icon("chevUp")}</button>
           <span class="alt-readout" id="drone-alt">195m</span>
-          <button class="alt-btn" id="btn-alt-down" aria-label="长按下降">▼</button>
-        </div>
-
-        <div class="stick-wrap right" id="stick-look" role="application" aria-label="右摇杆：原地转向与云台俯仰">
-          <div class="stick-base">
-            <span class="stick-arc"></span>
-            <div class="stick-knob" id="knob-look"></div>
-          </div>
-          <span class="stick-caption">机头 · 云台</span>
+          <button class="alt-btn" id="btn-alt-down" type="button" aria-label="下降">${icon("chevDown")}</button>
+          <span class="alt-caption">升降</span>
         </div>
       </div>
+      <div class="spectator-hint" id="spectator-hint" aria-hidden="true">拖动画面环顾 · 摇杆朝视线飞行 · 升降键调高度</div>
 
       <!-- Mobile Minecraft-Style Cross D-Pad for Walk Mode (Bottom-Left; double-tap Forward to Sprint!) -->
-      <div class="walk-pad" id="walk-pad" role="application" aria-label="步行方向键，双击前进键加速">
+      <div class="walk-pad" id="walk-pad" role="application" aria-label="步行方向键，双击前进键加速，右侧按钮跳跃">
         <div class="wp-grid" id="wp-grid">
           <div class="wp-key fwd" id="wp-fwd" aria-label="前进（双击加速）">
             <span class="wp-ic normal">${icon("chevUp")}</span>
@@ -242,6 +237,12 @@
           <div class="wp-key back" id="wp-back" aria-label="后退">${icon("chevDown")}</div>
         </div>
       </div>
+
+      <!-- Mobile Minecraft-Style Jump Button -->
+      <button class="walk-jump" id="walk-jump" type="button" aria-label="跳跃">
+        <span class="wj-ic">${icon("jump")}</span>
+        <span class="wj-label">跳跃</span>
+      </button>
 
       <!-- Open-World Radar Scan & Blueprint Loader -->
       <div class="loader" id="loader" aria-live="polite">
@@ -724,6 +725,7 @@
   }
 
   function finishLoaderTransition() {
+    document.body.classList.add("scene-ready");
     setProgress("", 1, 9, "", { stage: "build", pct: 1 });
     loaderState.targetOverall = 1;
     loaderState.displayOverall = 1;
@@ -1095,13 +1097,16 @@
     setSettingsOpen(false);
     if (next) stopTour(false);
     world.setMode(next ? "walk" : "orbit");
+    if (world.setJumpInput) world.setJumpInput(false);
+    const jumpBtnEl = $("#walk-jump");
+    if (jumpBtnEl) jumpBtnEl.classList.remove("pressed");
     document.body.classList.toggle("is-walking", next);
     if (!next) document.body.classList.remove("is-sprinting");
     const walkOrb = $("#btn-walk");
     if (walkOrb) {
       walkOrb.classList.toggle("active", next);
       walkOrb.setAttribute("aria-pressed", String(next));
-      walkOrb.title = next ? "退出走路模式（返回空中视角）" : "进入走路模式（地面第一人称漫步）";
+      walkOrb.title = next ? "退出第三人称漫步（返回空中视角）" : "进入第三人称漫步（校园学生视角）";
     }
     const walkToggle = $("#toggle-walk");
     if (walkToggle) {
@@ -1114,8 +1119,8 @@
       toast(
         next
           ? isTouch
-            ? "已进入走路模式 · 双击前进键加速，划动屏幕环顾"
-            : "已进入走路模式 · WASD 漫步，Shift 加速，拖动环顾"
+            ? "已进入第三人称漫步 · 方向键移动，点跳跃键起跳，划动屏幕环顾"
+            : "已进入第三人称漫步 · WASD 移动，Shift 加速，空格跳跃，拖动环顾"
           : "已返回空中视角"
       );
     }
@@ -1571,12 +1576,10 @@
       stopTour(false);
     }, { passive: true });
 
-    // Bind drone dual joysticks + vertical altitude throttle
+    // Minecraft-spectator free-flight controls: single left joystick flies along the gaze;
+    // looking is done by dragging the scene elsewhere; right-side buttons ascend / descend.
     const resetMove = bindJoystick($("#stick-move"), $("#knob-move"), (x, y) => {
       world && world.setMoveStick && world.setMoveStick(x, y);
-    });
-    const resetLook = bindJoystick($("#stick-look"), $("#knob-look"), (x, y) => {
-      world && world.setLookStick && world.setLookStick(x, y);
     });
     const bindAltHold = (btnEl, dir) => {
       if (!btnEl) return () => {};
@@ -1604,9 +1607,38 @@
     const stopUp = bindAltHold($("#btn-alt-up"), 1);
     const stopDown = bindAltHold($("#btn-alt-down"), -1);
 
-    // Enable unified First-Person Free-Fly mode on both Desktop and Mobile in the showcase!
+    // Enable Minecraft-spectator free-flight on mobile + first-person free-fly on desktop in the showcase!
     // (edit.html keeps OrbitControls untouched for TransformControls compatibility.)
     world && world.setDroneMode && world.setDroneMode(true);
+
+    // Bind Minecraft-style mobile jump button (hold to auto-hop on landing, like holding Space)
+    const jumpBtn = $("#walk-jump");
+    let jumpPointerId = null;
+    function setWalkJumpHeld(held) {
+      jumpBtn && jumpBtn.classList.toggle("pressed", !!held);
+      world && world.setJumpInput && world.setJumpInput(!!held);
+    }
+    function endWalkJump(e) {
+      if (jumpPointerId === null) return;
+      if (e && e.pointerId !== jumpPointerId) return;
+      jumpPointerId = null;
+      setWalkJumpHeld(false);
+    }
+    if (jumpBtn) {
+      jumpBtn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        stopTour(false);
+        dismissKeyHint();
+        if (jumpPointerId !== null) return;
+        jumpPointerId = e.pointerId;
+        try { jumpBtn.setPointerCapture(e.pointerId); } catch (_) {}
+        setWalkJumpHeld(true);
+      });
+      jumpBtn.addEventListener("pointerup", endWalkJump);
+      jumpBtn.addEventListener("pointercancel", endWalkJump);
+      jumpBtn.addEventListener("lostpointercapture", endWalkJump);
+    }
 
     // Bind Mobile Minecraft-Style Cross D-Pad (supports diagonal thumb slide + double-tap Forward to Sprint!)
     const walkGrid = $("#wp-grid");
@@ -1689,10 +1721,10 @@
 
     const stopAllMotion = () => {
       resetMove();
-      resetLook();
       stopUp();
       stopDown();
       resetWalkPad();
+      setWalkJumpHeld(false);
       world && world.stopMovement && world.stopMovement();
     };
     window.addEventListener("blur", stopAllMotion);
@@ -1744,6 +1776,12 @@
             }
           : {}
       );
+
+      // Load the third-person student avatar (falls back silently if the asset is missing)
+      if (world.loadStudentModel) {
+        setProgress("正在准备学生角色", 0.99, 8, "");
+        await world.loadStudentModel(assetUrl("/models/student.glb"));
+      }
 
       // Apply initial label state (default ON with sleek decluttered pins)
       world.setLabels(labelsVisible);
