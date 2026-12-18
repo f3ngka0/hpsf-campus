@@ -4330,11 +4330,15 @@ function __colIsVeg(mat,name){if(__COL_GROUND.test(mat))return false;return __CO
 const __COL_PASS=/^barrier-[ns]-(?:arm|red-\d+)-mesh/;
 // 围栏、栏杆、扶手、女儿墙、矮墙、石栏与桥栏：不登记可站立顶面，脚底所在的地面低于其顶面时一律作为障碍阻挡，
 // 因此不能踩上栏杆顶、不能在跳跃/下落途中穿过，落地后也不会被卡在栏杆内部。
-const __COL_BARRIER=/^(?!.*(?:window|trail))(?:.*(?:rail|fence|balustrade|grille|parapet|low-wall|wall-cap).*|bridge-[a-z-]+-(?:wall|panel).*|dp-bridge-panels?.*|shore-(?:mosaic-)?piers?.*|shore-pier-caps.*|shore-coping.*|lotus-south-.*)$/i;
+const __COL_BARRIER=/^(?!.*(?:window|trail))(?:.*(?:rail|fence|balustrade|grille|parapet|low-wall|wall-cap).*|bridge-[a-z-]+-(?:wall|panel).*|dp-bridge-panels?.*|shore-(?:mosaic-)?piers?.*|shore-pier-caps.*|shore-coping.*|lotus-south-.*|porch-steel)$/i;
+// 花池、树池/树圈、花盆、石缸等抬高的种植槽：沿口与土壤都不登记可行走面，顶面同样按障碍处理，
+// 整体（含内部土壤）不可踩踏、不可翻越，也不会被选作行走出生点或落点。
+const __COL_BED=/planter|play-tree-(?:rings|soil)|flower-soil|flower-pots|(?:^|-)pots?(?:-|$)|court-bed|hex-bed|bamboo-(?:soil|bed)|^soil-mesh|equip-basins/i;
+const __COL_BEDMAT=/^ec-planter-(?:maroon|rim)$|^cen-pot-terra$|^soil-tb-bed$|^ave-stone-urn$/;
 const __COL={fc:null,wc:null,fd:null,wd:null,fe:null,fx:null,we:null,wx:null,nf:0,nw:0,nef:0,new:0,tris:0};
 function __colGrowF(a,need){if(a.length>=need)return a;let n=a.length;while(n<need)n*=2;const b=new Float32Array(n);b.set(a);return b;}
 function __colGrowI(a,need){if(a.length>=need)return a;let n=a.length;while(n<need)n*=2;const b=new Int32Array(n);b.set(a);return b;}
-function __colAddMesh(F,z,wn){
+function __colAddMesh(F,z,wn,wp){
   if(!__COL.fc){
     __COL.fc=new Int32Array(__COL_CX*__COL_CZ).fill(-1);
     __COL.wc=new Int32Array(__COL_CX*__COL_CZ).fill(-1);
@@ -4344,7 +4348,8 @@ function __colAddMesh(F,z,wn){
   }
   if(__COL_PASS.test(wn||""))return;
   const mat=F.material&&F.material.name||"";
-  if(__colIsVeg(mat,wn))return;
+  const __colBed=__COL_BED.test(wn||"")||__COL_BED.test(wp||"")||__COL_BEDMAT.test(mat);
+  if(__colIsVeg(mat,__colBed?"":wn))return;
   const __colBar=__COL_BARRIER.test(wn||"");
   const pos=z.attributes&&z.attributes.position;if(!pos)return;
   const pa=pos.array,idx=z.index&&z.index.array,n=idx?idx.length:pa.length/3;
@@ -4367,7 +4372,7 @@ function __colAddMesh(F,z,wn){
     let xmin=ax,xmax=ax;if(bx<xmin)xmin=bx;else if(bx>xmax)xmax=bx;if(cx<xmin)xmin=cx;else if(cx>xmax)xmax=cx;
     let zmin=az,zmax=az;if(bz<zmin)zmin=bz;else if(bz>zmax)zmax=bz;if(cz<zmin)zmin=cz;else if(cz>zmax)zmax=cz;
     if(xmax<-300||xmin>190||zmax<-242||zmin>240)continue;
-    if(nyn>=.42){
+    if(nyn>=.42&&!__colBed){
       if(__colBar)continue; // 围栏/栏杆顶面不作为可站立面
       const dx=bx-ax,dz=bz-az,ex=cx-ax,ez=cz-az,det=dx*ez-dz*ex;
       if(Math.abs(det)<1e-9)continue;
@@ -4388,7 +4393,7 @@ function __colAddMesh(F,z,wn){
     }else{
       if((nw+1)*8>wd.length){C.wd=wd=__colGrowF(wd,wd.length*2);}
       const t=nw*8;
-      wd[t]=ax;wd[t+1]=az;wd[t+2]=bx;wd[t+3]=bz;wd[t+4]=cx;wd[t+5]=cz;wd[t+6]=ymin;wd[t+7]=__colBar?ymax+1000:ymax;
+      wd[t]=ax;wd[t+1]=az;wd[t+2]=bx;wd[t+3]=bz;wd[t+4]=cx;wd[t+5]=cz;wd[t+6]=ymin;wd[t+7]=__colBar||__colBed?ymax+1000:ymax;
       let gx0=Math.floor((xmin-__COL_PAD-X0)*IC),gx1=Math.floor((xmax+__COL_PAD-X0)*IC);
       let gz0=Math.floor((zmin-__COL_PAD-Z0)*IC),gz1=Math.floor((zmax+__COL_PAD-Z0)*IC);
       if(gx0<0)gx0=0;if(gz0<0)gz0=0;if(gx1>=CX)gx1=CX-1;if(gz1>=CZ)gz1=CZ-1;
@@ -4733,7 +4738,7 @@ A.scene.traverse(F=>{
   const z=__dequantWorld(F.geometry,F.matrixWorld);
   const wn=F.name,wp=F.parent?.name;
   if(crowns.collect(F,z))return;
-  if(lakeWaterMesh.test(F.name)||lakeWaterMesh.test(F.parent?.name)){indexWaterFloor(e,z);}else{__colAddMesh(F,z,wn);if([shoreWalkMesh,academicWalkMesh,dormWalkMesh,southWalkMesh,northWalkMesh].some(r=>r.test(wn)||r.test(wp)))indexShoreFloor(e,z);}
+  if(lakeWaterMesh.test(F.name)||lakeWaterMesh.test(F.parent?.name)){indexWaterFloor(e,z);}else{__colAddMesh(F,z,wn,wp);if([shoreWalkMesh,academicWalkMesh,dormWalkMesh,southWalkMesh,northWalkMesh].some(r=>r.test(wn)||r.test(wp)))indexShoreFloor(e,z);}
   z.computeBoundingBox();const bb=z.boundingBox;
   const cx=bb?(bb.min.x+bb.max.x)*.5:0,cz=bb?(bb.min.z+bb.max.z)*.5:0;
   const span=bb?Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z):0;
