@@ -4315,18 +4315,22 @@ function overLakeWater(x,z,data){
 // 各片区模型多次重建后，data/campus.js 里的 collisionFootprints / walkSurfaces 已大面积过期，
 // 这里在加载模型时直接读取渲染网格（每块网格经 __dequantWorld 转为世界坐标）：
 //   · 朝上的地面类三角形（地面、平台、台阶、坡道、长凳等）登记为可行走面，查询时取“脚底+抬脚高度”以下的最高者；
-//   · 竖直/陡峭的墙面三角形登记为障碍，在（抬脚高度, 头顶高度）区间内按 0.2m 安全距离阻挡；
+//   · 竖直/陡峭的墙面三角形登记为障碍，在（抬脚高度, 头顶高度）区间内按 0.3m 安全距离阻挡；
+//   · 围栏、栏杆、扶手、女儿墙、矮墙与桥栏等只登记侧面障碍（不登记顶面、不能踩上或翻越），脚底所在的地面低于其顶面时始终阻挡；
 //   · 顶面落在该区间内的实体（矮桌、花池沿、灌木球等）按柱体阻挡；
 //   · 可行走面低于水面（渲染湖面或被水面包围处）时禁止进入；湖心岛、堤道与桥面高于湖面，不受影响。
 // 旧的数据驱动实现更名为 __toDataOld / __noDataOld，仅在网格无结果时供相机、无人机等回退使用。
 const __COL_X0=-302,__COL_Z0=-244,__COL_CX=246,__COL_CZ=242,__COL_CS=2;
-const __COL_PAD=.2,__COL_CRACK=.12,__COL_STEPUP=.55,__COL_HEAD=1.8,__COL_YLO=-3.2,__COL_YHI=6;
+const __COL_PAD=.3,__COL_CRACK=.12,__COL_STEPUP=.55,__COL_HEAD=1.8,__COL_YLO=-3.2,__COL_YHI=6;
 const __COL_GROUND=/^(?:ground-|paving$|concrete$|avenue-yellow$|east-red-brick-pavers$|eg-entry-asphalt$|cen-white-verttile$|soil(?:-|$)|ave-soil$|cen-pit-soil$|grove-earth$|grove-grass$|garden-grass$|ne-grass$|ntd-grass$|zl-grass$|spt-track-grass$|grass-block-white$|dp-grass-block-stone$)/;
 const __COL_VEGMAT=/leaf|frond|foliage|flower|blossom|blush|hedge|shrub|bush|cycad|trunk|bark|palm|flora|reed|lotus|shoot|twig|branch|fern|ivy|moss|topiary|bamboo|rhapis|grass|root|areca|pine|sago|spray|^canopy-|groundcover/;
-const __COL_VEGNAME=/frond|trunk|royal-|leaves|greenery|foliage|hedge|shrub|bush|palm|bamboo|lotus|topiary|root-flare|tree-roots|south-root|cycad|sago|pine-leaf|pine-bark|blush|fern|reed|pine-branches|tree-bark/;
+const __COL_VEGNAME=/frond|trunk|royal-|leaves|greenery|foliage|hedge|shrub|bush|palm|bamboo|lotus-(?:leaf|leaves|stem|stems|petal|petals|bud|buds|center|centers|pad|pads)|topiary|root-flare|tree-roots|south-root|cycad|sago|pine-leaf|pine-bark|blush|fern|reed|pine-branches|tree-bark/;
 function __colIsVeg(mat,name){if(__COL_GROUND.test(mat))return false;return __COL_VEGMAT.test(mat)||__COL_VEGNAME.test(name||"");}
 // 校门道闸横杆已落下，但行人本就从两杆端头之间穿过；若按实体阻挡会把整个校门封死，故横杆与反光条不参与碰撞（闸机箱体仍阻挡）。
 const __COL_PASS=/^barrier-[ns]-(?:arm|red-\d+)-mesh/;
+// 围栏、栏杆、扶手、女儿墙、矮墙、石栏与桥栏：不登记可站立顶面，脚底所在的地面低于其顶面时一律作为障碍阻挡，
+// 因此不能踩上栏杆顶、不能在跳跃/下落途中穿过，落地后也不会被卡在栏杆内部。
+const __COL_BARRIER=/^(?!.*(?:window|trail))(?:.*(?:rail|fence|balustrade|grille|parapet|low-wall|wall-cap).*|bridge-[a-z-]+-(?:wall|panel).*|dp-bridge-panels?.*|shore-(?:mosaic-)?piers?.*|shore-pier-caps.*|shore-coping.*|lotus-south-.*)$/i;
 const __COL={fc:null,wc:null,fd:null,wd:null,fe:null,fx:null,we:null,wx:null,nf:0,nw:0,nef:0,new:0,tris:0};
 function __colGrowF(a,need){if(a.length>=need)return a;let n=a.length;while(n<need)n*=2;const b=new Float32Array(n);b.set(a);return b;}
 function __colGrowI(a,need){if(a.length>=need)return a;let n=a.length;while(n<need)n*=2;const b=new Int32Array(n);b.set(a);return b;}
@@ -4341,6 +4345,7 @@ function __colAddMesh(F,z,wn){
   if(__COL_PASS.test(wn||""))return;
   const mat=F.material&&F.material.name||"";
   if(__colIsVeg(mat,wn))return;
+  const __colBar=__COL_BARRIER.test(wn||"");
   const pos=z.attributes&&z.attributes.position;if(!pos)return;
   const pa=pos.array,idx=z.index&&z.index.array,n=idx?idx.length:pa.length/3;
   if(n<3)return;
@@ -4363,6 +4368,7 @@ function __colAddMesh(F,z,wn){
     let zmin=az,zmax=az;if(bz<zmin)zmin=bz;else if(bz>zmax)zmax=bz;if(cz<zmin)zmin=cz;else if(cz>zmax)zmax=cz;
     if(xmax<-300||xmin>190||zmax<-242||zmin>240)continue;
     if(nyn>=.42){
+      if(__colBar)continue; // 围栏/栏杆顶面不作为可站立面
       const dx=bx-ax,dz=bz-az,ex=cx-ax,ez=cz-az,det=dx*ez-dz*ex;
       if(Math.abs(det)<1e-9)continue;
       if((nf+1)*9>fd.length){C.fd=fd=__colGrowF(fd,fd.length*2);}
@@ -4382,7 +4388,7 @@ function __colAddMesh(F,z,wn){
     }else{
       if((nw+1)*8>wd.length){C.wd=wd=__colGrowF(wd,wd.length*2);}
       const t=nw*8;
-      wd[t]=ax;wd[t+1]=az;wd[t+2]=bx;wd[t+3]=bz;wd[t+4]=cx;wd[t+5]=cz;wd[t+6]=ymin;wd[t+7]=ymax;
+      wd[t]=ax;wd[t+1]=az;wd[t+2]=bx;wd[t+3]=bz;wd[t+4]=cx;wd[t+5]=cz;wd[t+6]=ymin;wd[t+7]=__colBar?ymax+1000:ymax;
       let gx0=Math.floor((xmin-__COL_PAD-X0)*IC),gx1=Math.floor((xmax+__COL_PAD-X0)*IC);
       let gz0=Math.floor((zmin-__COL_PAD-Z0)*IC),gz1=Math.floor((zmax+__COL_PAD-Z0)*IC);
       if(gx0<0)gx0=0;if(gz0<0)gz0=0;if(gx1>=CX)gx1=CX-1;if(gz1>=CZ)gz1=CZ-1;
@@ -4469,9 +4475,20 @@ function __colBlocked(x,z,yr,step){
     }
   }
   const wd=C.wd,we=C.we,wx=C.wx,p2=__COL_PAD*__COL_PAD;
+  let gy;
   for(let e=C.wc[cell];e!==-1;e=wx[e]){
     const t=we[e]*8;
-    if(wd[t+7]<=lo||wd[t+6]>=hi)continue;
+    let ym=wd[t+7];
+    if(ym>500){
+      // 围栏/栏杆类障碍：只要脚下地面低于其顶面（+3cm）就阻挡，与抬脚高度、跳跃高度无关。
+      ym-=1000;
+      if(wd[t+6]>=hi)continue;
+      if(__colTriD2(x,z,wd[t],wd[t+1],wd[t+2],wd[t+3],wd[t+4],wd[t+5])>=p2)continue;
+      if(gy===void 0){gy=__colFloorY(x,z,yr+.03);if(gy===void 0)gy=yr;}
+      if(ym>gy+.03)return true;
+      continue;
+    }
+    if(ym<=lo||wd[t+6]>=hi)continue;
     if(__colTriD2(x,z,wd[t],wd[t+1],wd[t+2],wd[t+3],wd[t+4],wd[t+5])<p2)return true;
   }
   return false;
@@ -4503,6 +4520,28 @@ function __walkStand(x,z,t,yr,step){
   if(__colIsWater(x,z,f,t))return;
   if(__colBlocked(x,z,yr,step))return;
   return f;
+}
+// 行走出生/传送点校验：必须是可站立的实体地面（非水面、不在栏杆或障碍内），否则在附近螺旋搜索最近的安全落点。
+function __walkSafe(x,z,t){
+  const f=__colFloorY(x,z,3);
+  if(f===void 0||f>2.2)return;
+  if(__colIsWater(x,z,f,t))return;
+  if(__colBlocked(x,z,f-.02,__COL_STEPUP))return;
+  if(__colBlocked(x,z,f-.02,.06))return;
+  return f;
+}
+function __walkSettle(x,z,t){
+  let f=__walkSafe(x,z,t);
+  if(f!==void 0)return[x,z,f];
+  for(let r=1;r<=60;r+=1){
+    const n=Math.max(8,Math.round(r*8));
+    for(let k=0;k<n;k++){
+      const a=k*Math.PI*2/n,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;
+      f=__walkSafe(px,pz,t);
+      if(f!==void 0)return[px,pz,f];
+    }
+  }
+  return;
 }
 function to(i,e,t,yr){
   const[n,s,r,o]=t.bounds;if(i<n||i>r||e<s||e>o)return!0;
@@ -5202,9 +5241,11 @@ function __declutterPins(force){
   }
 }const v=new Set;let O=0,W=0,Q=0,V=0,Te=0,ae=0,be=0,_e=!1,ie=!0,he=1,Pe=n.keyboard!==!1;function we(){O&&(cancelAnimationFrame(O),O=0),W&&(clearTimeout(W),W=0)}function te(){if(We||document.hidden||O||W)return;const F=1e3/(_e?30:60),z=Math.max(0,F-(performance.now()-V)-8);z>1?W=setTimeout(()=>{W=0,!We&&!document.hidden&&(O=requestAnimationFrame(ar))},z):O=requestAnimationFrame(ar)}function He(){const F=v.size>0;v.clear(),F&&te()}function P(){const{width:F,height:z}=i.getBoundingClientRect();F<=0||z<=0||(o.setSize(F,z),c.setSize(F,z),a.aspect=F/z,__baseFov=F<600?55:43,a.fov=__baseFov+(__isSprinting&&R==="walk"?7:0),a.updateProjectionMatrix(),te())}function se(){o.setPixelRatio(_e?1:Math.min(window.devicePixelRatio||1,ie?1.7:1)),o.shadowMap.enabled=!_e&&ie,P()}function ce(){document.hidden?(we(),Te=0,He()):(Te=0,te())}l.addEventListener("change",te);const ye=new ResizeObserver(P);ye.observe(i),P();function ne(F,z,ee=1.35){De={start:performance.now(),duration:ee*1e3,from:a.position.clone(),to:new L(...F),oldTarget:l.target.clone(),target:new L(...z)},te()}function K(F){if(!F){lt=null;Ze.forEach(ue=>ue.element.classList.remove("selected"));__declutterPins(!0);return}lt=e.spots.find(ue=>ue.id===F)||lt;if(!lt)return;Ze.forEach(ue=>ue.element.classList.toggle("selected",ue.userData.spotId===lt.id));if(R==="walk"){Ee(lt);return}const[z,ee]=lt.position,de=e.buildings.find(ue=>ue.id===F),Me=Math.max(de.width,de.depth)*.9+23;const toPos=[z+Me*.65,Math.max(26,de.floors*3.5+Me*.72),ee+Me*.9],lookAt=[z,de.floors*1.4,ee];if(__droneMode){__flyDroneTo(toPos,lookAt,1.25);}else{ne(toPos,lookAt);__setPinsMoving(!0);}}function Ee(F){
     const sp=F||lt||e.spots[0];
-    const[z,ee]=Ax(sp.walk,e);
+    let[z,ee]=Ax(sp.walk,e);
+    const __ws=__walkSettle(z,ee,e)||[z,ee,no(z,ee,e)];
+    z=__ws[0];ee=__ws[1];
     __walkPos.x=z;__walkPos.z=ee;
-    __walkY=no(z,ee,e);__walkVy=0;__walkGrounded=!0;__walkAirTime=0;__walkJumpHeld=!1;
+    __walkY=__ws[2];__walkVy=0;__walkGrounded=!0;__walkAirTime=0;__walkJumpHeld=!1;
     __walkVel.x=0;__walkVel.z=0;__walkBob=0;__isSprinting=!1;__wDoubleSprint=!1;
     const de=sp.position[0]-z,Me=sp.position[1]-ee;
     me=Math.atan2(-de,-Me);st=-.14;__avatarYaw=me;__avatarYawTarget=me;__walkCamDist=4.8;
@@ -5224,9 +5265,12 @@ function __declutterPins(force){
       if(lt){
         Ee(lt);
       }else if(a.position.y<95&&a.position.x>-260&&a.position.x<190&&a.position.z>-190&&a.position.z<180){
-        const[wx,wz]=Ax([a.position.x,a.position.z],e);
+        let[wx,wz]=Ax([a.position.x,a.position.z],e);
+        let __ws=__walkSettle(wx,wz,e);
+        if(!__ws){const[qx,qz]=Ax(e.spots[0].walk,e);__ws=[qx,qz,no(qx,qz,e)];}
+        wx=__ws[0];wz=__ws[1];
         __walkPos.x=wx;__walkPos.z=wz;
-        __walkY=no(wx,wz,e);__walkVel.x=0;__walkVel.z=0;__walkBob=0;__isSprinting=!1;__wDoubleSprint=!1;
+        __walkY=__ws[2];__walkVel.x=0;__walkVel.z=0;__walkBob=0;__isSprinting=!1;__wDoubleSprint=!1;
         me=__droneMode?__droneYaw:l.getAzimuthalAngle();st=-.14;
         __avatarYaw=me;__avatarYawTarget=me;__walkCamDist=4.8;__avatarPoseSnap=null;__avatarState="";
         __setAvatarVisible(!0);
@@ -5387,6 +5431,11 @@ a.rotation.order="YXZ";
     const dy=gndY-__walkY;
     if(dy<-WALK_STEP_UP){__walkGrounded=!1;__walkVy=0;__walkAirTime=0;Ne=!0;}
     else if(Math.abs(dy)>.0005){__walkY=gndY;Ne=!0;}
+  }
+  // 安全兜底：若因异常状态落在低于水面的地面上，立即送回最近的安全落点。
+  if(__walkGrounded&&__colIsWater(__walkPos.x,__walkPos.z,__walkY+.02,e)){
+    const __ws=__walkSettle(__walkPos.x,__walkPos.z,e);
+    if(__ws){__walkPos.x=__ws[0];__walkPos.z=__ws[1];__walkY=__ws[2];__walkVel.x=0;__walkVel.z=0;}
   }
   const speedNow=Math.hypot(__walkVel.x,__walkVel.z);
   const movingAnim=moving&&speedNow>.25;
