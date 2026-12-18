@@ -37,12 +37,12 @@ window.createCampusUnderstory=function({Attribute,InstancedMesh,CanvasTexture,ti
   }
   // Intersect vertical triangles with the ground band. Using the actual
   // segments keeps islands of debris out of door openings and archways.
-  function traceFooting(geo){
+  function traceFooting(geo,low=false){
     const p=geo.attributes.position.array,ix=geo.index.array;
     for(let i=0;i<ix.length;i+=3){
       const a=ix[i]*3,b=ix[i+1]*3,c=ix[i+2]*3;
       const lo=Math.min(p[a+1],p[b+1],p[c+1]),hi=Math.max(p[a+1],p[b+1],p[c+1]);
-      if(lo>.23||hi<.12||hi-lo<.052)continue;
+      if(lo>.23||hi<(low?.105:.12)||hi-lo<(low?.018:.052))continue;
       const y=Math.min(hi-.005,Math.max(lo+.005,.16));
       let start;
       for(const [u,v] of [[a,b],[b,c],[c,a]]){
@@ -51,9 +51,32 @@ window.createCampusUnderstory=function({Attribute,InstancedMesh,CanvasTexture,ti
         const x=p[u]+(p[v]-p[u])*t,z=p[u+2]+(p[v+2]-p[u+2])*t;
         if(!start){start=[x,z];continue;}
         const dx=x-start[0],dz=z-start[1],n=Math.ceil(Math.hypot(dx,dz)*5);
-        for(let j=0;j<n;j++)mark(x-dx*j/n,z-dz*j/n,.57,2,255);
+        for(let j=0;j<n;j++)mark(x-dx*j/n,z-dz*j/n,low?.85:.57,2,255);
       }
     }
+  }
+  // Fine footprint only for the grove. Reject plants on buried soil below
+  // the winding paths and table pads, even at the junctions between strips.
+  const paving=document.createElement("canvas");
+  paving.width=640;paving.height=1408;
+  const plan=paving.getContext("2d");
+  plan.setTransform(16,0,0,16,132*16,56*16);
+  let paved;
+  function tracePaving(geo){
+    const p=geo.attributes.position.array,ix=geo.index.array;
+    plan.beginPath();
+    for(let i=0;i<ix.length;i+=3){
+      const a=ix[i]*3,b=ix[i+1]*3,c=ix[i+2]*3;
+      if((p[b+2]-p[a+2])*(p[c]-p[a])<=(p[c+2]-p[a+2])*(p[b]-p[a]))continue;
+      if(p[a+1]>.68)continue;
+      plan.moveTo(p[a],p[a+2]);plan.lineTo(p[b],p[b+2]);plan.lineTo(p[c],p[c+2]);plan.closePath();
+    }
+    plan.fill();
+    plan.lineWidth=.095;plan.stroke();
+  }
+  function onPaving(x,z){
+    const u=Math.floor((x+132)*16),v=Math.floor((z+56)*16);
+    return u>=0&&v>=0&&u<paving.width&&v<paving.height&&paved[4*(v*paving.width+u)+3]>90;
   }
   // Tileable bands of variation, sampled in metres, independent of mesh UVs.
   const canvas=document.createElement("canvas");
@@ -100,6 +123,30 @@ window.createCampusUnderstory=function({Attribute,InstancedMesh,CanvasTexture,ti
   const leafLayer=new CanvasTexture(sheet);
   leafLayer.wrapS=leafLayer.wrapT=noise.wrapS;
   const surfaceCode={
+    earth:`
+      vec3 occ=texture2D(plantMask,(site.xz+vec2(280.,256.))/512.).rgb;
+      vec3 earthNoise=texture2D(plantNoise,site.xz*.085).rgb;
+      vec3 grit=texture2D(plantNoise,site.xz*.59+earthNoise.r*.045).rgb;
+      float damp=clamp(.47*occ.r+.46*occ.b+.39*earthNoise.r+.41*earthNoise.g-.24,0.,1.);
+      float moss=smoothstep(.49,.84,damp*.55+grit.r*.36+grit.g*.23);
+      vec3 dust=mix(vec3(.397,.318,.233),vec3(.144,.086,.047),damp);
+      dust=mix(dust,vec3(.122,.142,.052),moss*.74);
+      float grain=texture2D(plantNoise,site.xz*1.27).b;
+      diffuseColor.rgb=dust*(.55+.33*grit.b+.31*grain+.21*earthNoise.b)*(1.-.31*occ.g-.16*occ.r);
+    `,
+    granite:`
+      vec3 axis=abs(normalize(cross(dFdx(site),dFdy(site))));
+      vec2 uv=axis.y>.71?site.xz:(axis.x>axis.z?site.zy:site.xy);
+      vec3 stains=texture2D(plantNoise,uv*.42).rgb;
+      vec3 grain=texture2D(plantNoise,uv*1.55).rgb;
+      float upright=1.-axis.y;
+      float base=1.-smoothstep(.16,.51,site.y);
+      float back=smoothstep(.73,.95,site.y);
+      float film=smoothstep(.49,.74,.52*stains.r+.24*stains.g+.24*grain.g+.14*back);
+      vec3 lichen=mix(vec3(.118,.122,.072),vec3(.21,.275,.082),stains.g);
+      diffuseColor.rgb=mix(diffuseColor.rgb,lichen,film*(.17+.67*upright));
+      diffuseColor.rgb*=(.55+.27*grain.b+.21*grain.g+.28*stains.b)*(1.-.37*base-.12*upright);
+    `,
     leaves:`
       vec3 w=abs(cross(dFdx(site),dFdy(site)));
       w*=w;
@@ -136,6 +183,11 @@ window.createCampusUnderstory=function({Attribute,InstancedMesh,CanvasTexture,ti
       vec3 grain=texture2D(plantNoise,plane*.86).rgb;
       float streak=texture2D(plantNoise,plane*vec2(.42,.063)).g;
       float wet=1.-smoothstep(.06,.21+aged.r*.54+streak*.15,site.y+.11*grain.g);
+      #ifdef MUSIC_PLASTER
+        wet=1.-smoothstep(.57,.77+aged.r*.84+streak*.28,site.y+.22*grain.g);
+        wet=max(wet,smoothstep(3.14,3.68,site.y)*aged.g*.65);
+        diffuseColor.rgb*=.68+.32*aged.r+.16*grain.b;
+      #endif
       float moss=smoothstep(.39,.76,.35*aged.r+.36*aged.g+.29*grain.b);
       vec3 patina=mix(vec3(.116,.09,.067),vec3(.071,.098,.037),moss);
       float fade=1.-smoothstep(.62,2.95,site.y);
@@ -152,6 +204,12 @@ window.createCampusUnderstory=function({Attribute,InstancedMesh,CanvasTexture,ti
       diffuseColor.rgb*=(1.-shadow)*(.87+.09*n.r+.095*n.b);
       float border=occ.b*(.19+n.g*.3+.23*fleck);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.097,.09,.047),border);
+      #ifdef GROVE_HEX
+        float stone=dot(diffuseColor.rgb,vec3(.24,.64,.12));
+        float joint=1.-smoothstep(.15,.31,stone);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(stone),.55);
+        diffuseColor.rgb*=(.69+.28*n.g+.34*fleck)*(1.-.42*joint);
+      #endif
     `
   };
   function coat(mat,kind){
@@ -172,6 +230,23 @@ window.createCampusUnderstory=function({Attribute,InstancedMesh,CanvasTexture,ti
   function collect(name,geo,mat,lawn){
     const key=mat.name;
     if(!geo.index)return;
+    const path=key==="grove-pebble"||key==="grove-hex";
+    if(path||name==="mu-base"||name==="mu-steps"||name==="grove-bamboo-bed"||name==="grove-grass-patches"){
+      tracePaving(geo);
+      if(path)traceFooting(geo,true);
+    }
+    if(key==="grove-hex"){
+      mat.defines={...mat.defines,GROVE_HEX:1};
+      // Cylinder caps have unit UVs. Keep the same 30 cm blocks on every pad.
+      const {position,uv}=geo.attributes;
+      if(uv)for(let i=0;i<position.count;i++)uv.setXY(i,position.getX(i)/2.69,position.getZ(i)/2.81);
+    }
+    if(key==="grove-granite"){
+      traceFooting(geo);
+      coat(mat,"granite");
+      return;
+    }
+    if(key==="music-cream"||key==="music-pink")mat.defines={...mat.defines,MUSIC_PLASTER:1};
     if(foliage.test(key)||/^(?:bridge-abutment-bushes|dp-se-corner-bush|planter-shrub-green|wc-(?:hero|broadleaf-trees)-leaf-[lmd])$/.test(name)){
       const berry=/purple|burgundy|bronze/.test(key),gold=/gold|yellow/.test(key);
       const color=berry?0x784133:gold?0x899245:/foliage-2|light|bright/.test(key)?0x688747:0x496a39;
@@ -182,26 +257,31 @@ window.createCampusUnderstory=function({Attribute,InstancedMesh,CanvasTexture,ti
       surfaces.push({geo,kind:"leaves",berry,gold,oldTree:/^(?:leaf-|edge-foliage|wc-)/.test(key)});
       return;
     }
-    if(wood.test(key)||/^(?:ave-palms-trunks|cen-palms-trunks|art-palms-trunks|grove-palms-trunks|grove-lake-trees-bark)$/.test(name)||key==="palm-royal-bark"){
+    if(key==="grove-culm"){
+      const p=geo.attributes.position.array;
+      for(let i=0;i<p.length;i+=3)if(p[i+1]<.67)markBase(p[i],p[i+2],false);
+    }
+    if(wood.test(key)||key==="lake-bark"||/^(?:ave-palms-trunks|cen-palms-trunks|art-palms-trunks|grove-palms-trunks|grove-lake-trees-bark)$/.test(name)||key==="palm-royal-bark"){
       const p=geo.attributes.position.array;
       for(let i=0;i<p.length;i+=3)if(p[i+1]<.51&&p[i+1]>-.55)markBase(p[i],p[i+2],true);
-      if(wood.test(key)||name==="grove-lake-trees-bark")coat(mat,"bark");
+      if(wood.test(key)||key==="lake-bark"||name==="grove-lake-trees-bark")coat(mat,"bark");
       return;
     }
     if(masonry.test(key)){
       coat(mat,"wall");
       traceFooting(geo);
     }else if(lawn||floor.test(key)||key==="garden-slabs"||key==="dp-courtyard-tile"||key==="ground-drm-yellowtile"){
-      coat(mat,lawn?"lawn":"path");
+      if(key==="grove-earth")mat.map=null;
+      coat(mat,lawn?"lawn":key==="grove-earth"?"earth":"path");
       surfaces.push({geo,kind:lawn?"lawn":"path",pit:key==="ave-soil"||key==="cen-pit-soil",
-        woodland:key==="grove-earth",pavers:/tile|slabs|brick|grassblock|pebble|grove-hex/.test(key)});
+        woodland:key==="grove-earth",groveWalk:path,pavers:/tile|slabs|brick|grassblock|pebble|grove-hex/.test(key)});
     }
   }
   // Sample the exposed triangles, not their bounding boxes. This respects
   // holes in the paving, the bend of the hedge, and the raised planters.
-  function scatter({geo,kind,berry,gold,oldTree,pit,woodland,pavers},buckets){
+  function scatter({geo,kind,berry,gold,oldTree,pit,woodland,pavers,groveWalk},buckets){
     const p=geo.attributes.position.array,ix=geo.index.array,leaf=kind==="leaves";
-    const density=leaf?(oldTree?1.25:24):pit?13:woodland?12:pavers?6:kind==="path"?3.05:3.7;
+    const density=leaf?(oldTree?1.25:24):pit?13:woodland?28:pavers?6:kind==="path"?3.05:3.7;
     for(let i=0;i<ix.length;i+=3){
       const a=ix[i]*3,b=ix[i+1]*3,c=ix[i+2]*3;
       const x=p[a],y=p[a+1],z=p[a+2];
@@ -229,16 +309,30 @@ window.createCampusUnderstory=function({Attribute,InstancedMesh,CanvasTexture,ti
           const k=index(X,Z);
           const root=field.data[k]/255,shade=field.data[k+1]/255,border=field.data[k+2]/255;
           const drift=.5+.24*Math.sin(2.3*X+Z)+.26*Math.sin(4.2*Z-X*.8);
-          if(random()>shade*(.13+.53*drift)+root*.86+border*.96+(woodland ? .27 : 0))continue;
-          const green=pit?random()<.46:kind==="lawn"?random()<.24:border>.26&&drift>.39&&random()<.48;
+          if(woodland){
+            if(Y<.5&&onPaving(X,Z))continue;
+            if(Z>=24&&random()>.2)continue;
+            const driftCover=.036+(.12*shade+.73*root+.98*border)*(.37+1.21*drift);
+            if(random()>driftCover)continue;
+          }else if(random()>shade*(.13+.53*drift)+root*.86+border*.96)continue;
+          const green=woodland?drift>.43&&root<.84&&random()<.35:
+            groveWalk?false:
+            pit?random()<.46:kind==="lawn"?random()<.24:border>.26&&drift>.39&&random()<.48;
           style=green?"herb":(woodland||border>.14)&&random()<.39?"grit":"litter";
           scale=green? .65+random()*.87:.54+random()*.94;
           if(pit&&green)scale*=.66;
           const f=random();
           tint=green?[.115,.238,.052]:[.13+.24*f,.075+.13*f,.032+.029*f];
-          if(green&&!pit&&kind==="path")scale*=.46;
+          if(green&&woodland){
+            if(f<.57)style="groundcover";
+            tint=[.058+.082*f,.096+.135*f,.026+.017*f];
+          }
+          if(green&&!pit&&kind==="path")scale*=woodland?.76:.46;
           if(style==="grit")tint=[.16+.22*f,.127+.2*f,.085+.18*f];
-          if(style==="litter"&&woodland)scale*=.76;
+          if(style==="litter"&&woodland){
+            scale*=.77+.52*drift;
+            tint=[.073+.31*f,.048+.14*f,.019+.057*f];
+          }
         }
         const key=style+":"+Math.floor(X/18)+":"+Math.floor(Z/18);
         let tile=buckets.get(key);
@@ -251,18 +345,20 @@ window.createCampusUnderstory=function({Attribute,InstancedMesh,CanvasTexture,ti
   // away from the supporting surface. The scattered litter lies flat.
   function detailGeometry(Geometry,style){
     const g=new Geometry(),p=[],colors=[],normals=[],ix=[];
-    const herb=style==="herb",single=style==="litter",grit=style==="grit";
-    const count=grit?0:single?1:herb?8:6;
+    const herb=style==="herb",single=style==="litter",grit=style==="grit",low=style==="groundcover";
+    const count=grit?0:single?1:low?11:herb?8:6;
     for(let i=0;i<count;i++){
       const angle=i*2.4+random()*.58,dx=Math.cos(angle),dz=Math.sin(angle);
-      const length=single? .117:herb? .11+.07*random():.052+.046*random();
-      const width=length*(single? .227:herb? .122:.315);
-      const base=single? .007:herb?-.009:-.021+i*.014;
-      const rise=single? .003:herb? .09+.14*random():.019+.042*random();
+      const length=single? .117:low? .065+.113*random():herb? .11+.07*random():.052+.046*random();
+      const width=length*(single? .227:low?.19:herb? .087:.315);
+      const base=single? .005:herb||low?-.006:-.021+i*.014;
+      const rise=single? .003:low?.025+.05*random():herb? .035+.12*random():.019+.042*random();
       const n=p.length/3;
       function vertex(t,side,ridge,brightness){
         const d=single?t-.5:t;
-        p.push(dx*d*length-dz*width*side,base+t*rise+ridge,dz*d*length+dx*width*side);
+        const arch=t*(1-t)*(herb?.24:low?.1:0);
+        const edge=side*width*(low?t*1.28:1);
+        p.push(dx*d*length-dz*edge,base+t*rise+ridge+arch,dz*d*length+dx*edge);
         colors.push(brightness,brightness,brightness*(1.1-.18*t));
         normals.push(.26*dx-.22*side*dz,.94,.26*dz+.22*side*dx);
       }
@@ -301,9 +397,12 @@ window.createCampusUnderstory=function({Attribute,InstancedMesh,CanvasTexture,ti
   }
   function attach(parent,template,source){
     const buckets=new Map();
+    paved=plan.getImageData(0,0,paving.width,paving.height).data;
     for(const entry of surfaces)if(entry.kind==="leaves")scatter(entry,buckets);
     for(const entry of surfaces)if(entry.kind!=="leaves")scatter(entry,buckets);
     surfaces.length=0;
+    paved=null;
+    paving.width=paving.height=1;
     marked.clear();
     for(let i=3;i<field.data.length;i+=4)field.data[i]=255;
     ctx.putImageData(field,0,0);

@@ -146,6 +146,13 @@ const EXTRA = [
 
 const SHOTS = [
   {id:"groveFloor",x:-113.6,z:-19.7,yaw:334,h:1.66,pitchDeg:-5,fov:66,w:1340,hgt:810},
+  {id:"groveSteps",x:-117.55,z:-21.2,yaw:2,h:1.48,pitchDeg:-4,fov:68,w:1340,hgt:810},
+  {id:"groveEast",x:-109.15,z:-26.45,yaw:270,h:1.52,pitchDeg:-5,fov:61,w:1340,hgt:810},
+  {id:"groveBamboo",x:-113.5,z:-32.8,yaw:289,h:1.62,pitchDeg:12,fov:67,w:1340,hgt:810},
+  {id:"groveBanyan",x:-108.6,z:-34.9,yaw:111,h:1.63,pitchDeg:4,fov:68,w:1340,hgt:810},
+  {id:"groveBench",x:-111.56,z:-41.6,yaw:81,h:1.46,pitchDeg:-17,fov:58,w:1340,hgt:810},
+  {id:"groveTable",x:-108.5,z:-43.1,yaw:159,h:1.58,pitchDeg:-18,fov:65,w:1340,hgt:810},
+  {id:"groveRing",x:-111.6,z:-42.4,yaw:5,h:1.65,pitchDeg:-19,fov:68,w:1340,hgt:810},
   {id:"rootStudy",x:89,z:-38,yaw:321,h:1.5,pitchDeg:-6,fov:68,w:1340,hgt:810},
   {id:"grovePath",x:-113,z:-44.6,yaw:154,h:1.64,pitchDeg:-6,fov:65,w:1340,hgt:810},
   {id:"dormWall",x:94,z:3.4,yaw:113,h:1.62,pitchDeg:-5,fov:68,w:1340,hgt:810},
