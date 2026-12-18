@@ -247,7 +247,7 @@ window.createCampusUnderstory=function({Attribute,InstancedMesh,CanvasTexture,ti
       return;
     }
     if(key==="music-cream"||key==="music-pink")mat.defines={...mat.defines,MUSIC_PLASTER:1};
-    if(foliage.test(key)||/^(?:bridge-abutment-bushes|dp-se-corner-bush|planter-shrub-green|wc-(?:hero|broadleaf-trees)-leaf-[lmd])$/.test(name)){
+    if(foliage.test(key)||key==="drm-leaf-light"||/^(?:bridge-abutment-bushes|dp-se-corner-bush|planter-shrub-green|wc-(?:hero|broadleaf-trees)-leaf-[lmd])$/.test(name)){
       const berry=/purple|burgundy|bronze/.test(key),gold=/gold|yellow/.test(key);
       const color=berry?0x784133:gold?0x899245:/foliage-2|light|bright/.test(key)?0x688747:0x496a39;
       mat.color.set(color);

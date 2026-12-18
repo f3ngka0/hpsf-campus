@@ -157,6 +157,10 @@ const SHOTS = [
   {id:"grovePath",x:-113,z:-44.6,yaw:154,h:1.64,pitchDeg:-6,fov:65,w:1340,hgt:810},
   {id:"dormWall",x:94,z:3.4,yaw:113,h:1.62,pitchDeg:-5,fov:68,w:1340,hgt:810},
   {id:"avenuePlants",x:96.7,z:-40.1,yaw:296,h:2.6,pitchDeg:-9,fov:60,w:1480,hgt:860},
+  {id:"dormScreens",x:97.7,z:72.3,yaw:337,h:8.55,pitchDeg:-19,fov:56,w:1480,hgt:850},
+  {id:"dormSouthBed",x:97.45,z:61.82,yaw:291,h:1.68,pitchDeg:1,fov:66,w:1310,hgt:780},
+  {id:"dormCourtBed",x:98.2,z:45.67,yaw:316,h:3.45,pitchDeg:-5,fov:66,w:1310,hgt:780},
+  {id:"dormBedTurn",x:95.83,z:67.53,yaw:312,h:12,pitchDeg:-48,fov:62,w:1310,hgt:780},
   {id:"gardenEdge",x:76.4,z:-46.28,yaw:62,h:1.54,pitchDeg:-10,fov:67,w:1480,hgt:860},
   {id:"trackGarden",x:54,z:-47,yaw:87,h:5.5,pitchDeg:-6,fov:60,w:1480,hgt:860},
   {id:"teacherGarden",x:-88,z:-46,yaw:305,h:26,pitchDeg:-35,fov:63,w:1480,hgt:860},
@@ -272,6 +276,31 @@ try {
     }, s);
     fs.writeFileSync(path.join(OUT, `${s.id}.png`), Buffer.from(url.replace(/^data:image\/png;base64,/, ""), "base64"));
     console.log(`[shot] ${s.id}`);
+  }
+  if(process.argv.includes("--walk-dorm-beds")){
+    const misses=await page.evaluate(()=>{
+      const w=window.__HEPU_SCENE__.world,cam=w.camera,misses=[];
+      w.clearSelection();
+      function check(x,z,open){
+        w.setMode("orbit");
+        cam.position.set(x,3,z);
+        w.setMode("walk");
+        const [px,,pz]=w.getState().walkPosition;
+        const stays=Math.hypot(px-x,pz-z)<.03;
+        if(stays!==open)misses.push({x,z,open});
+      }
+      for(let i=0;i<=35;i++){
+        const t=i/35;
+        check(91,54.35+8.4*t,false);
+        check(89.9,27.85+17.9*t,false);
+        check(83.3+7.57*t,62.25,false);
+        check(75.4+8.8*t,63.25,false);
+        check(93.85,28+37*t,true);
+      }
+      return misses;
+    });
+    console.log("[dorm-bed] unexpected walk positions",misses);
+    if(misses.length)process.exitCode=1;
   }
   if(process.argv.includes("--walk-shore")){
     const routes=await page.evaluate(()=>{

@@ -924,7 +924,64 @@ function buildDormCourtyard(ctx,parent,M){
   addPart(ctx,parent,"d2-outbuilding-openings",mergeGeos(sideOpenings),M.dormWin);
   addPart(ctx,parent,"d2-outbuilding-plate",G.box(.045,.46,1.12,{x:36.79,y:2.67,z:41.25}),M.wallTrimBlue);
   addPart(ctx,parent,"court-east-wall-low",G.box(.34,1.05,46.8,{x:90.4,y:.52,z:22.4}),M.whiteTile);
-  addPart(ctx,parent,"court-east-hedge",clippedHedge(90.75,1.03,23.9,.75,1.83,42.8,true),M.leaf);
+  const edge=group(ctx,"court-east-hedge",parent);
+  addPart(ctx,edge,"court-east-clipped",clippedHedge(90.75,1.03,23.9,.75,1.83,42.8,true),M.leaf);
+  buildDormScreens(ctx,edge,M);
+}
+
+// 椰树大道西侧两处封口。实体花池参与行走碰撞，枝叶只用于遮挡视线。
+function buildDormScreens(ctx,parent,M){
+  const boxes=[],soil=[],rim=[],green=[],tips=[];
+  const rnd=makeRng(19547);
+  function bed(x0,z0,x1,z1){
+    const x=(x0+x1)/2,z=(z0+z1)/2,w=x1-x0,d=z1-z0;
+    boxes.push(G.box(w,.36,d,{x,y:.22,z}));
+    rim.push(G.box(w,.055,d,{x,y:.4275,z}));
+    soil.push(G.box(w-.14,.024,d-.14,{x,y:.462,z}));
+  }
+  // 北边接二号楼的实墙，南边贴到一号楼北墙，保留原绿篱外侧的树穴。
+  bed(89.5,27.75,90.22,30.7);
+  bed(88.72,30.7,90.22,45.8);
+  // 一号楼敞廊东端一直封至器械室，L 形回折避开 (86.2,63.7) 行道树。
+  bed(90.5,54.18,91.59,62.87);
+  bed(88.84,57.62,90.5,61.8);
+  bed(83.12,61.8,90.5,62.87);
+  bed(83.12,62.87,84.32,63.6);
+  // 器械室北墙与旧标语墙之间也要收口。
+  bed(75.22,62.96,83.12,63.6);
+  addPart(ctx,parent,"dorm-screen-planter-base",mergeGeos(boxes),M.tilePlinth);
+  addPart(ctx,parent,"dorm-screen-planter-rim",mergeGeos(rim),M.groundCurb);
+  addPart(ctx,parent,"dorm-screen-planter-soil",mergeGeos(soil),M.soil);
+
+  function mass(list,x,z,y,rx,ry,rz){
+    list.push(organicFoliageGeo(1,{x,y,z,scaleX:rx,scaleY:ry,scaleZ:rz,
+      seed:Math.floor(rnd()*1e5),amp:.105,flatBottom:.89,detail:2}));
+  }
+  function row(x,z,dx,dz,depth,height){
+    const n=Math.ceil(Math.hypot(dx,dz)/.69);
+    for(let i=0;i<n;i++){
+      const t=(i+.5)/n,px=x+t*dx,pz=z+t*dz;
+      const h=height*(.88+.18*rnd()+.09*Math.sin(i*1.34));
+      const rx=dx ? .62 : depth,rz=dz ? .62 : depth;
+      mass(green,px,pz,.41+h*.46,rx,h*.56,rz);
+      mass(green,px+(rnd()-.5)*.31,pz+(rnd()-.5)*.28,.45+h*.85,rx*.77,h*.29,rz*.76);
+      const side=i%3===0?-.64:.7;
+      mass(tips,px+(dz?side*depth:0),pz+(dx?side*depth:0),.68+rnd()*.17,.37,.32+rnd()*.23,.4);
+    }
+  }
+  row(89.9,27.9,0,2.85,.39,1.81);
+  row(89.48,30.75,0,14.86,.78,2.09);
+  row(91.06,54.45,0,8.18,.61,1.79);
+  row(89.65,57.72,0,4.05,.91,2.26);
+  row(83.41,62.31,7.04,0,.63,1.58);
+  row(75.62,63.27,8.59,0,.36,1.28);
+  addPart(ctx,parent,"dorm-screen-shrubs",mergeGeos(green),M.leaf);
+  addPart(ctx,parent,"dorm-screen-bushes",mergeGeos(tips),material(ctx,"drm-leaf-light",{color:"#76924c",roughness:.92}));
+  buildBroadleafBatch(ctx,parent,"dorm-screen-broadleaf",[
+    [89.33,33.26,4.86,1.64,-.39],[89.64,37.87,5.75,2.04,-.28],
+    [89.13,42.42,4.43,1.58,-.5],[90.88,59.36,4.98,1.62,-.43],
+    [88.56,62.27,4.1,1.48,-.27]
+  ].map(([x,z,h,crownR,leanX],i)=>({x,z,h,crownR,leanX,seed:7591+i,baseY:.46})),M);
 }
 
 /* ==================== 5. 学生宿舍 1 号楼（严格对齐平面图 x∈[34.4,90.5], z∈[45.8,57.0] + 南侧标语围墙） ==================== */
