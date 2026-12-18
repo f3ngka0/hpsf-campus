@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import * as THREE from "three";
 import { G, place, material, addPart, group } from "../lib/glb.mjs";
 import { addTextPlane } from "../lib/details.mjs";
+import {terraceTrees,terraceY} from "../lib/lotus-terrace.mjs";
 import {
   makeRng, mergeGeos, organicFoliageGeo,
   buildRoyalPalmBatch, buildBroadleafBatch,
@@ -18,9 +19,6 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const COR = (n) => path.resolve(HERE, "../assets/corridor", n);
 const DRM = (n) => path.resolve(HERE, "../assets/dorms", n);
 const CEN = (n) => path.resolve(HERE, "../assets/central", n);
-
-// DJI_0436_f2，树池在临湖路西侧。池底埋入接坡，池沿保持水平。
-const cornerTree={x:-104.14,z:93.42,baseY:-0.39};
 
 export const REGION = {
   id: "central-academic",
@@ -520,20 +518,33 @@ function buildChildrenPlayground(ctx, parent, M) {
       }));
     }
   }
-  const {x,z,baseY}=cornerTree;
-  ringSoil.push(G.cylinder(1.18,1.18,0.96,{x,y:baseY-0.96,z,radialSegments:32}));
-  const blocks=32;
-  for(let k=0;k<blocks;k++){
-    const a=k*Math.PI*2/blocks;
-    ringBrick.push(G.box(0.21,1.06,0.258,{
-      x:x+Math.cos(a)*1.263,y:baseY-0.44,z:z+Math.sin(a)*1.263,rotY:-a,
-    }));
+  // 0436 的低圆树池与 442、445 的方树穴同在方砖平台上。
+  for(const [i,{x,z,r}] of terraceTrees.entries()){
+    if(i){
+      ringSoil.push(G.box(2*r,.12,2*r,{x,y:terraceY-.082,z}));
+      continue;
+    }
+    ringSoil.push(G.cylinder(r-.08,r-.08,.23,{x,y:terraceY-.12,z,radialSegments:40}));
+    for(let k=0;k<36;k++){
+      const a=k*Math.PI/18;
+      ringBrick.push(G.box(.2,.225,.24,{
+        x:x+Math.cos(a)*r,y:terraceY+.102,z:z+Math.sin(a)*r,rotY:-a,
+      }));
+    }
   }
   addPart(ctx, parent, "play-tree-rings", mergeGeos(ringBrick), M.playBrickWall);
   addPart(ctx, parent, "play-tree-soil", mergeGeos(ringSoil), M.pitSoil);
   // 路口圆形反光指示牌（DJI_0436_f2 左前路灯旁）
   addPart(ctx, parent, "junction-sign-pole", G.cylinder(0.035, 0.04, 2.35, { x: -93.6, y: 0.16, z: 91.1, radialSegments: 8 }), M.steelSilver);
-  addPart(ctx, parent, "junction-sign-disc", G.cylinder(0.36, 0.36, 0.06, { x: -93.6, y: 2.25, z: 91.1, rotZ: Math.PI / 2, radialSegments: 16 }), M.playWhite);
+  const sign=group(ctx,"junction-sign-disc",parent);
+  const disc=(r,x,h)=>G.cylinder(r,r,h,{x,y:2.25,z:91.1,base:false,rotZ:Math.PI/2,radialSegments:40});
+  addPart(ctx,sign,"junction-sign-back",disc(.362,-93.6,.052),M.playRed);
+  addPart(ctx,sign,"junction-sign-face",disc(.303,-93.568,.018),M.playWhite);
+  const arrow=new THREE.Shape([[.105,-.184],[.105,.06],[-.038,.06],[-.038,-.014],
+    [-.204,.104],[-.038,.222],[-.038,.149],[.14,.149],[.188,.1],[.188,-.184]]
+    .map(([z,y])=>new THREE.Vector2(-z,y)));
+  addPart(ctx,sign,"junction-right-turn",new THREE.ExtrudeGeometry(arrow,{depth:.009,bevelEnabled:false})
+    .rotateY(Math.PI/2).translate(-93.557,2.25,91.1),material(ctx,"junction-ink",{color:"#222829"}));
 
   // 5) 游乐设施集合容器（按颜色合批，低 DrawCall 又鲜亮！）
   const bRed = [], bOrg = [], bYel = [], bGrn = [], bTeal = [], bBlu = [], bPnk = [], bWod = [], bWht = [], bMtl = [];
@@ -2028,7 +2039,7 @@ function buildCentralFloraAndLamps(ctx, parent, M) {
     { x: -71.8, z: 77.8, h: 11.8, crownR: 4.3, baseY: 0.14, seed: 9414 }, // 游乐场中央标志性大树
     { x: -55.2, z: 83.2, h: 9.2,  crownR: 2.8, baseY: 0.14, seed: 9415 }, // 游乐场东南角树池
     { x: -89.2, z: 83.8, h: 9.6,  crownR: 3.0, baseY: 0.14, seed: 9416 }, // 游乐场西南角树池
-    { ...cornerTree, h: 11.2, crownR: 4.35, leanX:0.42, leanZ:-0.18, seed: 9417 },
+    ...terraceTrees.map((p,i)=>({...p,baseY:terraceY+(i?-.032:.092)})),
   ];
   buildBroadleafBatch(ctx, parent, "cen-broadleaf", [...t2NorthTrees, ...t2WestTrees, ...centralTrees], M);
 

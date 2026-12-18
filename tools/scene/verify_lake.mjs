@@ -1,5 +1,6 @@
 // tools/scene/verify_lake.mjs — node verify_lake.mjs --survey [--preview] [--only=P000,well]
 import { libraryViews } from "./qa/library-views.mjs";
+import { terraceTrees,terraceY } from "./lib/lotus-terrace.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
@@ -103,6 +104,11 @@ const SURVEY = [
 
 const EXTRA = [
   ["cornerTree",-116.3,99.8,65,5,-7],
+  ["terraceApproach",-80.5,95.3,269,1.78,-3],
+  ["terracePaving",-103.88,90.18,260,1.82,-14],
+  ["terraceAerial",-98.5,96.6,300,6.7,-31],
+  ["terraceWalk",-110.44,92.04,263,1.82,-17],
+  ["terraceReturn",-116.7,96.72,77,1.78,-6],
   ["canopyWalk",-112.5,23.5,352,1.85,13],
   // 东岸两座阶梯、临水段、两个主路汇入口。低路眼高 -1.22 + 1.68。
   ["lakeSouth",-125,98,42,10,-15],
@@ -302,8 +308,9 @@ try {
     console.log("[dorm-bed] unexpected walk positions",misses);
     if(misses.length)process.exitCode=1;
   }
-  if(process.argv.includes("--walk-shore")){
-    const routes=await page.evaluate(()=>{
+  for(const route of ["--walk-shore","--walk-terrace"]){
+    if(!process.argv.includes(route))continue;
+    const routes=await page.evaluate(({terrace,tree,top})=>{
       const w=window.__HEPU_SCENE__.world,cam=w.camera;
       w.clearSelection();
       const results=[];
@@ -311,11 +318,11 @@ try {
         w.setMode("orbit");
         cam.position.set(x,3,z);
         w.setMode("walk");
-        const actual=cam.position.y-1.68;
-        if(Math.abs(actual-expected)>0.025||Math.hypot(x-cam.position.x,z-cam.position.z)>0.03)
-          results.push({x,z,expected,actual,at:cam.position.toArray()});
+        const [px,actual,pz]=w.getState().walkPosition;
+        if(Math.abs(actual-expected)>0.025||Math.hypot(x-px,z-pz)>0.03)
+          results.push({x,z,expected,actual,at:[px,pz]});
       }
-      for(const [x,z,dx,dz] of [[-117.487,22.946,0.9737,-0.228],[-103.335,58.955,0.9645,-0.2642]]){
+      if(!terrace)for(const [x,z,dx,dz] of [[-117.487,22.946,0.9737,-0.228],[-103.335,58.955,0.9645,-0.2642]]){
         for(const u of [-1.52,0,1.52,-0.62,0.62]){
           for(let i=0;i<8;i++){
             const d=(i+0.5)*0.37;
@@ -326,9 +333,21 @@ try {
       }
       for(const [x,z,y] of [[-126.3,-50,-0.5675],[-126.8,-42.5,-1.22],[-129.8,-12.1,-1.22],
         [-110.6,45.7,-1.22],[-102.1,74,-1.22],[-100.4,91,-1.22],[-100.4,95.25,-0.57]])sample(x,z,y);
+      if(!terrace)return results;
+      // 从圆树池湖侧绕过，经过方树穴和石凳之间，再接回主路。
+      const path=[[-103.8,90.4],...Array.from({length:7},(_,i)=>{
+        const angle=i*Math.PI/12;
+        return [tree.x-(tree.r+.59)*Math.sin(angle),tree.z-(tree.r+.59)*Math.cos(angle)];
+      }),
+        [-110.4,91.94],[-115.1,92.43],[-120.4,93.14],[-124.15,93.45],[-129,94.57],[-130,96.7]];
+      for(let j=1;j<path.length;j++){
+        const [x,z]=path[j-1],[u,v]=path[j];
+        for(let i=0;i<12;i++)sample(x+(u-x)*i/12,z+(v-z)*i/12,top);
+      }
+      sample(-130,97.4,.082);
       return results;
-    });
-    console.log("[walk] 87 placements, failures:",routes.length,JSON.stringify(routes.slice(0,4)));
+    },{terrace:route==="--walk-terrace",tree:terraceTrees[0],top:terraceY});
+    console.log("[walk] failures:",routes.length,JSON.stringify(routes));
     if(routes.length)process.exitCode=1;
   }
   console.log(`[done] console errors: ${errors.length}`, errors);

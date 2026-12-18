@@ -4,6 +4,7 @@
 // 荷花池文化长廊墙、南岸红雕塑）1:1 实拍重构模块
 import path from "node:path";
 import { libraryBank } from "../lib/library-shore.mjs";
+import {terraceBank,terraceTrees,terraceY} from "../lib/lotus-terrace.mjs";
 import { fileURLToPath } from "node:url";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -116,14 +117,14 @@ function tx(geo, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz
 }
 
 // 2D 多边形水平挤出成板（顺/逆时针均可，自动世界 UV）
-function flatPoly(ptsXZ, yBot, yTop, uvScale = 4, hole = null) {
+function flatPoly(ptsXZ, yBot, yTop, uvScale = 4, holes = []) {
   const shape = new THREE.Shape();
   ptsXZ.forEach(([x, z], i) => {
     if (i === 0) shape.moveTo(x, -z);
     else shape.lineTo(x, -z);
   });
   shape.closePath();
-  if(hole)shape.holes.push(new THREE.Path(hole.map(([x,z])=>new THREE.Vector2(x,-z))));
+  for(const hole of holes)shape.holes.push(new THREE.Path(hole.map(([x,z])=>new THREE.Vector2(x,-z))));
   const h = yTop - yBot;
   const geo = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false });
   geo.rotateX(-Math.PI / 2);
@@ -143,7 +144,7 @@ function pavedRing(x,z,r,width,bottom,top,scale){
     const a=i*Math.PI/36;
     return [x+Math.cos(a)*radius,z+Math.sin(a)*radius];
   });
-  return flatPoly(circle(r+width/2),bottom,top,scale,circle(r-width/2).reverse());
+  return flatPoly(circle(r+width/2),bottom,top,scale,[circle(r-width/2).reverse()]);
 }
 
 // 302、305：低处可透过竹竿看见栏杆，叶子在上部沿分枝展开。
@@ -804,8 +805,10 @@ export function build(doc, ctx, root) {
   // 临水段固定标高。两个路口外的接坡独立放样，不在岸线上插值。
   const northGrade=z=>ROAD_LOW_Y+(0.125-ROAD_LOW_Y)*smoothstep01((northMouth-z)/9);
   const southGrade=(x,z)=>{
-    const side=Math.max(0,(-102.5-x)/6.5,(x+98.1)/5.3);
-    const along=Math.max(0,(z-southMouth)/7.5);
+    // 仅在平台转角一侧提早收坡，临湖路中轴及东半幅保留原接坡。
+    const west=smoothstep01((-100.4-x)/3.55);
+    const side=Math.max(0,(-102.5-x)/4.1,(x+98.1)/5.3);
+    const along=Math.max(0,(z-southMouth)/(7.5-3.25*west));
     return ROAD_LOW_Y+(0.08-ROAD_LOW_Y)*Math.min(1,Math.hypot(side,along));
   };
   function willowY(z) {
@@ -994,7 +997,7 @@ export function build(doc, ctx, root) {
   const lampCap = new THREE.ConeGeometry(0.24, 0.22, 6);
 
   let segAccum=0,lampAccum=0;
-  for(const span of [section(waterEdgePts,northMouth,22.62),section(waterEdgePts,25.4,southMouth)])
+  for(const span of [section(waterEdgePts,northMouth,22.62),section(waterEdgePts,25.4,terraceBank.at(-1)[1])])
   for(let i=0;i<span.length-1;i++){
     const [x0,z0]=span[i], [x1,z1]=span[i+1];
     const dx = x1 - x0, dz = z1 - z0;
@@ -2031,19 +2034,39 @@ export function build(doc, ctx, root) {
   addPart(ctx, dpGrp, "dp-south-sidewalk", flatPoly(southWalkPoly, 0.06, 0.16, 3.0), M.sidewalkGreyTile);
   addPart(ctx, dpGrp, "dp-south-sidewalk-curb", mergeGeos(wallAlong([[-131.5, 103.2], [-115.5, 101.2], [-98.0, 99.0]], 0.18, 0.07, 0.17, 2.0, 0.4)), M.roadCurb);
 
-  // 荷花池南岸低墙与车行道之间的北侧方砖人行道 + 路缘石 + 石凳与宣传立牌（实拍 #65 / #66，西端至 -136.5 顺滑收边不凸出！）
-  const northWalkPoly=[[-136.5,95.9],[-116,93.2],[-109,92.34],[-109,94.43],[-116,95.1],[-136.5,97.6]];
-  addPart(ctx,dpGrp,"dp-north-sidewalk",flatPoly(northWalkPoly,0.06,0.15,2.6),M.sidewalkGreyTile);
-  addPart(ctx,dpGrp,"dp-north-sidewalk-curb",mergeGeos(wallAlong([[-136.5,97.6],[-116,95.1],[-109,94.43]],0.18,0.07,0.16,2,0.4)),M.roadCurb);
-  const benchGeos = [];
-  for (const [bx, bz] of [[-126.5, 95.3], [-118.5, 94.1], [-114.2, 93.5]]) {
-    benchGeos.push(tx(worldBox(0.95, 0.42, 0.44, 1, 1), bx, 0.36, bz, 0, 0.14, 0));
+  // 442、445、0436：靠湖一排石凳，靠路一排树穴，转角处放宽并倒圆。
+  const corner=Array.from({length:17},(_,i)=>{
+    const a=i*Math.PI/32;
+    return [-104.99+2.11*Math.cos(a),91.56+2.11*Math.sin(a)];
+  });
+  const curb=[...corner,[-109,94.16],[-116,95.06],[-136.5,97.6]];
+  const pockets=terraceTrees.map(({x,z,r},i)=>i?
+    [[x-r,z-r],[x+r,z-r],[x+r,z+r],[x-r,z+r]]:
+    Array.from({length:36},(_,k)=>[x+r*Math.cos(k*Math.PI/18),z+r*Math.sin(k*Math.PI/18)]));
+  // 445：车行道边为大方砖，过树穴后为细格砖。两片铺装共用分界线。
+  const deck=group(ctx,"dp-north-sidewalk",dpGrp);
+  const seam=[[-136.5,95.21],[-125,93.72],[-116,92.55],[-110,91.77],[-107.62,91.45]];
+  addPart(ctx,deck,"terrace-paving-inner",
+    flatPoly([...terraceBank.slice(1,-1),...seam.slice().reverse()],.018,terraceY,.94),M.sidewalkGreyTile);
+  addPart(ctx,deck,"terrace-paving-road",
+    flatPoly([terraceBank[0],terraceBank[1],...seam,terraceBank.at(-2),terraceBank.at(-1),...curb],.018,terraceY,2.56,pockets),M.sidewalkGreyTile);
+  const edging=[slopedStripGeo(curb,.083,-1.27,terraceY+.012,1.8,.46)];
+  for(const {x,z,r} of terraceTrees.slice(1)){
+    for(const s of [-1,1]){
+      edging.push(tx(worldBox(2*r,.125,.077),x,.107,z+s*r));
+      edging.push(tx(worldBox(.077,.125,2*r-.078),x+s*r,.107,z));
+    }
   }
-  addPart(ctx, dpGrp, "dp-north-stone-benches", mergeGeos(benchGeos), M.stoneLight);
+  addPart(ctx,dpGrp,"dp-north-sidewalk-curb",mergeGeos(edging),M.roadCurb);
+  const benchGeos = [];
+  for (const [bx,bz] of [[-128.1,93.32],[-122.02,92.5],[-119.85,92.2],[-116.4,91.71],[-109.92,90.76],[-108.25,90.54]]) {
+    benchGeos.push(tx(new RoundedBoxGeometry(1.28,.45,.46,1,.016),bx,terraceY+.22,bz,0,.135));
+  }
+  addPart(ctx, dpGrp, "dp-north-stone-benches", mergeGeos(benchGeos), M.stoneMid);
   addPart(ctx, dpGrp, "dp-north-sign-frame", mergeGeos([
-    tx(worldBox(0.08, 1.55, 0.08, 1, 1), -110.8, 0.92, 92.75),
-    tx(worldBox(0.08, 1.55, 0.08, 1, 1), -109.6, 0.92, 92.62),
-    tx(worldBox(1.32, 0.85, 0.06, 1, 1), -110.2, 1.25, 92.68, 0, 0.11, 0),
+    tx(worldBox(0.08, 1.55, 0.08, 1, 1), -112.06, .93, 90.83),
+    tx(worldBox(0.08, 1.55, 0.08, 1, 1), -110.86, .93, 90.67),
+    tx(worldBox(1.32, .85, .06, 1, 1), -111.46, 1.25, 90.75, 0, .133, 0),
   ]), M.woodBrown);
 
   // 保留原节点名以便局部更新。墙后改为居民巷道底坪，种植面独立于宅基地。
@@ -2866,14 +2889,13 @@ export function build(doc, ctx, root) {
   const scGrp = group(ctx, "dongpo-south-cultural", root);
 
   // 1) 荷花池南岸真实 0.85m 高白墙红顶低矮护岸墙 + 马赛克柱墩（精准对接东坡亭东岸转角墩 [-141.2, 96.4]！）
-  const lotusSouthWallPts=[[-141.2,96.4],[-126,94.4],[-112,92.6],[-109,92.34],
-    ...Array.from({length:14},(_,i)=>[-109+(i+1)*6.45/14,92.34-(i+1)*0.84/14])];
-  const shoreY=([x])=>southGrade(x,southMouth);
+  const lotusSouthWallPts=[...terraceBank,[-102.88,91.56]];
+  const shoreY=([x])=>x< -140?.08:terraceY;
   addPart(ctx,scGrp,"lotus-south-rev",slopedStripGeo(lotusSouthWallPts,0.275,BED_Y-0.04,p=>shoreY(p)+0.02,2.2),M.brickRev);
   addPart(ctx,scGrp,"lotus-south-parapet",slopedStripGeo(lotusSouthWallPts,0.14,shoreY,p=>shoreY(p)+0.78,3),M.whitePlaster);
   addPart(ctx,scGrp,"lotus-south-cap",slopedStripGeo(lotusSouthWallPts,0.17,p=>shoreY(p)+0.76,p=>shoreY(p)+0.86,2),M.railRed);
   const lsPiers=[];
-  for(const [x,z] of [[-141.2,96.4],[-134,95.4],[-126,94.4],[-118,93.4],[-110,92.4],[-102.55,91.5]]){
+  for(const [x,z] of lotusSouthWallPts){
     lsPiers.push(tx(worldBox(0.52,0.90,0.52,0.52,0.9),x,shoreY([x])+0.42,z));
   }
   addPart(ctx, scGrp, "lotus-south-piers", mergeGeos(lsPiers), M.mosaicPier);

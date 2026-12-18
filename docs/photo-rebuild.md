@@ -364,3 +364,12 @@ if ($LASTEXITCODE -eq 0) { Copy-Item -LiteralPath out/lake.js -Destination ../..
 - 机位 114、115、127、369 用于核对亭前台阶、东侧投放桶、墙面受潮和棕竹层次。机位 295–297、302、305–306、308–313 用于核对竹池、榕树根颈、石凳、六角砖和林下土面。长椅、投放桶和平台外侧树干按通道和铺装边缘估位。植物单叶、落叶和苔斑采用固定种子的程序生成。
 - 亭前和大王椰下的环道使用带孔铺装。网页端按实际路面投影避开小草，再按路缘、树根、石凳脚的位置聚集落叶。石材风化和地表细节需在漫游页查看。
 - 在 `tools/scene` 下运行 `node verify_lake.mjs --only=groveFloor,groveSteps,groveEast,groveBamboo,groveBanyan,groveBench,groveTable,groveRing,grovePath` 复看近景。
+
+### 荷花池南岸平台
+
+机位 442、445、903 和补充的右转牌路口照片用于核对方砖、树穴、护岸与石凳的相对位置。平台进深、树距和座椅排布按画面估算。湖岸和教学区共用 `lib/lotus-terrace.mjs` 的平台标高与树位，调整时一并生成。
+
+```sh
+node --max-old-space-size=8192 assemble.mjs --from-site --site-plan lotus-terrace.json --glb terrace.glb --js lake.js
+node verify_lake.mjs --preview --walk-terrace --only=terraceApproach,terracePaving,terraceWalk,terraceAerial,terraceReturn,southExit
+```
